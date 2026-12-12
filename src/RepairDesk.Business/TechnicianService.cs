@@ -20,7 +20,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         context.Technicians.Add(technician);
-        await context.SaveChangesAsync(cancellationToken);
+        await context.SaveTranslatedAsync(cancellationToken);
         return technician.Id;
     }
 
@@ -79,14 +79,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
 
         // The edit was based on the version the user saw; a newer row must not be overwritten.
         context.Entry(technician).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
-        }
+        await context.SaveTranslatedAsync(cancellationToken);
     }
 
     /// <summary>A technician with any repair record (past or present) cannot be deleted.</summary>
@@ -103,19 +96,9 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
 
         context.Entry(technician).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Technicians.Remove(technician);
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
-        }
-        catch (DbUpdateException ex) when (ex.IsRestrictViolation())
-        {
-            // A repair was assigned after the check above; the database restriction is the real guard.
-            throw new BusinessRuleException(Messages.TechnicianHasRepairs, BusinessRuleCode.TechnicianHasRepairs);
-        }
+        // A dependent row added after the check is caught by the database restriction, the real guard.
+        await context.SaveTranslatedAsync(
+            cancellationToken, hasDependents: new BusinessRuleException(Messages.TechnicianHasRepairs, BusinessRuleCode.TechnicianHasRepairs));
     }
 
 }

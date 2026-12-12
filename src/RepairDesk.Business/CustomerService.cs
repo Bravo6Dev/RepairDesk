@@ -22,7 +22,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         context.Customers.Add(customer);
-        await context.SaveChangesAsync(cancellationToken);
+        await context.SaveTranslatedAsync(cancellationToken);
         return customer.Id;
     }
 
@@ -99,14 +99,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
 
         // The edit was based on the version the user saw; a newer row must not be overwritten.
         context.Entry(customer).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
-        }
+        await context.SaveTranslatedAsync(cancellationToken);
     }
 
     /// <summary>A customer with devices cannot be deleted; delete eligible devices explicitly first.</summary>
@@ -123,19 +116,9 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
 
         context.Entry(customer).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Customers.Remove(customer);
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
-        }
-        catch (DbUpdateException ex) when (ex.IsRestrictViolation())
-        {
-            // A device was added after the check above; the database restriction is the real guard.
-            throw new BusinessRuleException(Messages.CustomerHasDevices, BusinessRuleCode.CustomerHasDevices);
-        }
+        // A dependent row added after the check is caught by the database restriction, the real guard.
+        await context.SaveTranslatedAsync(
+            cancellationToken, hasDependents: new BusinessRuleException(Messages.CustomerHasDevices, BusinessRuleCode.CustomerHasDevices));
     }
 
 }

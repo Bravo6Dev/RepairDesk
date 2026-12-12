@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using RepairDesk.DataAccess;
+
 namespace RepairDesk.Business;
 
 /// <summary>Helpers shared by the business services.</summary>
@@ -15,4 +18,32 @@ public static class ServiceSupport
 
     /// <summary>Money as shown to the user: three decimals (LYD), invariant culture.</summary>
     public static string Money(decimal value) => value.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Saves once and translates the known database failures to Arabic business errors: a stale xmin is a conflict,
+    /// a missing parent maps to <paramref name="missingReference"/> and a blocked delete to <paramref name="hasDependents"/>.
+    /// </summary>
+    public static async Task SaveTranslatedAsync(
+        this RepairDbContext context,
+        CancellationToken cancellationToken,
+        BusinessRuleException? missingReference = null,
+        BusinessRuleException? hasDependents = null)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
+        }
+        catch (DbUpdateException ex) when (missingReference is not null && ex.IsForeignKeyViolation())
+        {
+            throw missingReference;
+        }
+        catch (DbUpdateException ex) when (hasDependents is not null && ex.IsRestrictViolation())
+        {
+            throw hasDependents;
+        }
+    }
 }

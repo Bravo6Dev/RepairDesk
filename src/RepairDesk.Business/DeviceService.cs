@@ -20,14 +20,8 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         context.Devices.Add(device);
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException ex) when (ex.IsForeignKeyViolation())
-        {
-            throw new BusinessRuleException(Messages.CustomerNotFound, BusinessRuleCode.NotFound);
-        }
+        await context.SaveTranslatedAsync(
+            cancellationToken, missingReference: new BusinessRuleException(Messages.CustomerNotFound, BusinessRuleCode.NotFound));
 
         return device.Id;
     }
@@ -61,14 +55,7 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
         }
 
         context.Entry(device).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
-        }
+        await context.SaveTranslatedAsync(cancellationToken);
     }
 
     /// <summary>A device with any repair record cannot be deleted: repair history is never destroyed.</summary>
@@ -85,18 +72,8 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
 
         context.Entry(device).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Devices.Remove(device);
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
-        }
-        catch (DbUpdateException ex) when (ex.IsRestrictViolation())
-        {
-            // A repair was received after the check above; the database restriction is the real guard.
-            throw new BusinessRuleException(Messages.DeviceHasRepairs, BusinessRuleCode.DeviceHasRepairs);
-        }
+        // A dependent row added after the check is caught by the database restriction, the real guard.
+        await context.SaveTranslatedAsync(
+            cancellationToken, hasDependents: new BusinessRuleException(Messages.DeviceHasRepairs, BusinessRuleCode.DeviceHasRepairs));
     }
 }
