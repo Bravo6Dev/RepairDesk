@@ -203,6 +203,10 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
                     b.Property<int>("DeviceId")
                         .HasColumnType("integer")
                         .HasColumnName("device_id");
@@ -215,6 +219,16 @@ namespace RepairDesk.DataAccess.Migrations
                     b.Property<decimal?>("EstimatedCost")
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("estimated_cost");
+
+                    b.Property<DateTime?>("InvoicedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invoiced_at");
+
+                    b.Property<decimal>("LaborCost")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("labor_cost");
 
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("timestamp with time zone")
@@ -272,7 +286,63 @@ namespace RepairDesk.DataAccess.Migrations
                         {
                             t.HasCheckConstraint("ck_repair_orders_cancelled_has_reason", "status <> 'Cancelled' OR (cancellation_reason IS NOT NULL AND cancelled_at IS NOT NULL)");
 
+                            t.HasCheckConstraint("ck_repair_orders_completed_has_date", "status <> 'Completed' OR completed_at IS NOT NULL");
+
                             t.HasCheckConstraint("ck_repair_orders_costs_non_negative", "estimated_cost IS NULL OR estimated_cost >= 0");
+
+                            t.HasCheckConstraint("ck_repair_orders_invoiced_state", "invoiced_at IS NULL OR status IN ('Completed', 'Delivered')");
+
+                            t.HasCheckConstraint("ck_repair_orders_labor_non_negative", "labor_cost >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairPart", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("QuantityConsumed")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity_consumed");
+
+                    b.Property<int>("QuantityReturned")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity_returned");
+
+                    b.Property<int>("RepairOrderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repair_order_id");
+
+                    b.Property<int>("SparePartId")
+                        .HasColumnType("integer")
+                        .HasColumnName("spare_part_id");
+
+                    b.Property<decimal>("UnitPurchasePrice")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("unit_purchase_price");
+
+                    b.Property<decimal>("UnitSellingPrice")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("unit_selling_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SparePartId")
+                        .HasDatabaseName("ix_repair_parts_spare_part_id");
+
+                    b.HasIndex("RepairOrderId", "SparePartId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_repair_parts_repair_part");
+
+                    b.ToTable("repair_parts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_repair_parts_prices_non_negative", "unit_selling_price >= 0 AND unit_purchase_price >= 0");
+
+                            t.HasCheckConstraint("ck_repair_parts_quantities", "quantity_consumed > 0 AND quantity_returned >= 0 AND quantity_returned <= quantity_consumed");
                         });
                 });
 
@@ -466,6 +536,14 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("reason");
 
+                    b.Property<int?>("RepairOrderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repair_order_id");
+
+                    b.Property<int?>("RepairPartId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repair_part_id");
+
                     b.Property<int>("SparePartId")
                         .HasColumnType("integer")
                         .HasColumnName("spare_part_id");
@@ -481,6 +559,12 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnName("type");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RepairOrderId")
+                        .HasDatabaseName("ix_stock_movements_repair_order_id");
+
+                    b.HasIndex("RepairPartId")
+                        .HasDatabaseName("ix_stock_movements_repair_part_id");
 
                     b.HasIndex("StaffAccountId");
 
@@ -576,6 +660,23 @@ namespace RepairDesk.DataAccess.Migrations
                     b.Navigation("Device");
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairPart", b =>
+                {
+                    b.HasOne("RepairDesk.DataAccess.Entities.RepairOrder", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("RepairOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RepairDesk.DataAccess.Entities.SparePart", "SparePart")
+                        .WithMany()
+                        .HasForeignKey("SparePartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SparePart");
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairStatusHistory", b =>
                 {
                     b.HasOne("RepairDesk.DataAccess.Entities.RepairOrder", null)
@@ -593,6 +694,16 @@ namespace RepairDesk.DataAccess.Migrations
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.StockMovement", b =>
                 {
+                    b.HasOne("RepairDesk.DataAccess.Entities.RepairOrder", null)
+                        .WithMany()
+                        .HasForeignKey("RepairOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RepairDesk.DataAccess.Entities.RepairPart", "RepairPart")
+                        .WithMany()
+                        .HasForeignKey("RepairPartId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("RepairDesk.DataAccess.Entities.SparePart", null)
                         .WithMany("Movements")
                         .HasForeignKey("SparePartId")
@@ -604,6 +715,8 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasForeignKey("StaffAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("RepairPart");
                 });
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.Customer", b =>
@@ -614,6 +727,8 @@ namespace RepairDesk.DataAccess.Migrations
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairOrder", b =>
                 {
                     b.Navigation("Approvals");
+
+                    b.Navigation("Parts");
 
                     b.Navigation("StatusHistory");
                 });

@@ -110,11 +110,28 @@ public class SparePart
         Apply(StockMovementType.Adjustment, delta, validReason, staffAccountId, atUtc);
     }
 
-    private void Apply(StockMovementType type, int delta, string? reason, int staffAccountId, DateTime atUtc)
+    /// <summary>Takes stock for a repair. Only <see cref="RepairOrder"/> calls this, so stock and usage change together.</summary>
+    internal void Consume(int quantity, int repairOrderId, RepairPart usage, int staffAccountId, DateTime atUtc)
+    {
+        if (quantity > Quantity)
+        {
+            throw new RepairRuleException(RepairRule.InsufficientStock, "Not enough stock.");
+        }
+
+        Apply(StockMovementType.RepairConsumption, -quantity, null, staffAccountId, atUtc, repairOrderId, usage);
+    }
+
+    /// <summary>Puts unused quantity back into stock for a repair. Only <see cref="RepairOrder"/> calls this.</summary>
+    internal void Return(int quantity, int repairOrderId, RepairPart usage, int staffAccountId, DateTime atUtc) =>
+        Apply(StockMovementType.Return, quantity, null, staffAccountId, atUtc, repairOrderId, usage);
+
+    private void Apply(
+        StockMovementType type, int delta, string? reason, int staffAccountId, DateTime atUtc,
+        int? repairOrderId = null, RepairPart? usage = null)
     {
         Quantity += delta;
         UpdatedAt = atUtc;
-        _movements.Add(StockMovement.Create(type, delta, reason, staffAccountId, atUtc));
+        _movements.Add(StockMovement.Create(type, delta, reason, staffAccountId, atUtc, repairOrderId, usage));
     }
 
     private static void RequireUtc(DateTime value, string parameter)

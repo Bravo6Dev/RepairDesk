@@ -6,6 +6,10 @@ public enum RepairRule
     InvalidTransition,
     DiagnosisRequired,
     TechnicianRequired,
+    InsufficientStock,
+    PartNotUsed,
+    ReturnExceedsConsumed,
+    AlreadyInvoiced,
 }
 
 /// <summary>A repair operation refused by the lifecycle rules (not by invalid input, which is an <see cref="ArgumentException"/>).</summary>

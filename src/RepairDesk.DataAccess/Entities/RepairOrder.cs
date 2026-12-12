@@ -13,6 +13,7 @@ public class RepairOrder
 
     private readonly List<RepairStatusHistory> _statusHistory = [];
     private readonly List<RepairApproval> _approvals = [];
+    private readonly List<RepairPart> _parts = [];
 
     private RepairOrder()
     {
@@ -37,12 +38,28 @@ public class RepairOrder
     public decimal? EstimatedCost { get; private set; }
     public RepairStatus Status { get; private set; }
     public DateTime ReceivedAt { get; private set; }
+
+    /// <summary>The actual service charge, excluding parts; zero until the technician sets it.</summary>
+    public decimal LaborCost { get; private set; }
+
+    /// <summary>Set on completion, cleared when the repair is reopened.</summary>
+    public DateTime? CompletedAt { get; private set; }
+
+    /// <summary>Set when the invoice is created; from then on parts, labor and completion are frozen.</summary>
+    public DateTime? InvoicedAt { get; private set; }
     public DateTime? CancelledAt { get; private set; }
     public string? CancellationReason { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
     public IReadOnlyCollection<RepairStatusHistory> StatusHistory => _statusHistory.AsReadOnly();
     public IReadOnlyCollection<RepairApproval> Approvals => _approvals.AsReadOnly();
+    public IReadOnlyCollection<RepairPart> Parts => _parts.AsReadOnly();
+
+    /// <summary>Consumed parts at their saved selling prices, net of returns.</summary>
+    public decimal PartsTotal => _parts.Sum(p => p.LineTotal);
+
+    /// <summary>Labor plus parts, before any discount (the discount is set when the invoice is created).</summary>
+    public decimal ActualCostBeforeDiscount => LaborCost + PartsTotal;
 
     public static RepairOrder Receive(int deviceId, string reportedIssue, int staffAccountId, DateTime receivedAtUtc)
     {
@@ -132,19 +149,184 @@ public class RepairOrder
         ChangeStatus(RepairStatus.Diagnosing, validReason, staffAccountId, atUtc);
     }
 
-    /// <summary>Terminal closure before completion, with a mandatory reason. Part returns arrive with slice 5.</summary>
-    public void Cancel(string reason, int staffAccountId, DateTime atUtc)
+    /// <summary>Terminal closure before completion, with a mandatory reason and no part returns.</summary>
+    public void Cancel(string reason, int staffAccountId, DateTime atUtc) =>
+        Cancel(reason, [], staffAccountId, atUtc);
+
+    /// <summary>
+    /// Terminal closure before completion, with a mandatory reason. <paramref name="returns"/> names the quantity of
+    /// each used part that goes back to stock; whatever is not returned stays consumed (a loss, never billed). Every
+    /// line is validated before anything changes, so a refusal leaves the repair and the stock untouched.
+    /// </summary>
+    public void Cancel(string reason, IReadOnlyCollection<PartReturn> returns, int staffAccountId, DateTime atUtc)
     {
         RequireUtc(atUtc, nameof(atUtc));
+        ArgumentNullException.ThrowIfNull(returns);
         var validReason = Field.Required(reason, MaxReasonLength, nameof(reason));
         if (Status is not (RepairStatus.Received or RepairStatus.Diagnosing or RepairStatus.AwaitingApproval or RepairStatus.InProgress))
         {
             throw InvalidTransition(Status, RepairStatus.Cancelled);
         }
 
+        var lines = new List<(RepairPart Line, PartReturn Return)>();
+        foreach (var item in returns)
+        {
+            if (item.Quantity <= 0 || lines.Any(l => l.Return.Part == item.Part))
+            {
+                throw new ArgumentException("Each part once, with a positive quantity.", nameof(returns));
+            }
+
+            var line = FindLine(item.Part);
+            if (item.Quantity > line.Returnable)
+            {
+                throw new RepairRuleException(RepairRule.ReturnExceedsConsumed, "Cannot return more than was consumed.");
+            }
+
+            lines.Add((line, item));
+        }
+
+        foreach (var (line, item) in lines)
+        {
+            ApplyReturn(line, item.Part, item.Quantity, staffAccountId, atUtc);
+        }
+
         CancellationReason = validReason;
         CancelledAt = atUtc;
         ChangeStatus(RepairStatus.Cancelled, validReason, staffAccountId, atUtc);
+    }
+
+    /// <summary>The approval that currently governs billing; null before the first approval.</summary>
+    public decimal? LatestApprovedAmount =>
+        _approvals.AsEnumerable().Reverse().OrderByDescending(a => a.ApprovedAt).ThenByDescending(a => a.Id)
+            .Select(a => (decimal?)a.Amount).FirstOrDefault();
+
+    /// <summary>True when labor plus parts exceed the latest approval, so a new approval is needed before invoicing.</summary>
+    public bool RequiresReapproval => LatestApprovedAmount is { } approved && ActualCostBeforeDiscount > approved;
+
+    /// <summary>Records a new customer approval for a higher cost while the work is open (InProgress or Completed, uninvoiced).</summary>
+    public void RecordReapproval(decimal amount, string? note, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        var validAmount = Field.Money(amount, nameof(amount));
+        var validNote = Field.Optional(note, RepairApproval.MaxNoteLength, nameof(note));
+        if (Status is not (RepairStatus.InProgress or RepairStatus.Completed))
+        {
+            throw InvalidTransition(Status, Status);
+        }
+
+        RequireUninvoiced();
+
+        _approvals.Add(RepairApproval.Create(validAmount, validNote, staffAccountId, atUtc));
+        UpdatedAt = atUtc;
+    }
+
+    /// <summary>Takes <paramref name="quantity"/> of <paramref name="part"/> from stock for this repair. InProgress only.</summary>
+    public void ConsumePart(SparePart part, int quantity, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        ArgumentNullException.ThrowIfNull(part);
+        if (quantity <= 0)
+        {
+            throw new ArgumentException("Must be positive.", nameof(quantity));
+        }
+
+        RequireStatus(RepairStatus.InProgress, RepairStatus.InProgress);
+
+        var line = _parts.FirstOrDefault(p => p.SparePart == part);
+        var isNew = line is null;
+        line ??= RepairPart.Create(part);
+
+        part.Consume(quantity, Id, line, staffAccountId, atUtc); // refuses first, so a failure changes nothing
+        line.Consume(quantity);
+        if (isNew)
+        {
+            _parts.Add(line);
+        }
+
+        UpdatedAt = atUtc;
+    }
+
+    /// <summary>Puts unused quantity of a consumed part back into stock. InProgress only; never more than the net consumed.</summary>
+    public void ReturnPart(SparePart part, int quantity, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        ArgumentNullException.ThrowIfNull(part);
+        if (quantity <= 0)
+        {
+            throw new ArgumentException("Must be positive.", nameof(quantity));
+        }
+
+        RequireStatus(RepairStatus.InProgress, RepairStatus.InProgress);
+        var line = FindLine(part);
+        if (quantity > line.Returnable)
+        {
+            throw new RepairRuleException(RepairRule.ReturnExceedsConsumed, "Cannot return more than was consumed.");
+        }
+
+        ApplyReturn(line, part, quantity, staffAccountId, atUtc);
+        UpdatedAt = atUtc;
+    }
+
+    /// <summary>Sets the actual service charge. InProgress only.</summary>
+    public void SetLaborCost(decimal amount, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        var valid = Field.Money(amount, nameof(amount));
+        RequireStatus(RepairStatus.InProgress, RepairStatus.InProgress);
+
+        LaborCost = valid;
+        UpdatedAt = atUtc;
+    }
+
+    /// <summary>The work is done. Whether the cost still needs a reapproval is checked when the invoice is created.</summary>
+    public void Complete(int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        RequireStatus(RepairStatus.Completed, RepairStatus.InProgress);
+
+        CompletedAt = atUtc;
+        ChangeStatus(RepairStatus.Completed, null, staffAccountId, atUtc);
+    }
+
+    /// <summary>More work is needed: Completed back to InProgress with a mandatory reason, before any invoice exists.</summary>
+    public void Reopen(string reason, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        var validReason = Field.Required(reason, MaxReasonLength, nameof(reason));
+        RequireStatus(RepairStatus.InProgress, RepairStatus.Completed);
+        RequireUninvoiced();
+
+        CompletedAt = null;
+        ChangeStatus(RepairStatus.InProgress, validReason, staffAccountId, atUtc);
+    }
+
+    /// <summary>Called when the invoice is created (slice 6): freezes the repair against reopening.</summary>
+    public void MarkInvoiced(DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        RequireStatus(RepairStatus.Completed, RepairStatus.Completed);
+        RequireUninvoiced();
+
+        InvoicedAt = atUtc;
+        UpdatedAt = atUtc;
+    }
+
+    private RepairPart FindLine(SparePart part) =>
+        _parts.FirstOrDefault(p => p.SparePart == part)
+        ?? throw new RepairRuleException(RepairRule.PartNotUsed, "This repair did not use that part.");
+
+    private void ApplyReturn(RepairPart line, SparePart part, int quantity, int staffAccountId, DateTime atUtc)
+    {
+        part.Return(quantity, Id, line, staffAccountId, atUtc);
+        line.Return(quantity);
+    }
+
+    private void RequireUninvoiced()
+    {
+        if (InvoicedAt is not null)
+        {
+            throw new RepairRuleException(RepairRule.AlreadyInvoiced, "The repair is already invoiced.");
+        }
     }
 
     private bool IsClosed => Status is RepairStatus.Delivered or RepairStatus.Cancelled;

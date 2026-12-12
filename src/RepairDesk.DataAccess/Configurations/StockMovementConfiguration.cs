@@ -26,6 +26,19 @@ public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement
             .HasForeignKey(x => x.StaffAccountId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Property(x => x.RepairOrderId).HasColumnName("repair_order_id");
+        builder.Property(x => x.RepairPartId).HasColumnName("repair_part_id");
+        builder.HasOne<RepairOrder>()
+            .WithMany()
+            .HasForeignKey(x => x.RepairOrderId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.RepairPart)
+            .WithMany()
+            .HasForeignKey(x => x.RepairPartId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.RepairOrderId).HasDatabaseName("ix_stock_movements_repair_order_id");
+        builder.HasIndex(x => x.RepairPartId).HasDatabaseName("ix_stock_movements_repair_part_id");
+
         builder.HasIndex(x => new { x.SparePartId, x.CreatedAt }).HasDatabaseName("ix_stock_movements_spare_part_created_at");
     }
 }
