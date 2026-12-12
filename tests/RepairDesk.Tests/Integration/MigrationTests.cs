@@ -13,12 +13,15 @@ public class MigrationTests
         await context.Database.MigrateAsync();
 
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
-        Assert.Single(await context.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(context.Database.GetMigrations(), await context.Database.GetAppliedMigrationsAsync());
 
         var tables = await context.Database
             .SqlQuery<string>($"SELECT tablename AS \"Value\" FROM pg_tables WHERE schemaname = 'public'")
             .ToListAsync();
         Assert.Contains("staff_accounts", tables);
+        Assert.Contains("customers", tables);
+        Assert.Contains("devices", tables);
+        Assert.Contains("repair_orders", tables);
 
         var sequences = await context.Database
             .SqlQuery<string>($"SELECT sequencename AS \"Value\" FROM pg_sequences WHERE schemaname = 'public'")
