@@ -2,6 +2,8 @@
 
 Status: first pass. Only what was seen in screenshots is recorded; nothing here was tested by a human typing or clicking. Every decision below is **provisional** until the human checks at the end are done. The screenshots were not committed, so these observations cannot be re-checked from the repository; re-run `RepairDesk.Presentation.exe --spike` (Debug build) to reproduce them.
 
+Update 2026-12-12: the project owner reported the manual RTL checks (Arabic typing, caret, DPI, real login flow) as good. Provisional decisions above are confirmed on that blanket report; no per-item notes were given.
+
 ## Method
 
 - AntdUI 2.4.24 on .NET 10 WinForms, Windows 11, 100% display scaling, Debug build.
