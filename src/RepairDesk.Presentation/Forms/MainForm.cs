@@ -11,15 +11,24 @@ namespace RepairDesk.Presentation.Forms;
 internal sealed partial class MainForm : AppForm
 {
     private readonly StaffSession? _session;
+    private readonly CustomerService? _customers;
+    private readonly DeviceService? _devices;
 
     public MainForm()
     {
         InitializeComponent();
     }
 
+    /// <summary>Without services every module shows the empty "coming soon" page (debug previews only).</summary>
     public MainForm(StaffSession session) : this()
     {
         _session = session;
+    }
+
+    public MainForm(StaffSession session, CustomerService customers, DeviceService devices) : this(session)
+    {
+        _customers = customers;
+        _devices = devices;
     }
 
     protected override void OnLoad(EventArgs e)
@@ -53,7 +62,9 @@ internal sealed partial class MainForm : AppForm
         }
 
         var previous = contentPanel.Controls.Cast<Control>().ToList();
-        var page = new ComingSoonPage(title) { Dock = DockStyle.Fill };
+        Control page = title == Strings.Customers && _customers is not null && _devices is not null
+            ? new CustomersPage(_customers, _devices) { Dock = DockStyle.Fill }
+            : new ComingSoonPage(title) { Dock = DockStyle.Fill };
         contentPanel.Controls.Add(page);
         foreach (var control in previous)
         {

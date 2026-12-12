@@ -44,7 +44,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
 
         return await query
             .OrderBy(c => c.FullName).ThenBy(c => c.Id)
-            .Select(c => new CustomerListItem(c.Id, c.FullName, c.Phone, c.Email, c.Devices.Count))
+            .Select(c => new CustomerListItem(c.Id, c.FullName, c.Phone, c.Email, c.Devices.Count, EF.Property<uint>(c, "xmin")))
             .ToListAsync(cancellationToken);
     }
 
@@ -67,6 +67,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
             .Select(d => new
             {
                 d.Id, d.Type, d.Brand, d.Model, d.SerialNumber, d.Notes,
+                Version = EF.Property<uint>(d, "xmin"),
                 Repairs = context.RepairOrders
                     .Where(r => r.DeviceId == d.Id)
                     .OrderByDescending(r => r.ReceivedAt).ThenByDescending(r => r.Id)
@@ -78,7 +79,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
         return new CustomerDetail(
             customer.Id, customer.FullName, customer.Phone, customer.Email, customer.Address, customer.Notes,
             customer.CreatedAt, customer.Version,
-            [.. devices.Select(d => new DeviceSummary(d.Id, d.Type, d.Brand, d.Model, d.SerialNumber, d.Notes, d.Repairs))]);
+            [.. devices.Select(d => new DeviceSummary(d.Id, d.Type, d.Brand, d.Model, d.SerialNumber, d.Notes, d.Version, d.Repairs))]);
     }
 
     public async Task UpdateAsync(int id, CustomerInput input, uint version, CancellationToken cancellationToken = default)

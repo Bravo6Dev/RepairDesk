@@ -1,3 +1,5 @@
+using RepairDesk.DataAccess.Entities;
+
 namespace RepairDesk.Presentation.Infrastructure;
 
 /// <summary>All user-visible Arabic text of the Presentation layer lives here.</summary>
@@ -64,4 +66,70 @@ internal static class Strings
 
     public static IReadOnlyList<string> Modules { get; } =
         [Dashboard, Customers, Devices, Technicians, Inventory, Repairs, Invoices, Reports];
+
+    // Customers and devices
+    public const string Search = "بحث";
+    public const string SearchHint = "ابحث بالاسم أو الهاتف أو الرقم التسلسلي";
+    public const string Add = "إضافة";
+    public const string Edit = "تعديل";
+    public const string Delete = "حذف";
+    public const string Details = "التفاصيل";
+    public const string Save = "حفظ";
+    public const string Cancel = "إلغاء";
+    public const string Close = "إغلاق";
+    public const string Loading = "جارٍ التحميل...";
+    public const string Saving = "جارٍ الحفظ...";
+    public const string SelectRowFirst = "اختر سجلًا من القائمة أولًا.";
+
+    public const string CustomersTitle = "العملاء";
+    public const string NoCustomers = "لا يوجد عملاء. أضف أول عميل من زر \"إضافة\".";
+    public const string NoCustomersFound = "لا توجد نتائج مطابقة للبحث.";
+    public const string CustomerNew = "عميل جديد";
+    public const string CustomerEdit = "تعديل بيانات العميل";
+    public const string CustomerDetails = "بيانات العميل";
+    public const string CustomerDeleteConfirm = "هل تريد حذف العميل \"{0}\"؟ لا يمكن التراجع.";
+    public const string FullName = "الاسم الكامل";
+    public const string Phone = "رقم الهاتف";
+    public const string Email = "البريد الإلكتروني";
+    public const string Address = "العنوان";
+    public const string Notes = "ملاحظات";
+    public const string DeviceCount = "عدد الأجهزة";
+    public const string CreatedAt = "تاريخ الإضافة";
+
+    public const string DevicesTitle = "أجهزة العميل";
+    public const string RepairHistoryTitle = "سجل الصيانة للجهاز المحدد";
+    public const string NoDevices = "لا توجد أجهزة لهذا العميل.";
+    public const string NoRepairs = "لا يوجد سجل صيانة لهذا الجهاز.";
+    public const string DeviceNew = "جهاز جديد";
+    public const string DeviceEdit = "تعديل بيانات الجهاز";
+    public const string DeviceDeleteConfirm = "هل تريد حذف الجهاز \"{0}\"؟ لا يمكن التراجع.";
+    public const string DeviceTypeLabel = "نوع الجهاز";
+    public const string Brand = "الماركة";
+    public const string Model = "الموديل";
+    public const string SerialNumber = "الرقم التسلسلي";
+    public const string RepairNumber = "رقم الإصلاح";
+    public const string Status = "الحالة";
+    public const string ReportedIssue = "المشكلة المبلّغ عنها";
+    public const string ReceivedAt = "تاريخ الاستلام";
+    public const string RepairsCount = "عدد الإصلاحات";
+
+    public static string DeviceTypeName(DeviceType type) => type switch
+    {
+        DeviceType.Desktop => "حاسوب مكتبي",
+        DeviceType.Laptop => "حاسوب محمول",
+        DeviceType.Monitor => "شاشة",
+        DeviceType.Printer => "طابعة",
+        _ => "أخرى",
+    };
+
+    public static string RepairStatusName(RepairStatus status) => status switch
+    {
+        RepairStatus.Received => "تم الاستلام",
+        RepairStatus.Diagnosing => "قيد التشخيص",
+        RepairStatus.AwaitingApproval => "بانتظار الموافقة",
+        RepairStatus.InProgress => "قيد الإصلاح",
+        RepairStatus.Completed => "مكتمل",
+        RepairStatus.Delivered => "تم التسليم",
+        _ => "ملغى",
+    };
 }

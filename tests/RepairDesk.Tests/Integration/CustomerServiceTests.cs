@@ -77,6 +77,21 @@ public class CustomerServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task ListAndDetail_CarryTheVersionTheUserSaw_ForCustomersAndDevices()
+    {
+        var service = CreateService();
+        var devices = CreateDeviceService();
+        var id = await service.CreateAsync(Input());
+        var deviceId = await devices.AddAsync(id, new DeviceInput(DeviceType.Laptop, "Dell", "XPS", null, null));
+
+        var listed = Assert.Single(await service.SearchAsync(null));
+        var detail = await service.GetAsync(id);
+
+        Assert.Equal(detail.Version, listed.Version);
+        Assert.Equal((await devices.GetAsync(deviceId)).Version, Assert.Single(detail.Devices).Version);
+    }
+
+    [PostgresFact]
     public async Task Update_ChangesDetails()
     {
         var service = CreateService();
