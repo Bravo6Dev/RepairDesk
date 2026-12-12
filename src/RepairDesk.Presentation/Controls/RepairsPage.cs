@@ -10,6 +10,7 @@ internal sealed class RepairsPage : UserControl
     private readonly RepairService _repairs;
     private readonly CustomerService _customers;
     private readonly TechnicianService _technicians;
+    private readonly InventoryService _inventory;
     private readonly int _staffAccountId;
     private readonly CancellationTokenSource _cts = new();
     private readonly TextBox _search = new() { Dock = DockStyle.Fill, RightToLeft = RightToLeft.Yes, PlaceholderText = Strings.RepairSearchHint, Margin = new Padding(3, 8, 3, 3) };
@@ -21,11 +22,12 @@ internal sealed class RepairsPage : UserControl
     private readonly AntdUI.Button _open = FormBuilder.ActionButton(Strings.OpenRepair);
     private int _loadSequence;
 
-    public RepairsPage(RepairService repairs, CustomerService customers, TechnicianService technicians, int staffAccountId)
+    public RepairsPage(RepairService repairs, CustomerService customers, TechnicianService technicians, InventoryService inventory, int staffAccountId)
     {
         _repairs = repairs;
         _customers = customers;
         _technicians = technicians;
+        _inventory = inventory;
         _staffAccountId = staffAccountId;
 
         RightToLeft = RightToLeft.Yes;
@@ -170,7 +172,7 @@ internal sealed class RepairsPage : UserControl
             return;
         }
 
-        using var form = new RepairDetailsForm(_repairs, _technicians, item.Id, _staffAccountId);
+        using var form = new RepairDetailsForm(_repairs, _technicians, _inventory, item.Id, _staffAccountId);
         form.ShowDialog(FindForm());
         if (!IsDisposed)
         {

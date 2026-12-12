@@ -173,6 +173,41 @@ internal static class Strings
     public const string CancelledReason = "سبب الإلغاء: ";
     public const string Ok = "موافق";
 
+    // Parts, labor and completion
+    public const string UsedPartsTitle = "القطع المستخدمة";
+    public const string Consumed = "المستهلك";
+    public const string Returned = "المُرجَع";
+    public const string NetQuantity = "الصافي";
+    public const string UnitPrice = "سعر الوحدة (د.ل)";
+    public const string LineTotal = "الإجمالي (د.ل)";
+    public const string NoPartsUsed = "لم تُستخدم قطع بعد.";
+    public const string AddPart = "إضافة قطعة";
+    public const string ReturnPart = "إرجاع قطعة";
+    public const string AddPartTitle = "استهلاك قطعة من المخزون";
+    public const string ReturnPartTitle = "إرجاع قطعة إلى المخزون";
+    public const string PickPart = "القطعة";
+    public const string PickPartFirst = "اختر قطعة أولًا.";
+    public const string NoPartsInStock = "لا توجد قطع متوفرة في المخزون.";
+    public const string AvailableQuantity = "المتوفر في المخزون";
+    public const string ReturnableQuantity = "الأقصى القابل للإرجاع";
+    public const string LaborCost = "تكلفة العمالة (د.ل)";
+    public const string SaveLabor = "حفظ العمالة";
+    public const string CompleteRepair = "إكمال الإصلاح";
+    public const string ReopenRepair = "إعادة فتح";
+    public const string ReopenReasonTitle = "سبب إعادة فتح أمر الإصلاح";
+    public const string ReopenConfirm = "هل تريد إعادة الأمر إلى قيد الإصلاح؟ يُمسح تاريخ الإكمال.";
+    public const string Reapprove = "موافقة جديدة";
+    public const string ReapprovalTitle = "موافقة جديدة على التكلفة";
+    public const string PartsTotal = "إجمالي القطع";
+    public const string ActualCost = "التكلفة الفعلية";
+    public const string LatestApproved = "آخر مبلغ معتمد";
+    public const string ReapprovalNeeded = "التكلفة الفعلية تتجاوز آخر مبلغ معتمد. سجّل موافقة جديدة من العميل قبل إصدار الفاتورة.";
+    public const string CompletedAtLabel = "تاريخ الإكمال: ";
+    public const string CancelWithReturnsTitle = "إلغاء أمر الإصلاح وإرجاع القطع";
+    public const string ReturnQuantityColumn = "الكمية المُرجعة";
+    public const string CancelReturnsHint = "حدّد الكمية المُرجعة فعليًا إلى المخزون لكل قطعة. ما لا يُرجَع يبقى مستهلكًا ولا يُفوتَر.";
+    public const string ReturnQuantityInvalid = "كمية الإرجاع يجب أن تكون عددًا صحيحًا بين 0 والكمية القابلة للإرجاع.";
+
     // Inventory
     public const string InventoryTitle = "المخزون";
     public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";

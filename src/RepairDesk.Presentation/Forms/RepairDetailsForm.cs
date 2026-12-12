@@ -5,13 +5,14 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Forms;
 
 /// <summary>
-/// One repair: data, technician, diagnosis and estimate, lifecycle actions, status history and approvals.
+/// One repair: data, technician, diagnosis and estimate, parts, labor, lifecycle actions, status history and approvals.
 /// Every action sends the version it was shown with; a conflict reloads the repair (never a blind retry).
 /// </summary>
 internal sealed class RepairDetailsForm : AppForm
 {
     private readonly RepairService _repairs;
     private readonly TechnicianService _technicians;
+    private readonly InventoryService _inventory;
     private readonly int _repairId;
     private readonly int _staffAccountId;
     private readonly CancellationTokenSource _cts = new();
@@ -34,21 +35,32 @@ internal sealed class RepairDetailsForm : AppForm
     private readonly AntdUI.Button _revise = FormBuilder.ActionButton(Strings.ReviseEstimate, width: 130);
     private readonly AntdUI.Button _cancelRepair = FormBuilder.ActionButton(Strings.CancelRepair, width: 130);
     private readonly AntdUI.Button _close = FormBuilder.ActionButton(Strings.Close);
+    private readonly NumericUpDown _labor = FormBuilder.MoneyInput(999_999_999.999m);
+    private readonly AntdUI.Button _saveLabor = FormBuilder.ActionButton(Strings.SaveLabor, width: 130);
+    private readonly AntdUI.Button _addPart = FormBuilder.ActionButton(Strings.AddPart, width: 130);
+    private readonly AntdUI.Button _returnPart = FormBuilder.ActionButton(Strings.ReturnPart, width: 130);
+    private readonly AntdUI.Button _complete = FormBuilder.ActionButton(Strings.CompleteRepair, AntdUI.TTypeMini.Primary, 130);
+    private readonly AntdUI.Button _reopen = FormBuilder.ActionButton(Strings.ReopenRepair, width: 130);
+    private readonly AntdUI.Button _reapprove = FormBuilder.ActionButton(Strings.Reapprove, width: 130);
+    private readonly DataGridView _parts = FormBuilder.ReadOnlyGrid();
+    private readonly Label _summary = new() { AutoSize = false, Height = 24, RightToLeft = RightToLeft.Yes };
+    private readonly Label _warning = new() { AutoSize = false, Height = 40, ForeColor = Ui.Danger, RightToLeft = RightToLeft.Yes };
     private readonly DataGridView _history = FormBuilder.ReadOnlyGrid();
     private readonly DataGridView _approvals = FormBuilder.ReadOnlyGrid();
     private readonly TableLayoutPanel _approvalRows = FormBuilder.FieldTable();
     private RepairDetail? _detail;
     private bool _busy;
 
-    public RepairDetailsForm(RepairService repairs, TechnicianService technicians, int repairId, int staffAccountId)
+    public RepairDetailsForm(RepairService repairs, TechnicianService technicians, InventoryService inventory, int repairId, int staffAccountId)
     {
         _repairs = repairs;
         _technicians = technicians;
+        _inventory = inventory;
         _repairId = repairId;
         _staffAccountId = staffAccountId;
 
         Text = Strings.RepairDetailsTitle;
-        ClientSize = new Size(860, 760);
+        ClientSize = new Size(900, 940);
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
 
@@ -68,6 +80,16 @@ internal sealed class RepairDetailsForm : AppForm
         FormBuilder.AddRow(info, Strings.Technician, technicianRow);
         FormBuilder.AddRow(info, Strings.Diagnosis, _diagnosis);
         FormBuilder.AddRow(info, Strings.EstimatedCost, _estimate);
+        var laborRow = new TableLayoutPanel
+        {
+            ColumnCount = 2, Height = 40, RightToLeft = RightToLeft.Yes,
+            ColumnStyles = { new ColumnStyle(SizeType.Percent, 100), new ColumnStyle(SizeType.Absolute, 140) },
+        };
+        laborRow.Controls.Add(_labor, 0, 0);
+        laborRow.Controls.Add(_saveLabor, 1, 0);
+        FormBuilder.AddRow(info, Strings.LaborCost, laborRow);
+        FormBuilder.AddRow(info, string.Empty, _summary);
+        FormBuilder.AddRow(info, string.Empty, _warning);
         FormBuilder.AddRow(info, string.Empty, _cancelled);
 
         FormBuilder.AddRow(_approvalRows, Strings.ApprovedAmount, _approved);
@@ -84,19 +106,31 @@ internal sealed class RepairDetailsForm : AppForm
             FormBuilder.Column("amount", Strings.Amount),
             FormBuilder.Column("note", Strings.Note, 2f),
             FormBuilder.Column("by", Strings.ByStaff));
+        _parts.Columns.AddRange(
+            FormBuilder.Column("name", Strings.PartName, 2f),
+            FormBuilder.Column("sku", Strings.Sku),
+            FormBuilder.Column("consumed", Strings.Consumed),
+            FormBuilder.Column("returned", Strings.Returned),
+            FormBuilder.Column("net", Strings.NetQuantity),
+            FormBuilder.Column("price", Strings.UnitPrice),
+            FormBuilder.Column("total", Strings.LineTotal));
+        _parts.Height = 110;
+        _parts.Dock = DockStyle.Top;
         _history.Height = 130;
         _history.Dock = DockStyle.Top;
         _approvals.Height = 90;
         _approvals.Dock = DockStyle.Top;
 
         var actions = FormBuilder.ButtonBar();
-        actions.Controls.AddRange([_start, _saveDiagnosis, _send, _approve, _revise, _cancelRepair, _close]);
+        actions.Controls.AddRange([_start, _saveDiagnosis, _send, _approve, _revise, _addPart, _returnPart, _complete, _reopen, _reapprove, _cancelRepair, _close]);
 
         var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Ui.Gap) };
         lower.Controls.Add(_approvals);
         lower.Controls.Add(new Label { Text = Strings.ApprovalsTitle, Dock = DockStyle.Top, Height = 24, RightToLeft = RightToLeft.Yes });
         lower.Controls.Add(_history);
         lower.Controls.Add(new Label { Text = Strings.StatusHistoryTitle, Dock = DockStyle.Top, Height = 24, RightToLeft = RightToLeft.Yes });
+        lower.Controls.Add(_parts);
+        lower.Controls.Add(new Label { Text = Strings.UsedPartsTitle, Dock = DockStyle.Top, Height = 24, RightToLeft = RightToLeft.Yes });
 
         Controls.Add(lower);
         Controls.Add(actions);
@@ -111,7 +145,14 @@ internal sealed class RepairDetailsForm : AppForm
         _send.Click += async (_, _) => await SendAsync();
         _approve.Click += async (_, _) => await RunAsync(d => _repairs.ApproveAsync(d.Id, _approved.Value, _approvalNote.Text, _staffAccountId, d.Version, _cts.Token));
         _revise.Click += async (_, _) => await WithReasonAsync(Strings.ReviseReasonTitle, (d, reason) => _repairs.ReviseAsync(d.Id, reason, _staffAccountId, d.Version, _cts.Token));
-        _cancelRepair.Click += async (_, _) => await WithReasonAsync(Strings.CancelReasonTitle, (d, reason) => _repairs.CancelAsync(d.Id, reason, _staffAccountId, d.Version, _cts.Token), Strings.CancelRepairConfirm);
+        _cancelRepair.Click += async (_, _) => await CancelAsync();
+        _saveLabor.Click += async (_, _) => await RunAsync(d => _repairs.SetLaborCostAsync(d.Id, _labor.Value, d.Version, _cts.Token));
+        _addPart.Click += async (_, _) => await PartDialogAsync(returning: null);
+        _returnPart.Click += async (_, _) => await ReturnSelectedAsync();
+        _parts.SelectionChanged += (_, _) => UpdateButtons();
+        _complete.Click += async (_, _) => await CompleteAsync();
+        _reopen.Click += async (_, _) => await WithReasonAsync(Strings.ReopenReasonTitle, (d, reason) => _repairs.ReopenAsync(d.Id, reason, _staffAccountId, d.Version, _cts.Token), Strings.ReopenConfirm);
+        _reapprove.Click += async (_, _) => await ReapproveAsync();
         UpdateButtons();
     }
 
@@ -183,6 +224,23 @@ internal sealed class RepairDetailsForm : AppForm
         _estimate.Value = detail.EstimatedCost ?? 0m;
         _approved.Value = detail.EstimatedCost ?? 0m;
         _approvalNote.Text = string.Empty;
+        _labor.Value = detail.LaborCost;
+        _summary.Text =
+            $"{Strings.PartsTotal}: {detail.PartsTotal:0.000}   {Strings.ActualCost}: {detail.ActualCost:0.000}   " +
+            $"{Strings.LatestApproved}: {(detail.LatestApprovedAmount is { } latest ? latest.ToString("0.000") : "-")}" +
+            (detail.CompletedAtUtc is { } completed ? $"   {Strings.CompletedAtLabel}{completed.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty);
+        _warning.Text = detail.RequiresReapproval && detail.Status is RepairStatus.InProgress or RepairStatus.Completed
+            ? Strings.ReapprovalNeeded
+            : string.Empty;
+
+        _parts.Rows.Clear();
+        foreach (var part in detail.Parts)
+        {
+            _parts.Rows.Add(part.Name, part.Sku, part.QuantityConsumed, part.QuantityReturned, part.NetQuantity,
+                part.UnitSellingPrice.ToString("0.000"), part.LineTotal.ToString("0.000"));
+        }
+
+        _parts.ClearSelection();
 
         _history.Rows.Clear();
         foreach (var h in detail.History)
@@ -217,10 +275,21 @@ internal sealed class RepairDetailsForm : AppForm
         _cancelRepair.Visible = active;
         _diagnosis.ReadOnly = status != RepairStatus.Diagnosing;
         _estimate.Enabled = status == RepairStatus.Diagnosing;
-        foreach (var button in new[] { _start, _saveDiagnosis, _send, _approve, _revise, _cancelRepair })
+        var invoiced = _detail?.InvoicedAtUtc is not null;
+        var working = status == RepairStatus.InProgress;
+        _labor.Enabled = idle && working;
+        _saveLabor.Visible = working;
+        _addPart.Visible = working;
+        _returnPart.Visible = working;
+        _complete.Visible = working;
+        _reopen.Visible = status == RepairStatus.Completed && !invoiced;
+        _reapprove.Visible = status is RepairStatus.InProgress or RepairStatus.Completed && !invoiced;
+        foreach (var button in new[] { _start, _saveDiagnosis, _send, _approve, _revise, _cancelRepair, _saveLabor, _addPart, _complete, _reopen, _reapprove })
         {
             button.Enabled = idle;
         }
+
+        _returnPart.Enabled = idle && SelectedPart() is not null;
     }
 
     /// <summary>Runs one lifecycle action with the loaded version, then reloads whatever the outcome was.</summary>
@@ -251,6 +320,112 @@ internal sealed class RepairDetailsForm : AppForm
             var fresh = await _repairs.GetAsync(d.Id, _cts.Token);
             await _repairs.SendForApprovalAsync(d.Id, _staffAccountId, fresh.Version, _cts.Token);
         });
+    }
+
+    private RepairPartItem? SelectedPart() =>
+        _detail is { } detail && _parts.SelectedRows.Count == 1 && _parts.SelectedRows[0].Index is var i && i >= 0 && i < detail.Parts.Count
+            ? detail.Parts[i] is { NetQuantity: > 0 } part ? part : null
+            : null;
+
+    private async Task ReturnSelectedAsync()
+    {
+        if (SelectedPart() is { } part)
+        {
+            await PartDialogAsync(part);
+        }
+    }
+
+    /// <summary>Consume (<paramref name="returning"/> null) or return a part; reloads when the dialog changed or staled the data.</summary>
+    private async Task PartDialogAsync(RepairPartItem? returning)
+    {
+        if (_busy || _detail is not { } detail)
+        {
+            return;
+        }
+
+        IReadOnlyList<SparePartListItem> stock = [];
+        if (returning is null)
+        {
+            var outcome = await Dialogs.RunAsync(this, async () => stock = await _inventory.ListAsync(null, false, _cts.Token));
+            if (IsDisposed || outcome != ActionOutcome.Succeeded)
+            {
+                return;
+            }
+
+            if (!stock.Any(p => p.Quantity > 0))
+            {
+                Dialogs.Info(this, Strings.NoPartsInStock);
+                return;
+            }
+        }
+
+        using var form = new PartQuantityForm(_repairs, detail, _staffAccountId, stock, returning);
+        if (form.ShowDialog(this) != DialogResult.Cancel && !IsDisposed)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task CompleteAsync()
+    {
+        // Save the on-screen labor first so the completed repair carries what the user sees.
+        await RunAsync(async d =>
+        {
+            var version = d.Version;
+            if (_labor.Value != d.LaborCost)
+            {
+                await _repairs.SetLaborCostAsync(d.Id, _labor.Value, version, _cts.Token);
+                version = (await _repairs.GetAsync(d.Id, _cts.Token)).Version;
+            }
+
+            await _repairs.CompleteAsync(d.Id, _staffAccountId, version, _cts.Token);
+        });
+    }
+
+    private async Task ReapproveAsync()
+    {
+        if (_busy || _detail is not { } detail)
+        {
+            return;
+        }
+
+        using var form = new ReapprovalForm(detail.ActualCost);
+        if (form.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var (amount, note) = (form.Amount, form.Note);
+        await RunAsync(d => _repairs.ReapproveAsync(d.Id, amount, note, _staffAccountId, d.Version, _cts.Token));
+    }
+
+    /// <summary>Cancels; when parts are still consumed, asks how many of each physically go back to stock.</summary>
+    private async Task CancelAsync()
+    {
+        if (_busy || _detail is not { } detail)
+        {
+            return;
+        }
+
+        if (detail.Parts.All(p => p.NetQuantity == 0))
+        {
+            await WithReasonAsync(Strings.CancelReasonTitle, (d, reason) => _repairs.CancelAsync(d.Id, reason, _staffAccountId, d.Version, _cts.Token), Strings.CancelRepairConfirm);
+            return;
+        }
+
+        if (!Dialogs.Confirm(this, Strings.CancelRepairConfirm))
+        {
+            return;
+        }
+
+        using var form = new CancelRepairForm(detail.Parts);
+        if (form.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var (reason, returns) = (form.Reason, form.Returns);
+        await RunAsync(d => _repairs.CancelAsync(d.Id, reason, returns, _staffAccountId, d.Version, _cts.Token));
     }
 
     private async Task WithReasonAsync(string title, Func<RepairDetail, string, Task> action, string? confirm = null)
