@@ -128,6 +128,9 @@ internal static class Messages
         _ => UnexpectedInput,
     };
 
+    // Reports
+    public const string InvalidDateRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
+
     // Billing
     public const string InvoiceNotFound = "الفاتورة غير موجودة. حدّث البيانات وحاول مرة أخرى.";
     public const string DiscountExceedsSubtotal = "الخصم لا يمكن أن يتجاوز المجموع الفرعي للفاتورة.";
