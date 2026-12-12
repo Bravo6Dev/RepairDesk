@@ -3,14 +3,19 @@ namespace RepairDesk.Presentation;
 internal static class Program
 {
     [STAThread]
-    private static void Main(string[] args)
+    private static int Main(string[] args)
     {
+        if (args.Contains(Infrastructure.SeedCommand.Switch, StringComparer.Ordinal))
+        {
+            return Infrastructure.SeedCommand.RunAsync().GetAwaiter().GetResult();
+        }
+
         ApplicationConfiguration.Initialize();
 #if DEBUG
         if (args.FirstOrDefault(a => a.StartsWith("--spike", StringComparison.Ordinal)) is { } spike)
         {
             Application.Run(new Forms.RtlSpikeForm(spike.Contains('=') ? spike[(spike.IndexOf('=') + 1)..] : string.Empty));
-            return;
+            return 0;
         }
 
         // UI-only previews (no database, no authentication) used for screenshots.
@@ -24,9 +29,10 @@ internal static class Program
                 _ => new Forms.StartupForm(),
             };
             Application.Run(form);
-            return;
+            return 0;
         }
 #endif
         Application.Run(new AppFlow());
+        return 0;
     }
 }

@@ -25,6 +25,18 @@ internal static class Bootstrapper
         await context.Database.MigrateAsync(cancellationToken);
     }
 
+    /// <summary>English, fixed-text counterpart of <see cref="DescribeStartupFailure"/> for the console seed command.</summary>
+    public static string DescribeStartupFailureForConsole(Exception exception)
+    {
+        FailureLog.Write("seed", exception);
+        var message = DescribeStartupFailure(exception);
+        return message == Strings.ConnectionMissing ? "connection string not configured (see README step 2)."
+            : message == Strings.ConnectionInvalid ? "connection string is invalid."
+            : message == Strings.DatabaseUnreachable ? "database unreachable or credentials rejected."
+            : message == Strings.MigrationFailed ? "migration failed."
+            : "unexpected error (type logged to the debugger output).";
+    }
+
     /// <summary>Maps a startup failure to a fixed Arabic explanation and logs its type. Never shows exception text.</summary>
     public static string DescribeStartupFailure(Exception exception)
     {
