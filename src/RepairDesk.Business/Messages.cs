@@ -94,5 +94,30 @@ internal static class Messages
         _ => UnexpectedInput,
     };
 
+    // Repairs
+    public const string RepairNotFound = "أمر الإصلاح غير موجود. حدّث القائمة وحاول مرة أخرى.";
+    public const string DeviceHasActiveRepair = "لهذا الجهاز أمر إصلاح نشط بالفعل. أنهِه أو ألغِه قبل استلام الجهاز من جديد.";
+    public const string InvalidRepairTransition = "هذا الإجراء غير مسموح في الحالة الحالية لأمر الإصلاح. حدّث البيانات وراجع الحالة.";
+    public const string RepairReferenceMissing = "الجهاز أو الفني المحدد لم يعد موجودًا. حدّث البيانات وحاول مرة أخرى.";
+    public const string DiagnosisRequired = "يجب تسجيل التشخيص والتكلفة التقديرية قبل الإرسال للموافقة.";
+    public const string TechnicianRequired = "يجب تعيين فني قبل اعتماد التقدير وبدء العمل.";
+    public static readonly string ReportedIssueInvalid = $"وصف المشكلة مطلوب ولا يتجاوز {RepairOrder.MaxReportedIssueLength} حرفًا.";
+    public static readonly string DiagnosisInvalid = $"التشخيص مطلوب ولا يتجاوز {RepairOrder.MaxDiagnosisLength} حرفًا.";
+    public const string EstimateInvalid = "التكلفة التقديرية يجب أن تكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
+    public const string ApprovedAmountInvalid = "المبلغ المعتمد يجب أن يكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
+    public static readonly string RepairReasonInvalid = $"السبب مطلوب ولا يتجاوز {RepairOrder.MaxReasonLength} حرفًا.";
+    public static readonly string ApprovalNoteInvalid = $"الملاحظة لا تتجاوز {RepairApproval.MaxNoteLength} حرفًا.";
+
+    public static string ForInvalidRepairArgument(ArgumentException exception) => exception.ParamName switch
+    {
+        "reportedIssue" => ReportedIssueInvalid,
+        "diagnosis" => DiagnosisInvalid,
+        "estimatedCost" => EstimateInvalid,
+        "amount" => ApprovedAmountInvalid,
+        "reason" => RepairReasonInvalid,
+        "note" => ApprovalNoteInvalid,
+        _ => UnexpectedInput,
+    };
+
     public const string UnexpectedInput = "البيانات المدخلة غير صالحة.";
 }

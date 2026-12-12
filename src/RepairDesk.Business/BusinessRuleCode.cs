@@ -13,4 +13,8 @@ public enum BusinessRuleCode
     SkuAlreadyExists,
     SparePartHasMovements,
     InsufficientStock,
+    DeviceHasActiveRepair,
+    InvalidRepairTransition,
+    DiagnosisRequired,
+    TechnicianRequired,
 }
