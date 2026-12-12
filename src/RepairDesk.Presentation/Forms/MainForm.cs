@@ -14,6 +14,7 @@ internal sealed partial class MainForm : AppForm
     private readonly CustomerService? _customers;
     private readonly DeviceService? _devices;
     private readonly TechnicianService? _technicians;
+    private readonly InventoryService? _inventory;
 
     public MainForm()
     {
@@ -26,12 +27,13 @@ internal sealed partial class MainForm : AppForm
         _session = session;
     }
 
-    public MainForm(StaffSession session, CustomerService customers, DeviceService devices, TechnicianService technicians)
+    public MainForm(StaffSession session, CustomerService customers, DeviceService devices, TechnicianService technicians, InventoryService inventory)
         : this(session)
     {
         _customers = customers;
         _devices = devices;
         _technicians = technicians;
+        _inventory = inventory;
     }
 
     protected override void OnLoad(EventArgs e)
@@ -71,6 +73,8 @@ internal sealed partial class MainForm : AppForm
                 new CustomersPage(_customers, _devices) { Dock = DockStyle.Fill },
             Strings.Technicians when _technicians is not null =>
                 new TechniciansPage(_technicians) { Dock = DockStyle.Fill },
+            Strings.Inventory when _inventory is not null && _session is not null =>
+                new InventoryPage(_inventory, _session.StaffAccountId) { Dock = DockStyle.Fill },
             _ => new ComingSoonPage(title) { Dock = DockStyle.Fill },
         };
         contentPanel.Controls.Add(page);

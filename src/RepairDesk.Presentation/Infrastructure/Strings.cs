@@ -131,6 +131,54 @@ internal static class Strings
     public const string WorkloadLater = "تُحسب الأرقام الجارية والمكتملة والمتوسط عند توفر دورة الإصلاح.";
     public const string WorkloadSelectHint = "اختر فنيًا من القائمة لعرض عبء عمله.";
 
+    // Inventory
+    public const string InventoryTitle = "المخزون";
+    public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";
+    public const string NoSpareParts = "لا توجد قطع. أضف أول قطعة من زر \"إضافة\".";
+    public const string NoLowStock = "لا توجد قطع منخفضة المخزون.";
+    public const string LowStockOnly = "المنخفضة فقط";
+    public const string SparePartNew = "قطعة جديدة";
+    public const string SparePartEdit = "تعديل بيانات القطعة";
+    public const string SparePartDeleteConfirm = "هل تريد حذف القطعة \"{0}\"؟ لا يمكن التراجع.";
+    public const string PartName = "اسم القطعة";
+    public const string Sku = "رمز SKU";
+    public const string Category = "الفئة";
+    public const string PurchasePrice = "سعر الشراء (د.ل)";
+    public const string SellingPrice = "سعر البيع (د.ل)";
+    public const string Quantity = "الكمية";
+    public const string MinStock = "الحد الأدنى";
+    public const string OpeningQuantity = "الكمية الافتتاحية";
+    public const string StockStatus = "الحالة";
+    public const string StockLow = "منخفض";
+    public const string StockOk = "متوفر";
+    public const string StockIn = "إدخال مخزون";
+    public const string StockAdjust = "تسوية";
+    public const string Movements = "الحركات";
+    public const string StockInTitle = "إدخال مخزون";
+    public const string StockAdjustTitle = "تسوية المخزون";
+    public const string CurrentQuantity = "الكمية الحالية";
+    public const string QuantityToAdd = "الكمية المضافة";
+    public const string AdjustDelta = "مقدار التسوية (+/-)";
+    public const string Reason = "السبب";
+    public const string ReasonOptional = "السبب (اختياري)";
+    public const string AdjustHint = "أدخل رقمًا موجبًا للزيادة أو سالبًا للنقص، مع ذكر السبب.";
+    public const string MovementsTitle = "حركات المخزون";
+    public const string MovementType = "النوع";
+    public const string MovementDelta = "التغيير";
+    public const string MovementBy = "بواسطة";
+    public const string MovementDate = "التاريخ";
+    public const string NoMovements = "لا توجد حركات لهذه القطعة.";
+    public const string OpeningQuantityNote = "تُسجل الكمية الافتتاحية كحركة إدخال. بعد الحفظ تتغير الكمية عبر الإدخال أو التسوية فقط.";
+    public const string QuantityNote = "الكمية لا تُعدّل من هنا. استخدم \"إدخال مخزون\" أو \"تسوية\".";
+
+    public static string MovementTypeName(StockMovementType type) => type switch
+    {
+        StockMovementType.StockIn => "إدخال",
+        StockMovementType.RepairConsumption => "استهلاك في إصلاح",
+        StockMovementType.Return => "إرجاع",
+        _ => "تسوية",
+    };
+
     public static string DeviceTypeName(DeviceType type) => type switch
     {
         DeviceType.Desktop => "حاسوب مكتبي",

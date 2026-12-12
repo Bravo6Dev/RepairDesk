@@ -31,6 +31,27 @@ internal static class FormBuilder
         RightToLeft = RightToLeft.Yes,
     };
 
+    /// <summary>Native money input: 3 decimals (LYD), no thousands separator.</summary>
+    public static NumericUpDown MoneyInput(decimal maximum) => new()
+    {
+        DecimalPlaces = 3,
+        Minimum = 0,
+        Maximum = maximum,
+        ThousandsSeparator = false,
+        RightToLeft = RightToLeft.Yes,
+        TextAlign = HorizontalAlignment.Right,
+    };
+
+    public static NumericUpDown WholeNumberInput(int minimum, int maximum) => new()
+    {
+        DecimalPlaces = 0,
+        Minimum = minimum,
+        Maximum = maximum,
+        ThousandsSeparator = false,
+        RightToLeft = RightToLeft.Yes,
+        TextAlign = HorizontalAlignment.Right,
+    };
+
     public static AntdUI.Button ActionButton(string text, AntdUI.TTypeMini type = AntdUI.TTypeMini.Default, int width = 110) => new()
     {
         Text = text,
