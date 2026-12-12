@@ -4,7 +4,7 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Controls;
 
-/// <summary>Technician list with search, add, edit, delete and a workload placeholder for the selected technician.</summary>
+/// <summary>Technician list with search, add, edit, delete and the live workload of the selected technician.</summary>
 internal sealed class TechniciansPage : UserControl
 {
     private readonly TechnicianService _technicians;
@@ -163,8 +163,7 @@ internal sealed class TechniciansPage : UserControl
         _add.Enabled = !_busy;
     }
 
-    /// <summary>Only the assigned count is real today; the other figures arrive with the repair lifecycle slices.</summary>
-    private void UpdateWorkload()
+        private void UpdateWorkload()
     {
         if (Selected is not { } item)
         {
@@ -176,10 +175,9 @@ internal sealed class TechniciansPage : UserControl
             Environment.NewLine,
             Strings.WorkloadTitle,
             Strings.WorkloadAssigned + item.AssignedCount,
-            Strings.WorkloadActive + Strings.WorkloadPlaceholder,
-            Strings.WorkloadCompleted + Strings.WorkloadPlaceholder,
-            Strings.WorkloadAverage + Strings.WorkloadPlaceholder,
-            Strings.WorkloadLater);
+            Strings.WorkloadActive + item.ActiveCount,
+            Strings.WorkloadCompleted + item.CompletedCount,
+            Strings.WorkloadAverage + Strings.AverageDurationText(item.AverageDuration));
     }
 
     private async Task AddAsync()

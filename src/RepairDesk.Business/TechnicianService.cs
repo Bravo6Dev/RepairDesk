@@ -40,13 +40,37 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
                 EF.Functions.ILike(t.Specialization, pattern, "\\"));
         }
 
-        return await query
+        var technicians = await query
             .OrderBy(t => t.FullName).ThenBy(t => t.Id)
-            .Select(t => new TechnicianListItem(
+            .Select(t => new
+            {
                 t.Id, t.FullName, t.Phone, t.Specialization,
-                context.RepairOrders.Count(r => r.TechnicianId == t.Id),
-                EF.Property<uint>(t, ServiceSupport.VersionColumn)))
+                Version = EF.Property<uint>(t, ServiceSupport.VersionColumn),
+            })
             .ToListAsync(cancellationToken);
+
+        var ids = technicians.Select(t => t.Id).ToList();
+        var repairs = await context.RepairOrders.AsNoTracking()
+            .Where(r => r.TechnicianId != null && ids.Contains(r.TechnicianId.Value))
+            .Select(r => new { TechnicianId = r.TechnicianId!.Value, r.Status, r.ReceivedAt, r.CompletedAt })
+            .ToListAsync(cancellationToken);
+        var byTechnician = repairs.ToLookup(r => r.TechnicianId);
+
+        return technicians.Select(t =>
+        {
+            var mine = byTechnician[t.Id].ToList();
+            var completed = mine.Where(r => r.CompletedAt != null).ToList();
+            TimeSpan? average = completed.Count == 0
+                ? null
+                : TimeSpan.FromTicks((long)completed.Average(r => (r.CompletedAt!.Value - r.ReceivedAt).Ticks));
+            return new TechnicianListItem(
+                t.Id, t.FullName, t.Phone, t.Specialization,
+                mine.Count,
+                mine.Count(r => r.Status is not (RepairStatus.Completed or RepairStatus.Delivered or RepairStatus.Cancelled)),
+                completed.Count,
+                average,
+                t.Version);
+        }).ToList();
     }
 
     public async Task<TechnicianDetail> GetAsync(int id, CancellationToken cancellationToken = default)

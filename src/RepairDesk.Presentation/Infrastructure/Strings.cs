@@ -127,8 +127,6 @@ internal static class Strings
     public const string WorkloadActive = "الإصلاحات الجارية: ";
     public const string WorkloadCompleted = "الإصلاحات المكتملة: ";
     public const string WorkloadAverage = "متوسط مدة الإصلاح: ";
-    public const string WorkloadPlaceholder = "-";
-    public const string WorkloadLater = "تُحسب الأرقام الجارية والمكتملة والمتوسط عند توفر دورة الإصلاح.";
     public const string WorkloadSelectHint = "اختر فنيًا من القائمة لعرض عبء عمله.";
 
     // Repairs

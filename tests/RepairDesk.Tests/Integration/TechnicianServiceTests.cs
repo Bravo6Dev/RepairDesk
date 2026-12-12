@@ -72,6 +72,57 @@ public class TechnicianServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task List_ReportsActiveCompletedAndAverageDuration_FromRealRepairs()
+    {
+        var service = CreateService();
+        var busy = await service.CreateAsync(Input("بسام"));
+        var idle = await service.CreateAsync(Input("أنس"));
+        var received = new DateTime(2026, 3, 1, 8, 0, 0, DateTimeKind.Utc);
+
+        await using (var context = fixture.RequireDatabase().CreateContext())
+        {
+            var staff = await TestData.SeedStaffAsync(context);
+            var customer = Customer.Create("أحمد", "1", null, null, null, received);
+            context.Customers.Add(customer);
+            await context.SaveChangesAsync();
+            foreach (var (serial, hours) in new[] { ("a", 24), ("b", 48) })
+            {
+                var device = Device.Create(customer.Id, DeviceType.Laptop, "Dell", "XPS", serial, null);
+                context.Devices.Add(device);
+                await context.SaveChangesAsync();
+                var repair = RepairOrder.Receive(device.Id, "لا يعمل", staff, received);
+                repair.AssignTechnician(busy, received);
+                repair.StartDiagnosis(staff, received);
+                repair.RecordDiagnosis("عطل", 100m, received);
+                repair.SendForApproval(staff, received);
+                repair.ApproveEstimate(100m, null, staff, received);
+                repair.Complete(staff, received.AddHours(hours));
+                context.RepairOrders.Add(repair);
+                await context.SaveChangesAsync();
+            }
+
+            var openDevice = Device.Create(customer.Id, DeviceType.Laptop, "Apple", "MacBook", "c", null);
+            context.Devices.Add(openDevice);
+            await context.SaveChangesAsync();
+            var open = RepairOrder.Receive(openDevice.Id, "شاشة", staff, received);
+            open.AssignTechnician(busy, received);
+            context.RepairOrders.Add(open);
+            await context.SaveChangesAsync();
+        }
+
+        var list = await service.ListAsync(null);
+
+        var busyItem = list.Single(x => x.Id == busy);
+        Assert.Equal(3, busyItem.AssignedCount);
+        Assert.Equal(1, busyItem.ActiveCount);
+        Assert.Equal(2, busyItem.CompletedCount);
+        Assert.Equal(TimeSpan.FromHours(36), busyItem.AverageDuration);
+        var idleItem = list.Single(x => x.Id == idle);
+        Assert.Equal((0, 0, 0), (idleItem.AssignedCount, idleItem.ActiveCount, idleItem.CompletedCount));
+        Assert.Null(idleItem.AverageDuration);
+    }
+
+    [PostgresFact]
     public async Task List_FiltersByNamePhoneOrSpecialization_IgnoringCase_AndEscapesWildcards()
     {
         var service = CreateService();
