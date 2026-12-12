@@ -85,9 +85,21 @@ $env:REPAIRDESK_TEST_CONNECTION = "Host=127.0.0.1;Port=5436;Database=postgres;Us
 dotnet test
 ```
 
+Walkthrough of the acceptance scenarios and the tests behind them: `docs/acceptance-walkthrough.md`. Manual Arabic/RTL results (all "Not run" until a person runs them): `docs/rtl-smoke-results.md`.
+
 Run the app: `dotnet run --project src/RepairDesk.Presentation` (needs the connection string from step 2 and a reachable database).
 
 On start the app applies pending migrations (loading state shown). If the connection string is missing or invalid, the database is unreachable, or a migration fails, an Arabic error screen explains which case it is and offers retry; no connection details are shown (only the exception type and SQLSTATE go to the debugger output, never messages or connection strings). Retry re-reads user-secrets, but an environment variable changed after launch is only picked up after restarting the app. With an empty database it asks for the first staff account, otherwise it shows the login.
+
+### Demo data
+
+An explicit command fills an **empty** database with invented demo data (4 customers, 7 devices, 2 technicians, 4 spare parts and 7 repairs in every lifecycle state, with parts, an invoice, a partial and a full payment, and a delivery). It goes through the real services, so all business rules apply. It creates **no** account and no credentials: start the app once, create the first staff account, close it, then run:
+
+```powershell
+dotnet run --project src/RepairDesk.Presentation -- --seed-demo
+```
+
+It applies pending migrations first, prints the created counts and exits with code 0. It refuses (exit code 1) when there is no staff account yet or when customers, technicians, spare parts or repairs already exist; it never deletes anything and never runs implicitly. Its output goes to the console it was started from. It is also available in Release builds. A mid-way failure can leave partial demo data: drop and recreate the database to start over.
 
 Debug builds only (`dotnet run` builds Debug by default):
 

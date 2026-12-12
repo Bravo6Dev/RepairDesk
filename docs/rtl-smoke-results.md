@@ -128,3 +128,19 @@ Screens: `DashboardPage` (four figure cards, status-distribution grid, twelve-mo
 | Each of the eight reports renders in the grid with correct column order, Arabic headers and mixed Latin/digit values (R-000123, INV-000123, SKU) | Not run |
 | Empty result shows the Arabic empty-state text; the summary line shows the total for revenue and outstanding invoices | Not run |
 | Resize the window; DPI 125% and 150% | Not run |
+
+## Slice 8: Seed, polish and RTL pass
+
+Changes: `--seed-demo` console command (no UI), reports page default date range now the Africa/Tripoli current month, one neutral "no search results" string shared by the list pages. Nothing below was run by the implementer: the UI compiles, but no human has opened it. This is the full-application pass: run it once on Windows after `--seed-demo`, so every screen has data.
+
+| Check | Result |
+|---|---|
+| `dotnet run --project src/RepairDesk.Presentation -- --seed-demo` on an empty database after first-run setup prints the created counts; running it again prints the "already contains data" refusal; running it before any account exists prints the "create the first staff account" refusal | Not run |
+| After seeding, every page (customers, technicians, inventory, repairs, dashboard, reports) shows Arabic data, right-to-left, with the six repair states, one low-stock part and one outstanding invoice | Not run |
+| Dashboard figures after seeding: 4 active repairs (everything except Delivered and Cancelled), revenue equals the sum of the two payments | Not run |
+| Reports page opens with the current Tripoli month in both date pickers (also when the machine time zone differs) | Not run |
+| Empty-state text on each list page with no rows and with a search that matches nothing ("لا توجد نتائج مطابقة للبحث.") | Not run |
+| Database stopped while a page loads: Arabic error text, no stack trace, page recovers after the database is back and refresh/search is used | Not run |
+| Double-submit guard on every save/confirm button (fast double click creates one record) | Not run |
+| Full RTL pass: Arabic and mixed Arabic/Latin input, caret and selection, grid column order and scrolling, dropdowns, date pickers, right-side navigation, dialogs, resize, DPI 100/125/150% | Not run |
+| Release build (`dotnet build RepairDesk.slnx -c Release`) starts, shows no `--preview`/`--spike` entry points, and `--seed-demo` still works | Not run |
