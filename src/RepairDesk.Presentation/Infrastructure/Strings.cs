@@ -113,6 +113,24 @@ internal static class Strings
     public const string ReceivedAt = "تاريخ الاستلام";
     public const string RepairsCount = "عدد الإصلاحات";
 
+    // Technicians
+    public const string TechniciansTitle = "الفنيون";
+    public const string TechnicianSearchHint = "ابحث بالاسم أو الهاتف أو التخصص";
+    public const string NoTechnicians = "لا يوجد فنيون. أضف أول فني من زر \"إضافة\".";
+    public const string TechnicianNew = "فني جديد";
+    public const string TechnicianEdit = "تعديل بيانات الفني";
+    public const string TechnicianDeleteConfirm = "هل تريد حذف الفني \"{0}\"؟ لا يمكن التراجع.";
+    public const string Specialization = "التخصص";
+    public const string AssignedRepairs = "الإصلاحات المسندة";
+    public const string WorkloadTitle = "عبء العمل للفني المحدد";
+    public const string WorkloadAssigned = "إجمالي الإصلاحات المسندة: ";
+    public const string WorkloadActive = "الإصلاحات الجارية: ";
+    public const string WorkloadCompleted = "الإصلاحات المكتملة: ";
+    public const string WorkloadAverage = "متوسط مدة الإصلاح: ";
+    public const string WorkloadPlaceholder = "-";
+    public const string WorkloadLater = "تُحسب الأرقام الجارية والمكتملة والمتوسط عند توفر دورة الإصلاح.";
+    public const string WorkloadSelectHint = "اختر فنيًا من القائمة لعرض عبء عمله.";
+
     public static string DeviceTypeName(DeviceType type) => type switch
     {
         DeviceType.Desktop => "حاسوب مكتبي",

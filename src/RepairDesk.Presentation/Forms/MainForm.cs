@@ -13,6 +13,7 @@ internal sealed partial class MainForm : AppForm
     private readonly StaffSession? _session;
     private readonly CustomerService? _customers;
     private readonly DeviceService? _devices;
+    private readonly TechnicianService? _technicians;
 
     public MainForm()
     {
@@ -25,10 +26,12 @@ internal sealed partial class MainForm : AppForm
         _session = session;
     }
 
-    public MainForm(StaffSession session, CustomerService customers, DeviceService devices) : this(session)
+    public MainForm(StaffSession session, CustomerService customers, DeviceService devices, TechnicianService technicians)
+        : this(session)
     {
         _customers = customers;
         _devices = devices;
+        _technicians = technicians;
     }
 
     protected override void OnLoad(EventArgs e)
@@ -62,9 +65,14 @@ internal sealed partial class MainForm : AppForm
         }
 
         var previous = contentPanel.Controls.Cast<Control>().ToList();
-        Control page = title == Strings.Customers && _customers is not null && _devices is not null
-            ? new CustomersPage(_customers, _devices) { Dock = DockStyle.Fill }
-            : new ComingSoonPage(title) { Dock = DockStyle.Fill };
+        Control page = title switch
+        {
+            Strings.Customers when _customers is not null && _devices is not null =>
+                new CustomersPage(_customers, _devices) { Dock = DockStyle.Fill },
+            Strings.Technicians when _technicians is not null =>
+                new TechniciansPage(_technicians) { Dock = DockStyle.Fill },
+            _ => new ComingSoonPage(title) { Dock = DockStyle.Fill },
+        };
         contentPanel.Controls.Add(page);
         foreach (var control in previous)
         {

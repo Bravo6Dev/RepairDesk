@@ -116,7 +116,10 @@ internal sealed class AppFlow : ApplicationContext
 
             _startup.Hide();
             using var main = new MainForm(
-                session, _services!.GetRequiredService<CustomerService>(), _services!.GetRequiredService<DeviceService>());
+                session,
+                _services!.GetRequiredService<CustomerService>(),
+                _services!.GetRequiredService<DeviceService>(),
+                _services!.GetRequiredService<TechnicianService>());
             if (main.ShowDialog(_startup) != DialogResult.Retry)
             {
                 return;
