@@ -32,6 +32,13 @@ public class RepairOrderConfiguration : IEntityTypeConfiguration<RepairOrder>
 
         builder.HasIndex(x => x.DeviceId).HasDatabaseName("ix_repair_orders_device_id");
 
+        builder.Property(x => x.TechnicianId).HasColumnName("technician_id");
+        builder.HasOne<Technician>()
+            .WithMany()
+            .HasForeignKey(x => x.TechnicianId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.TechnicianId).HasDatabaseName("ix_repair_orders_technician_id");
+
         builder.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid")
             .ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
     }

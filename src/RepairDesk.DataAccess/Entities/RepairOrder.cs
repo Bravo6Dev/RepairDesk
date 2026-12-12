@@ -20,6 +20,9 @@ public class RepairOrder
     public string RepairNumber { get; private set; } = null!; // null until the database assigns it, so the column default applies
 
     public int DeviceId { get; private set; }
+
+    /// <summary>The single technician responsible for the repair; null until one is assigned.</summary>
+    public int? TechnicianId { get; private set; }
     public Device Device { get; private set; }
     public string ReportedIssue { get; private set; }
     public RepairStatus Status { get; private set; }
@@ -41,5 +44,16 @@ public class RepairOrder
             ReceivedAt = receivedAtUtc,
             UpdatedAt = receivedAtUtc,
         };
+    }
+
+    public void AssignTechnician(int technicianId, DateTime atUtc)
+    {
+        if (atUtc.Kind != DateTimeKind.Utc)
+        {
+            throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc));
+        }
+
+        TechnicianId = technicianId;
+        UpdatedAt = atUtc;
     }
 }

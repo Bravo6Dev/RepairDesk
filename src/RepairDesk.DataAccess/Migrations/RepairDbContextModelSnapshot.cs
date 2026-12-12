@@ -178,6 +178,10 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<int?>("TechnicianId")
+                        .HasColumnType("integer")
+                        .HasColumnName("technician_id");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -196,6 +200,9 @@ namespace RepairDesk.DataAccess.Migrations
                     b.HasIndex("RepairNumber")
                         .IsUnique()
                         .HasDatabaseName("ux_repair_orders_repair_number");
+
+                    b.HasIndex("TechnicianId")
+                        .HasDatabaseName("ix_repair_orders_technician_id");
 
                     b.ToTable("repair_orders", (string)null);
                 });
@@ -248,6 +255,47 @@ namespace RepairDesk.DataAccess.Migrations
                     b.ToTable("staff_accounts", (string)null);
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.Technician", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Specialization")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("specialization");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FullName")
+                        .HasDatabaseName("ix_technicians_full_name");
+
+                    b.ToTable("technicians", (string)null);
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.Device", b =>
                 {
                     b.HasOne("RepairDesk.DataAccess.Entities.Customer", "Customer")
@@ -266,6 +314,11 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasForeignKey("DeviceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("RepairDesk.DataAccess.Entities.Technician", null)
+                        .WithMany()
+                        .HasForeignKey("TechnicianId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Device");
                 });
