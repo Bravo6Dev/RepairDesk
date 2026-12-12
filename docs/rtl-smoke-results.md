@@ -55,3 +55,24 @@ Screens: navigation item "المخزون" (`InventoryPage`), `SparePartEditForm`
 | Stale edit (change the same part from two windows): Arabic conflict message, data reloaded | Not run |
 | Double-submit guard (button loading state, window not closable while saving) | Not run |
 | Resize the dialogs and the main window; DPI 125% and 150% | Not run |
+
+## Slice 4: Repair lifecycle
+
+Screens: navigation item "أوامر الإصلاح" (`RepairsPage`), `ReceiveRepairForm` (customer search, device picker, issue), `RepairDetailsForm` (data, technician, diagnosis, estimate, approval, history and approvals grids), `ReasonForm` (revision and cancellation reasons). Controls: native `TextBox` (multiline), `ComboBox` (`DropDownList`), `NumericUpDown` (3 decimals), `CheckBox`, `DataGridView`, `MessageBox`, AntdUI `Button`. All are built in code (no `.Designer.cs`). `ComboBox` and multiline `TextBox` RTL behavior was not part of the earlier spikes. Nothing below was run by the implementer: the UI compiles, but no human has opened it.
+
+| Check | Result |
+|---|---|
+| Repairs page opens from the right-side navigation, shows the empty state when there are no repairs | Not run |
+| Grid column order is right-to-left (repair number rightmost); Arabic, `R-000123` and date cells align correctly | Not run |
+| "النشطة فقط" checkbox toggles and filters; search by number, customer, phone, device, issue; Enter searches | Not run |
+| Receive dialog: customer search, customer `ComboBox` and device `ComboBox` open and select in RTL; Arabic issue text, caret and selection | Not run |
+| Receive for a customer without devices shows the Arabic notice; second active repair for a device shows the Arabic refusal | Not run |
+| Details form: Arabic/Latin mixed text (diagnosis), `NumericUpDown` digits and caret for the estimate and approved amount | Not run |
+| Lifecycle buttons per status: start diagnosis, save diagnosis, send for approval, approve, revise, cancel appear only when allowed | Not run |
+| Approve without a technician, send without a diagnosis, revise/cancel with a blank reason: Arabic refusal, right-aligned | Not run |
+| Reason dialog (revise, cancel): layout, caret, OK refuses a blank reason | Not run |
+| Status history and approvals grids: newest at the bottom, Arabic status names, dates, right-to-left column order | Not run |
+| Stale action (change the same repair from two windows): Arabic conflict message, details reload | Not run |
+| Double-submit guard (buttons disabled while saving, window not closable while saving) | Not run |
+| Resize the dialogs and the main window; DPI 125% and 150% | Not run |
+| Technicians page: delete a technician who has repairs shows the Arabic refusal (a repair can now be created) | Not run |

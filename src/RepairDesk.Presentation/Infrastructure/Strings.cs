@@ -131,6 +131,48 @@ internal static class Strings
     public const string WorkloadLater = "تُحسب الأرقام الجارية والمكتملة والمتوسط عند توفر دورة الإصلاح.";
     public const string WorkloadSelectHint = "اختر فنيًا من القائمة لعرض عبء عمله.";
 
+    // Repairs
+    public const string RepairsTitle = "أوامر الإصلاح";
+    public const string RepairSearchHint = "ابحث برقم الإصلاح أو العميل أو الهاتف أو الجهاز أو المشكلة";
+    public const string ActiveOnly = "النشطة فقط";
+    public const string NoRepairsYet = "لا توجد أوامر إصلاح. استلم أول جهاز من زر \"استلام جهاز\".";
+    public const string ReceiveDevice = "استلام جهاز";
+    public const string ReceiveTitle = "استلام جهاز للصيانة";
+    public const string OpenRepair = "فتح";
+    public const string Customer = "العميل";
+    public const string Device = "الجهاز";
+    public const string Technician = "الفني";
+    public const string CustomerSearchHint = "ابحث عن عميل بالاسم أو الهاتف ثم اضغط بحث";
+    public const string PickCustomerAndDevice = "اختر العميل والجهاز أولًا.";
+    public const string CustomerHasNoDevices = "لا توجد أجهزة لهذا العميل. أضف جهازًا من صفحة العملاء.";
+    public const string NoTechnicianAssigned = "غير معيّن";
+    public const string RepairDetailsTitle = "أمر الإصلاح";
+    public const string Diagnosis = "التشخيص";
+    public const string EstimatedCost = "التكلفة التقديرية (د.ل)";
+    public const string AssignTechnician = "تعيين الفني";
+    public const string StartDiagnosis = "بدء التشخيص";
+    public const string SaveDiagnosis = "حفظ التشخيص";
+    public const string SendForApproval = "إرسال للموافقة";
+    public const string ApproveEstimate = "اعتماد التقدير";
+    public const string ReviseEstimate = "إعادة للتشخيص";
+    public const string CancelRepair = "إلغاء الأمر";
+    public const string ApprovedAmount = "المبلغ المعتمد (د.ل)";
+    public const string ApprovalNote = "ملاحظة الموافقة (اختياري)";
+    public const string ReasonRequired = "السبب (إلزامي)";
+    public const string ReviseReasonTitle = "سبب إعادة الأمر للتشخيص";
+    public const string CancelReasonTitle = "سبب إلغاء أمر الإصلاح";
+    public const string CancelRepairConfirm = "هل تريد إلغاء أمر الإصلاح؟ لا يمكن التراجع.";
+    public const string StatusHistoryTitle = "سجل الحالات";
+    public const string ApprovalsTitle = "الموافقات";
+    public const string ChangedAt = "التاريخ";
+    public const string FromStatus = "من";
+    public const string ToStatus = "إلى";
+    public const string Note = "ملاحظة";
+    public const string ByStaff = "بواسطة";
+    public const string Amount = "المبلغ";
+    public const string CancelledReason = "سبب الإلغاء: ";
+    public const string Ok = "موافق";
+
     // Inventory
     public const string InventoryTitle = "المخزون";
     public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";
