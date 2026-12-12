@@ -121,7 +121,8 @@ internal sealed class AppFlow : ApplicationContext
                 _services!.GetRequiredService<DeviceService>(),
                 _services!.GetRequiredService<TechnicianService>(),
                 _services!.GetRequiredService<InventoryService>(),
-                _services!.GetRequiredService<RepairService>());
+                _services!.GetRequiredService<RepairService>(),
+                _services!.GetRequiredService<BillingService>());
             if (main.ShowDialog(_startup) != DialogResult.Retry)
             {
                 return;

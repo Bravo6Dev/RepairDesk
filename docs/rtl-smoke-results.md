@@ -94,3 +94,21 @@ Screens: `RepairDetailsForm` extended (used-parts grid, labor cost, summary line
 | Stale action from two windows (consume, return, complete, cancel): Arabic conflict message, details reload | Not run |
 | Double-submit guard in the part dialog and the details form; window not closable while saving | Not run |
 | Resize the dialogs and the main window; DPI 125% and 150% | Not run |
+
+## Slice 6: Billing and delivery
+
+Screens: `InvoiceForm` (opened by the new "الفاتورة" button of `RepairDetailsForm` for Completed repairs and for invoiced Delivered ones): invoice preview with a discount, invoice creation, part-lines grid, payments grid, payment entry and delivery. `RepairDetailsForm` also shows the delivery date. Controls: native `NumericUpDown` (3 decimals), `Label`, `DataGridView`, `MessageBox`, AntdUI `Button`. All are built in code (no `.Designer.cs`). Nothing below was run by the implementer: the UI compiles, but no human has opened it.
+
+| Check | Result |
+|---|---|
+| "الفاتورة" button appears only for a Completed repair (and an invoiced Delivered one); the dialog opens and lays out without overlap at 860x800 | Not run |
+| Preview before creation: labor, parts total, subtotal, latest approved amount; the total and warning update as the discount changes | Not run |
+| Discount above the latest-approval limit disables "إصدار الفاتورة" and shows the Arabic reapproval hint; recording a new approval in the details form then allows it | Not run |
+| Create asks for confirmation, then shows the invoice number (`INV-000123`, mixed Latin/digits inside Arabic text) and locks the discount | Not run |
+| Lines and payments grids: column order is right-to-left; Arabic part names, SKU and 3-decimal amounts align correctly | Not run |
+| Payment `NumericUpDown`: digits and caret in RTL; a partial payment updates paid, outstanding and the status text; an amount above the outstanding balance shows the Arabic refusal | Not run |
+| "تسليم الجهاز" stays disabled until the outstanding balance is zero; a zero-total invoice can be delivered without any payment | Not run |
+| After delivery the details form shows "تم التسليم" with the delivery date and every action button is gone | Not run |
+| Stale action (pay or deliver from two windows): Arabic conflict message, the dialog reloads the current invoice | Not run |
+| Double-submit guard (buttons disabled while saving, window not closable while saving) | Not run |
+| Resize the dialog; DPI 125% and 150% | Not run |

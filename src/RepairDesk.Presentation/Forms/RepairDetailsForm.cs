@@ -13,6 +13,7 @@ internal sealed class RepairDetailsForm : AppForm
     private readonly RepairService _repairs;
     private readonly TechnicianService _technicians;
     private readonly InventoryService _inventory;
+    private readonly BillingService _billing;
     private readonly int _repairId;
     private readonly int _staffAccountId;
     private readonly CancellationTokenSource _cts = new();
@@ -42,6 +43,7 @@ internal sealed class RepairDetailsForm : AppForm
     private readonly AntdUI.Button _complete = FormBuilder.ActionButton(Strings.CompleteRepair, AntdUI.TTypeMini.Primary, 130);
     private readonly AntdUI.Button _reopen = FormBuilder.ActionButton(Strings.ReopenRepair, width: 130);
     private readonly AntdUI.Button _reapprove = FormBuilder.ActionButton(Strings.Reapprove, width: 130);
+    private readonly AntdUI.Button _invoice = FormBuilder.ActionButton(Strings.OpenInvoice, AntdUI.TTypeMini.Primary, 130);
     private readonly DataGridView _parts = FormBuilder.ReadOnlyGrid();
     private readonly Label _summary = new() { AutoSize = false, Height = 24, RightToLeft = RightToLeft.Yes };
     private readonly Label _warning = new() { AutoSize = false, Height = 40, ForeColor = Ui.Danger, RightToLeft = RightToLeft.Yes };
@@ -51,11 +53,12 @@ internal sealed class RepairDetailsForm : AppForm
     private RepairDetail? _detail;
     private bool _busy;
 
-    public RepairDetailsForm(RepairService repairs, TechnicianService technicians, InventoryService inventory, int repairId, int staffAccountId)
+    public RepairDetailsForm(RepairService repairs, TechnicianService technicians, InventoryService inventory, BillingService billing, int repairId, int staffAccountId)
     {
         _repairs = repairs;
         _technicians = technicians;
         _inventory = inventory;
+        _billing = billing;
         _repairId = repairId;
         _staffAccountId = staffAccountId;
 
@@ -122,7 +125,7 @@ internal sealed class RepairDetailsForm : AppForm
         _approvals.Dock = DockStyle.Top;
 
         var actions = FormBuilder.ButtonBar();
-        actions.Controls.AddRange([_start, _saveDiagnosis, _send, _approve, _revise, _addPart, _returnPart, _complete, _reopen, _reapprove, _cancelRepair, _close]);
+        actions.Controls.AddRange([_start, _saveDiagnosis, _send, _approve, _revise, _addPart, _returnPart, _complete, _reopen, _reapprove, _invoice, _cancelRepair, _close]);
 
         var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Ui.Gap) };
         lower.Controls.Add(_approvals);
@@ -153,6 +156,7 @@ internal sealed class RepairDetailsForm : AppForm
         _complete.Click += async (_, _) => await CompleteAsync();
         _reopen.Click += async (_, _) => await WithReasonAsync(Strings.ReopenReasonTitle, (d, reason) => _repairs.ReopenAsync(d.Id, reason, _staffAccountId, d.Version, _cts.Token), Strings.ReopenConfirm);
         _reapprove.Click += async (_, _) => await ReapproveAsync();
+        _invoice.Click += async (_, _) => await OpenInvoiceAsync();
         UpdateButtons();
     }
 
@@ -228,7 +232,8 @@ internal sealed class RepairDetailsForm : AppForm
         _summary.Text =
             $"{Strings.PartsTotal}: {detail.PartsTotal:0.000}   {Strings.ActualCost}: {detail.ActualCost:0.000}   " +
             $"{Strings.LatestApproved}: {(detail.LatestApprovedAmount is { } latest ? latest.ToString("0.000") : "-")}" +
-            (detail.CompletedAtUtc is { } completed ? $"   {Strings.CompletedAtLabel}{completed.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty);
+            (detail.CompletedAtUtc is { } completed ? $"   {Strings.CompletedAtLabel}{completed.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty) +
+            (detail.DeliveredAtUtc is { } delivered ? $"   {Strings.DeliveredAtLabel}{delivered.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty);
         _warning.Text = detail.RequiresReapproval && detail.Status is RepairStatus.InProgress or RepairStatus.Completed
             ? Strings.ReapprovalNeeded
             : string.Empty;
@@ -284,7 +289,8 @@ internal sealed class RepairDetailsForm : AppForm
         _complete.Visible = working;
         _reopen.Visible = status == RepairStatus.Completed && !invoiced;
         _reapprove.Visible = status is RepairStatus.InProgress or RepairStatus.Completed && !invoiced;
-        foreach (var button in new[] { _start, _saveDiagnosis, _send, _approve, _revise, _cancelRepair, _saveLabor, _addPart, _complete, _reopen, _reapprove })
+        _invoice.Visible = status == RepairStatus.Completed || (status == RepairStatus.Delivered && invoiced);
+        foreach (var button in new[] { _start, _saveDiagnosis, _send, _approve, _revise, _cancelRepair, _saveLabor, _addPart, _complete, _reopen, _reapprove, _invoice })
         {
             button.Enabled = idle;
         }
@@ -397,6 +403,22 @@ internal sealed class RepairDetailsForm : AppForm
 
         var (amount, note) = (form.Amount, form.Note);
         await RunAsync(d => _repairs.ReapproveAsync(d.Id, amount, note, _staffAccountId, d.Version, _cts.Token));
+    }
+
+    /// <summary>Opens the invoice dialog (preview, create, payments, delivery) and reloads whatever it changed.</summary>
+    private async Task OpenInvoiceAsync()
+    {
+        if (_busy || _detail is null)
+        {
+            return;
+        }
+
+        using var form = new InvoiceForm(_billing, _repairId, _staffAccountId);
+        form.ShowDialog(this);
+        if (!IsDisposed)
+        {
+            await LoadAsync();
+        }
     }
 
     /// <summary>Cancels; when parts are still consumed, asks how many of each physically go back to stock.</summary>

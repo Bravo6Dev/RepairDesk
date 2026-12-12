@@ -208,6 +208,37 @@ internal static class Strings
     public const string CancelReturnsHint = "حدّد الكمية المُرجعة فعليًا إلى المخزون لكل قطعة. ما لا يُرجَع يبقى مستهلكًا ولا يُفوتَر.";
     public const string ReturnQuantityInvalid = "كمية الإرجاع يجب أن تكون عددًا صحيحًا بين 0 والكمية القابلة للإرجاع.";
 
+    // Billing and delivery
+    public const string InvoiceTitle = "فاتورة أمر الإصلاح";
+    public const string OpenInvoice = "الفاتورة";
+    public const string InvoiceNumber = "رقم الفاتورة";
+    public const string InvoiceNotIssued = "لم تصدر بعد";
+    public const string Subtotal = "المجموع الفرعي (د.ل)";
+    public const string Discount = "الخصم (د.ل)";
+    public const string InvoiceTotal = "إجمالي الفاتورة (د.ل)";
+    public const string PaidAmount = "المدفوع (د.ل)";
+    public const string OutstandingAmount = "المتبقي (د.ل)";
+    public const string PaymentStatusLabel = "حالة الدفع";
+    public const string PaymentAmount = "مبلغ الدفعة (د.ل)";
+    public const string RecordPayment = "تسجيل دفعة";
+    public const string CreateInvoice = "إصدار الفاتورة";
+    public const string DeliverDevice = "تسليم الجهاز";
+    public const string InvoiceLinesTitle = "بنود الفاتورة (القطع)";
+    public const string PaymentsTitle = "الدفعات";
+    public const string CreateInvoiceConfirm = "إصدار الفاتورة نهائي: تُثبَّت الأسعار والخصم ولا يمكن تعديلها أو إعادة فتح الأمر. هل تريد المتابعة؟";
+    public const string DeliverConfirm = "هل تريد تسليم الجهاز للعميل؟ بعد التسليم لا يمكن تعديل الأمر.";
+    public const string InvoiceNeedsCompleted = "لا تُصدر الفاتورة إلا لأمر إصلاح مكتمل.";
+    public const string ReapprovalNeededForInvoice =
+        "التكلفة بعد الخصم تتجاوز آخر مبلغ معتمد. سجّل موافقة جديدة من العميل (من تفاصيل الأمر) أو زد الخصم.";
+    public const string DeliveredAtLabel = "تاريخ التسليم: ";
+
+    public static string PaymentStatusName(InvoicePaymentStatus status) => status switch
+    {
+        InvoicePaymentStatus.Unpaid => "غير مدفوعة",
+        InvoicePaymentStatus.PartiallyPaid => "مدفوعة جزئيًا",
+        _ => "مدفوعة بالكامل",
+    };
+
     // Inventory
     public const string InventoryTitle = "المخزون";
     public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";
