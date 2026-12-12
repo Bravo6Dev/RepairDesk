@@ -17,4 +17,7 @@ public enum BusinessRuleCode
     InvalidRepairTransition,
     DiagnosisRequired,
     TechnicianRequired,
+    PartNotUsed,
+    ReturnExceedsConsumed,
+    RepairAlreadyInvoiced,
 }

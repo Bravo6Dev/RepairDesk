@@ -268,10 +268,10 @@ public class RepairOrder
     }
 
     /// <summary>Sets the actual service charge. InProgress only.</summary>
-    public void SetLaborCost(decimal amount, DateTime atUtc)
+    public void SetLaborCost(decimal laborCost, DateTime atUtc)
     {
         RequireUtc(atUtc, nameof(atUtc));
-        var valid = Field.Money(amount, nameof(amount));
+        var valid = Field.Money(laborCost, nameof(laborCost));
         RequireStatus(RepairStatus.InProgress, RepairStatus.InProgress);
 
         LaborCost = valid;

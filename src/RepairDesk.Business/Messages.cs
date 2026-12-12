@@ -106,6 +106,12 @@ internal static class Messages
     public const string EstimateInvalid = "التكلفة التقديرية يجب أن تكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
     public const string ApprovedAmountInvalid = "المبلغ المعتمد يجب أن يكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
     public static readonly string RepairReasonInvalid = $"السبب مطلوب ولا يتجاوز {RepairOrder.MaxReasonLength} حرفًا.";
+    public const string PartNotUsed = "هذه القطعة غير مستخدمة في أمر الإصلاح هذا.";
+    public const string ReturnExceedsConsumed = "لا يمكن إرجاع كمية أكبر من الكمية المستهلكة.";
+    public const string RepairAlreadyInvoiced = "تم إصدار فاتورة لأمر الإصلاح هذا، ولا يمكن تعديله.";
+    public const string PartQuantityInvalid = "الكمية يجب أن تكون عددًا صحيحًا موجبًا.";
+    public const string ReturnLinesInvalid = "كل قطعة تُرجَع مرة واحدة بكمية موجبة.";
+    public const string LaborCostInvalid = "تكلفة العمالة يجب أن تكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
     public static readonly string ApprovalNoteInvalid = $"الملاحظة لا تتجاوز {RepairApproval.MaxNoteLength} حرفًا.";
 
     public static string ForInvalidRepairArgument(ArgumentException exception) => exception.ParamName switch
@@ -114,6 +120,9 @@ internal static class Messages
         "diagnosis" => DiagnosisInvalid,
         "estimatedCost" => EstimateInvalid,
         "amount" => ApprovedAmountInvalid,
+        "quantity" => PartQuantityInvalid,
+        "returns" => ReturnLinesInvalid,
+        "laborCost" => LaborCostInvalid,
         "reason" => RepairReasonInvalid,
         "note" => ApprovalNoteInvalid,
         _ => UnexpectedInput,

@@ -5,7 +5,7 @@ using RepairDesk.DataAccess.Entities;
 namespace RepairDesk.Business;
 
 /// <summary>
-/// Repair lifecycle: reception, technician assignment, diagnosis, approval, revision and cancellation. Each
+/// Repair lifecycle: reception, technician assignment, diagnosis, approval, revision, parts, labor, completion, reopening, reapproval and cancellation. Each
 /// operation loads the repair root, calls an entity method and saves once (ADR 0001); the caller's
 /// <c>version</c> is the xmin it saw, so a competing change is a conflict, never a blind overwrite.
 /// </summary>
@@ -47,8 +47,48 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task ReviseAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Revise(reason, staffAccountId, Now()), cancellationToken);
 
+    /// <summary>Cancels without returning any part: whatever was consumed stays consumed.</summary>
     public Task CancelAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
-        MutateAsync(id, version, repair => repair.Cancel(reason, staffAccountId, Now()), cancellationToken);
+        CancelAsync(id, reason, [], staffAccountId, version, cancellationToken);
+
+    /// <summary>Cancels and puts the named quantities of used parts back into stock; the rest stays consumed. All or nothing.</summary>
+    public Task CancelAsync(
+        int id, string reason, IReadOnlyCollection<PartReturnInput> returns, int staffAccountId, uint version,
+        CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, async (context, repair) =>
+        {
+            var ids = returns.Select(r => r.SparePartId).Distinct().ToList();
+            var parts = await context.SpareParts.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, cancellationToken);
+            var lines = returns
+                .Select(r => new PartReturn(
+                    parts.GetValueOrDefault(r.SparePartId) ?? throw new BusinessRuleException(Messages.PartNotUsed, BusinessRuleCode.PartNotUsed),
+                    r.Quantity))
+                .ToList();
+            repair.Cancel(reason, lines, staffAccountId, Now());
+        }, cancellationToken);
+
+    public Task ConsumePartAsync(int id, int sparePartId, int quantity, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, async (context, repair) =>
+            repair.ConsumePart(await FindPartAsync(context, sparePartId, cancellationToken), quantity, staffAccountId, Now()),
+            cancellationToken);
+
+    public Task ReturnPartAsync(int id, int sparePartId, int quantity, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, async (context, repair) =>
+            repair.ReturnPart(await FindPartAsync(context, sparePartId, cancellationToken), quantity, staffAccountId, Now()),
+            cancellationToken);
+
+    public Task SetLaborCostAsync(int id, decimal laborCost, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair => repair.SetLaborCost(laborCost, Now()), cancellationToken);
+
+    public Task CompleteAsync(int id, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair => repair.Complete(staffAccountId, Now()), cancellationToken);
+
+    public Task ReopenAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair => repair.Reopen(reason, staffAccountId, Now()), cancellationToken);
+
+    /// <summary>Records a new customer approval when the actual cost exceeds the latest approved amount.</summary>
+    public Task ReapproveAsync(int id, decimal amount, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair => repair.RecordReapproval(amount, note, staffAccountId, Now()), cancellationToken);
 
     /// <summary>Newest first. Matches repair number, customer, phone, device or issue; blank returns everything.</summary>
     public async Task<IReadOnlyList<RepairListItem>> ListAsync(string? term, bool activeOnly, CancellationToken cancellationToken = default)
@@ -99,6 +139,7 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
                 r.TechnicianId,
                 TechnicianName = context.Technicians.Where(t => t.Id == r.TechnicianId).Select(t => t.FullName).FirstOrDefault(),
                 r.ReportedIssue, r.Diagnosis, r.EstimatedCost, r.ReceivedAt, r.CancelledAt, r.CancellationReason,
+                r.LaborCost, r.CompletedAt, r.InvoicedAt,
                 Version = EF.Property<uint>(r, "xmin"),
             })
             .SingleOrDefaultAsync(cancellationToken)
@@ -120,17 +161,33 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
                 context.StaffAccounts.Where(s => s.Id == a.StaffAccountId).Select(s => s.Username).Single()))
             .ToListAsync(cancellationToken);
 
+        var parts = await context.RepairParts.AsNoTracking()
+            .Where(p => p.RepairOrderId == id)
+            .OrderBy(p => p.Id)
+            .Select(p => new RepairPartItem(
+                p.SparePartId, p.SparePart.Name, p.SparePart.Sku, p.QuantityConsumed, p.QuantityReturned, p.UnitSellingPrice))
+            .ToListAsync(cancellationToken);
+
         return new RepairDetail(
             head.Id, head.RepairNumber, head.Status, head.DeviceId, head.DeviceName, head.CustomerName,
             head.TechnicianId, head.TechnicianName, head.ReportedIssue, head.Diagnosis, head.EstimatedCost,
-            head.ReceivedAt, head.CancelledAt, head.CancellationReason, head.Version, history, approvals);
+            head.ReceivedAt, head.CancelledAt, head.CancellationReason, head.Version, history, approvals,
+            head.LaborCost, head.CompletedAt, head.InvoicedAt, parts);
     }
 
-    private async Task MutateAsync(int id, uint version, Action<RepairOrder> change, CancellationToken cancellationToken)
+    private Task MutateAsync(int id, uint version, Action<RepairOrder> change, CancellationToken cancellationToken) =>
+        MutateAsync(id, version, (_, repair) =>
+        {
+            change(repair);
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    private async Task MutateAsync(
+        int id, uint version, Func<RepairDbContext, RepairOrder, Task> change, CancellationToken cancellationToken)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var repair = await context.RepairOrders
-            .Include(r => r.StatusHistory).Include(r => r.Approvals)
+            .Include(r => r.StatusHistory).Include(r => r.Approvals).Include(r => r.Parts)
             .SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw NotFound();
 
@@ -146,7 +203,7 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
         token.OriginalValue = version;
         try
         {
-            change(repair);
+            await change(context, repair);
         }
         catch (ArgumentException ex)
         {
@@ -158,12 +215,20 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
             {
                 RepairRule.DiagnosisRequired => new BusinessRuleException(Messages.DiagnosisRequired, BusinessRuleCode.DiagnosisRequired),
                 RepairRule.TechnicianRequired => new BusinessRuleException(Messages.TechnicianRequired, BusinessRuleCode.TechnicianRequired),
+                RepairRule.InsufficientStock => new BusinessRuleException(Messages.InsufficientStock, BusinessRuleCode.InsufficientStock),
+                RepairRule.PartNotUsed => new BusinessRuleException(Messages.PartNotUsed, BusinessRuleCode.PartNotUsed),
+                RepairRule.ReturnExceedsConsumed => new BusinessRuleException(Messages.ReturnExceedsConsumed, BusinessRuleCode.ReturnExceedsConsumed),
+                RepairRule.AlreadyInvoiced => new BusinessRuleException(Messages.RepairAlreadyInvoiced, BusinessRuleCode.RepairAlreadyInvoiced),
                 _ => new BusinessRuleException(Messages.InvalidRepairTransition, BusinessRuleCode.InvalidRepairTransition),
             };
         }
 
         await SaveAsync(context, cancellationToken);
     }
+
+    private static async Task<SparePart> FindPartAsync(RepairDbContext context, int sparePartId, CancellationToken cancellationToken) =>
+        await context.SpareParts.SingleOrDefaultAsync(p => p.Id == sparePartId, cancellationToken)
+        ?? throw new BusinessRuleException(Messages.SparePartNotFound, BusinessRuleCode.NotFound);
 
     private DateTime Now() => timeProvider.GetUtcNow().UtcDateTime;
 
