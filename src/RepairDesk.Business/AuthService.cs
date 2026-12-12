@@ -54,7 +54,7 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
             throw new BusinessRuleException(Messages.AccountAlreadyExists, BusinessRuleCode.AccountAlreadyExists);
         }
 
-        var account = StaffAccount.Create(normalized, password, timeProvider.GetUtcNow().UtcDateTime);
+        var account = StaffAccount.Create(normalized, password, timeProvider.UtcNow());
         context.StaffAccounts.Add(account);
         try
         {

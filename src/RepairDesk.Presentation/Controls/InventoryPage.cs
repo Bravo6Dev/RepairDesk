@@ -147,7 +147,7 @@ internal sealed class InventoryPage : UserControl
         {
             var index = _grid.Rows.Add(
                 item.Name, item.Sku, item.Category,
-                item.PurchasePrice.ToString("0.000"), item.SellingPrice.ToString("0.000"),
+                ServiceSupport.Money(item.PurchasePrice), ServiceSupport.Money(item.SellingPrice),
                 item.Quantity, item.MinStock, item.IsLowStock ? Strings.StockLow : Strings.StockOk);
             var row = _grid.Rows[index];
             row.Tag = item;

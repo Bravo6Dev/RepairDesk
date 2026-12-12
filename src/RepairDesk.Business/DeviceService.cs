@@ -40,7 +40,7 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
             .Select(d => new DeviceDetail(
                 d.Id, d.CustomerId, d.Type, d.Brand, d.Model, d.SerialNumber, d.Notes,
                 context.RepairOrders.Count(r => r.DeviceId == d.Id),
-                EF.Property<uint>(d, "xmin")))
+                EF.Property<uint>(d, ServiceSupport.VersionColumn)))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new BusinessRuleException(Messages.DeviceNotFound, BusinessRuleCode.NotFound);
     }
@@ -60,7 +60,7 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
             throw new BusinessRuleException(Messages.ForInvalidArgument(ex));
         }
 
-        context.Entry(device).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(device).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -83,7 +83,7 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
             throw new BusinessRuleException(Messages.DeviceHasRepairs, BusinessRuleCode.DeviceHasRepairs);
         }
 
-        context.Entry(device).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(device).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Devices.Remove(device);
         try
         {

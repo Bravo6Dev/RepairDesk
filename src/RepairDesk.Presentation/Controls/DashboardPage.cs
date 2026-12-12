@@ -128,7 +128,7 @@ internal sealed class DashboardPage : UserControl
 
         _active.Text = snapshot.ActiveRepairs.ToString();
         _completed.Text = snapshot.CompletedThisMonth.ToString();
-        _revenue.Text = snapshot.CollectedRevenueThisMonth.ToString("0.000");
+        _revenue.Text = ServiceSupport.Money(snapshot.CollectedRevenueThisMonth);
         _lowStock.Text = snapshot.LowStockCount.ToString();
 
         _statusGrid.Rows.Clear();
@@ -140,7 +140,7 @@ internal sealed class DashboardPage : UserControl
         _trendGrid.Rows.Clear();
         foreach (var item in snapshot.MonthlyTrend)
         {
-            _trendGrid.Rows.Add($"{item.Year}-{item.Month:00}", item.Revenue.ToString("0.000"));
+            _trendGrid.Rows.Add($"{item.Year}-{item.Month:00}", ServiceSupport.Money(item.Revenue));
         }
     }
 }

@@ -20,7 +20,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
             .Select(r => new
             {
                 r.Id, r.RepairNumber, r.Status, r.LaborCost, r.InvoicedAt,
-                Version = EF.Property<uint>(r, "xmin"),
+                Version = EF.Property<uint>(r, ServiceSupport.VersionColumn),
                 Latest = r.Approvals.OrderByDescending(a => a.ApprovedAt).ThenByDescending(a => a.Id)
                     .Select(a => (decimal?)a.Amount).FirstOrDefault(),
             })
@@ -50,7 +50,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
                 CustomerName = context.Customers.Where(c => c.Id == i.RepairOrder.Device.CustomerId).Select(c => c.FullName).Single(),
                 DeviceName = i.RepairOrder.Device.Brand + " " + i.RepairOrder.Device.Model,
                 i.LaborAmount, i.Subtotal, i.Discount, i.Total, i.PaidAmount, i.IssuedAt,
-                Version = EF.Property<uint>(i, "xmin"),
+                Version = EF.Property<uint>(i, ServiceSupport.VersionColumn),
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (head is null)
@@ -87,7 +87,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         Invoice invoice;
         try
         {
-            invoice = Invoice.Create(repair, discount, Now());
+            invoice = Invoice.Create(repair, discount, timeProvider.UtcNow());
         }
         catch (ArgumentException ex)
         {
@@ -111,7 +111,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         var invoice = await context.Invoices.Include(i => i.Payments).SingleOrDefaultAsync(i => i.Id == invoiceId, cancellationToken)
             ?? throw new BusinessRuleException(Messages.InvoiceNotFound, BusinessRuleCode.NotFound);
 
-        var token = context.Entry(invoice).Property<uint>("xmin");
+        var token = context.Entry(invoice).Property<uint>(ServiceSupport.VersionColumn);
         if (token.CurrentValue != invoiceVersion)
         {
             throw Conflict();
@@ -120,7 +120,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         token.OriginalValue = invoiceVersion;
         try
         {
-            invoice.RecordPayment(amount, staffAccountId, Now());
+            invoice.RecordPayment(amount, staffAccountId, timeProvider.UtcNow());
         }
         catch (ArgumentException ex)
         {
@@ -145,7 +145,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         var invoice = await context.Invoices.SingleOrDefaultAsync(i => i.RepairOrderId == repairId, cancellationToken);
         try
         {
-            repair.Deliver(invoice, staffAccountId, Now());
+            repair.Deliver(invoice, staffAccountId, timeProvider.UtcNow());
         }
         catch (RepairRuleException ex)
         {
@@ -164,7 +164,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
             ?? throw RepairNotFound();
 
         // Report a stale version as a conflict before running the entity rules against newer state.
-        var token = context.Entry(repair).Property<uint>("xmin");
+        var token = context.Entry(repair).Property<uint>(ServiceSupport.VersionColumn);
         if (token.CurrentValue != version)
         {
             throw Conflict();
@@ -174,7 +174,6 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         return repair;
     }
 
-    private DateTime Now() => timeProvider.GetUtcNow().UtcDateTime;
 
     private static BusinessRuleException RepairNotFound() => new(Messages.RepairNotFound, BusinessRuleCode.NotFound);
 

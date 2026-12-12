@@ -11,7 +11,7 @@ public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory,
 
     public async Task<DashboardSnapshot> GetAsync(CancellationToken cancellationToken = default)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var now = timeProvider.UtcNow();
         var (monthStart, monthEnd) = ReportingCalendar.MonthRange(now);
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);

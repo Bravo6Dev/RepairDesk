@@ -13,7 +13,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
         try
         {
             customer = Customer.Create(
-                input.FullName, input.Phone, input.Email, input.Address, input.Notes, timeProvider.GetUtcNow().UtcDateTime);
+                input.FullName, input.Phone, input.Email, input.Address, input.Notes, timeProvider.UtcNow());
         }
         catch (ArgumentException ex)
         {
@@ -35,7 +35,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
         var trimmed = term?.Trim();
         if (!string.IsNullOrEmpty(trimmed))
         {
-            var pattern = $"%{EscapeLike(trimmed)}%";
+            var pattern = $"%{ServiceSupport.EscapeLike(trimmed)}%";
             query = query.Where(c =>
                 EF.Functions.ILike(c.FullName, pattern, "\\") ||
                 EF.Functions.ILike(c.Phone, pattern, "\\") ||
@@ -44,7 +44,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
 
         return await query
             .OrderBy(c => c.FullName).ThenBy(c => c.Id)
-            .Select(c => new CustomerListItem(c.Id, c.FullName, c.Phone, c.Email, c.Devices.Count, EF.Property<uint>(c, "xmin")))
+            .Select(c => new CustomerListItem(c.Id, c.FullName, c.Phone, c.Email, c.Devices.Count, EF.Property<uint>(c, ServiceSupport.VersionColumn)))
             .ToListAsync(cancellationToken);
     }
 
@@ -56,7 +56,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
             .Select(c => new
             {
                 c.Id, c.FullName, c.Phone, c.Email, c.Address, c.Notes, c.CreatedAt,
-                Version = EF.Property<uint>(c, "xmin"),
+                Version = EF.Property<uint>(c, ServiceSupport.VersionColumn),
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new BusinessRuleException(Messages.CustomerNotFound, BusinessRuleCode.NotFound);
@@ -67,7 +67,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
             .Select(d => new
             {
                 d.Id, d.Type, d.Brand, d.Model, d.SerialNumber, d.Notes,
-                Version = EF.Property<uint>(d, "xmin"),
+                Version = EF.Property<uint>(d, ServiceSupport.VersionColumn),
                 Repairs = context.RepairOrders
                     .Where(r => r.DeviceId == d.Id)
                     .OrderByDescending(r => r.ReceivedAt).ThenByDescending(r => r.Id)
@@ -98,7 +98,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
         }
 
         // The edit was based on the version the user saw; a newer row must not be overwritten.
-        context.Entry(customer).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(customer).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -121,7 +121,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
             throw new BusinessRuleException(Messages.CustomerHasDevices, BusinessRuleCode.CustomerHasDevices);
         }
 
-        context.Entry(customer).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(customer).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Customers.Remove(customer);
         try
         {
@@ -138,6 +138,4 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
         }
     }
 
-    private static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }

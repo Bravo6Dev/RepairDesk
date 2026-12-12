@@ -18,7 +18,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         {
             part = SparePart.Create(
                 input.Name, input.Sku, input.Category, input.PurchasePrice, input.SellingPrice,
-                input.MinStock, openingQuantity, staffAccountId, Now());
+                input.MinStock, openingQuantity, staffAccountId, timeProvider.UtcNow());
         }
         catch (ArgumentException ex)
         {
@@ -41,7 +41,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         var trimmed = term?.Trim();
         if (!string.IsNullOrEmpty(trimmed))
         {
-            var pattern = $"%{EscapeLike(trimmed)}%";
+            var pattern = $"%{ServiceSupport.EscapeLike(trimmed)}%";
             query = query.Where(p =>
                 EF.Functions.ILike(p.Name, pattern, "\\") ||
                 EF.Functions.ILike(p.Sku, pattern, "\\") ||
@@ -57,7 +57,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
             .OrderBy(p => p.Name).ThenBy(p => p.Id)
             .Select(p => new SparePartListItem(
                 p.Id, p.Name, p.Sku, p.Category, p.PurchasePrice, p.SellingPrice,
-                p.Quantity, p.MinStock, p.Quantity <= p.MinStock, EF.Property<uint>(p, "xmin")))
+                p.Quantity, p.MinStock, p.Quantity <= p.MinStock, EF.Property<uint>(p, ServiceSupport.VersionColumn)))
             .ToListAsync(cancellationToken);
     }
 
@@ -68,7 +68,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
             .Where(p => p.Id == id)
             .Select(p => new SparePartDetail(
                 p.Id, p.Name, p.Sku, p.Category, p.PurchasePrice, p.SellingPrice,
-                p.Quantity, p.MinStock, p.Quantity <= p.MinStock, EF.Property<uint>(p, "xmin")))
+                p.Quantity, p.MinStock, p.Quantity <= p.MinStock, EF.Property<uint>(p, ServiceSupport.VersionColumn)))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotFound();
     }
@@ -99,7 +99,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
 
         try
         {
-            part.UpdateDetails(input.Name, input.Sku, input.Category, input.PurchasePrice, input.SellingPrice, input.MinStock, Now());
+            part.UpdateDetails(input.Name, input.Sku, input.Category, input.PurchasePrice, input.SellingPrice, input.MinStock, timeProvider.UtcNow());
         }
         catch (ArgumentException ex)
         {
@@ -107,7 +107,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         }
 
         // The edit was based on the version the user saw; a newer row must not be overwritten.
-        context.Entry(part).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(part).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         await SaveAsync(context, cancellationToken);
     }
 
@@ -118,7 +118,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
 
         try
         {
-            part.StockIn(quantity, reason, staffAccountId, Now());
+            part.StockIn(quantity, reason, staffAccountId, timeProvider.UtcNow());
         }
         catch (ArgumentException ex)
         {
@@ -141,7 +141,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
 
         try
         {
-            part.Adjust(delta, reason, staffAccountId, Now());
+            part.Adjust(delta, reason, staffAccountId, timeProvider.UtcNow());
         }
         catch (ArgumentException ex)
         {
@@ -162,12 +162,11 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
             throw new BusinessRuleException(Messages.SparePartHasMovements, BusinessRuleCode.SparePartHasMovements);
         }
 
-        context.Entry(part).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(part).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.SpareParts.Remove(part);
         await SaveAsync(context, cancellationToken);
     }
 
-    private DateTime Now() => timeProvider.GetUtcNow().UtcDateTime;
 
     private static BusinessRuleException NotFound() =>
         new(Messages.SparePartNotFound, BusinessRuleCode.NotFound);
@@ -196,6 +195,4 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         }
     }
 
-    private static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }

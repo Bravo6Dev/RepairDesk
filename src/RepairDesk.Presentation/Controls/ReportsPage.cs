@@ -155,7 +155,6 @@ internal sealed class ReportsPage : UserControl
         }
     }
 
-    private static string Money(decimal value) => value.ToString("0.000");
     private static string Day(DateTime utc) => ReportingCalendar.LocalDate(utc).ToString("yyyy-MM-dd");
     private static string Day(DateTime? utc) => utc is { } v ? Day(v) : "-";
 
@@ -227,21 +226,21 @@ internal sealed class ReportsPage : UserControl
 
                     SetColumns((Strings.Description, 3f), (Strings.Quantity, 1f), (Strings.Amount, 1.2f), (Strings.TotalLabel, 1.2f));
                     _grid.Rows.Add($"{report.InvoiceNumber} / {report.RepairNumber} - {report.CustomerName} ({report.DeviceName})", "", "", "");
-                    _grid.Rows.Add(Strings.LaborLabel, "", "", Money(report.LaborAmount));
+                    _grid.Rows.Add(Strings.LaborLabel, "", "", ServiceSupport.Money(report.LaborAmount));
                     foreach (var line in report.Lines)
                     {
-                        _grid.Rows.Add($"{line.PartName} ({line.Sku})", line.Quantity, Money(line.UnitPrice), Money(line.LineTotal));
+                        _grid.Rows.Add($"{line.PartName} ({line.Sku})", line.Quantity, ServiceSupport.Money(line.UnitPrice), ServiceSupport.Money(line.LineTotal));
                     }
 
-                    _grid.Rows.Add(Strings.SubtotalLabel, "", "", Money(report.Subtotal));
-                    _grid.Rows.Add(Strings.DiscountLabel, "", "", Money(report.Discount));
-                    _grid.Rows.Add(Strings.TotalLabel, "", "", Money(report.Total));
+                    _grid.Rows.Add(Strings.SubtotalLabel, "", "", ServiceSupport.Money(report.Subtotal));
+                    _grid.Rows.Add(Strings.DiscountLabel, "", "", ServiceSupport.Money(report.Discount));
+                    _grid.Rows.Add(Strings.TotalLabel, "", "", ServiceSupport.Money(report.Total));
                     foreach (var payment in report.Payments)
                     {
-                        _grid.Rows.Add($"{Strings.PaymentLabel} {Day(payment.PaidAtUtc)}", "", "", Money(payment.Amount));
+                        _grid.Rows.Add($"{Strings.PaymentLabel} {Day(payment.PaidAtUtc)}", "", "", ServiceSupport.Money(payment.Amount));
                     }
 
-                    _grid.Rows.Add(Strings.RemainingLabel, "", "", Money(report.Outstanding));
+                    _grid.Rows.Add(Strings.RemainingLabel, "", "", ServiceSupport.Money(report.Outstanding));
                 };
             }
 
@@ -253,10 +252,10 @@ internal sealed class ReportsPage : UserControl
                     SetColumns((Strings.Period, 1.5f), (Strings.PaymentsCount, 1f), (Strings.Total, 1.5f));
                     foreach (var row in report.Rows)
                     {
-                        _grid.Rows.Add(grouping == RevenueGrouping.Month ? row.PeriodStart.ToString("yyyy-MM") : row.PeriodStart.ToString("yyyy-MM-dd"), row.PaymentCount, Money(row.Total));
+                        _grid.Rows.Add(grouping == RevenueGrouping.Month ? row.PeriodStart.ToString("yyyy-MM") : row.PeriodStart.ToString("yyyy-MM-dd"), row.PaymentCount, ServiceSupport.Money(row.Total));
                     }
 
-                    _summary.Text = Strings.ReportTotalPrefix + Money(report.Total);
+                    _summary.Text = Strings.ReportTotalPrefix + ServiceSupport.Money(report.Total);
                 };
             }
 
@@ -329,7 +328,7 @@ internal sealed class ReportsPage : UserControl
                     {
                         _grid.Rows.Add(
                             row.RepairNumber, row.DeviceName, Strings.RepairStatusName(row.Status), Day(row.ReceivedAtUtc),
-                            Day(row.CompletedAtUtc), Day(row.DeliveredAtUtc), row.InvoiceNumber ?? "-", row.InvoiceTotal is { } t ? Money(t) : "-");
+                            Day(row.CompletedAtUtc), Day(row.DeliveredAtUtc), row.InvoiceNumber ?? "-", row.InvoiceTotal is { } t ? ServiceSupport.Money(t) : "-");
                     }
 
                     _summary.Text = report.CustomerName + " - " + report.Phone;
@@ -347,10 +346,10 @@ internal sealed class ReportsPage : UserControl
                     foreach (var row in report.Rows)
                     {
                         _grid.Rows.Add(
-                            row.InvoiceNumber, row.RepairNumber, row.CustomerName, Day(row.IssuedAtUtc), Money(row.Total), Money(row.PaidAmount), Money(row.Remaining));
+                            row.InvoiceNumber, row.RepairNumber, row.CustomerName, Day(row.IssuedAtUtc), ServiceSupport.Money(row.Total), ServiceSupport.Money(row.PaidAmount), ServiceSupport.Money(row.Remaining));
                     }
 
-                    _summary.Text = Strings.ReportTotalPrefix + Money(report.TotalRemaining);
+                    _summary.Text = Strings.ReportTotalPrefix + ServiceSupport.Money(report.TotalRemaining);
                 };
             }
         }

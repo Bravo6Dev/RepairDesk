@@ -161,13 +161,13 @@ internal sealed class InvoiceForm : AppForm
         _invoice = invoice;
         _repairStatus.Text = $"{preview.RepairNumber} / {Strings.RepairStatusName(preview.Status)}";
         _title.Text = invoice?.InvoiceNumber ?? Strings.InvoiceNotIssued;
-        _approved.Text = preview.LatestApprovedAmount is { } latest ? Money(latest) : "-";
+        _approved.Text = preview.LatestApprovedAmount is { } latest ? ServiceSupport.Money(latest) : "-";
 
         _lines.Rows.Clear();
         var lines = invoice?.Lines ?? preview.Lines;
         foreach (var line in lines)
         {
-            _lines.Rows.Add(line.PartName, line.Sku, line.Quantity, Money(line.UnitPrice), Money(line.LineTotal));
+            _lines.Rows.Add(line.PartName, line.Sku, line.Quantity, ServiceSupport.Money(line.UnitPrice), ServiceSupport.Money(line.LineTotal));
         }
 
         _lines.ClearSelection();
@@ -175,7 +175,7 @@ internal sealed class InvoiceForm : AppForm
         _payments.Rows.Clear();
         foreach (var payment in invoice?.Payments ?? [])
         {
-            _payments.Rows.Add(payment.PaidAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), Money(payment.Amount), payment.StaffUsername);
+            _payments.Rows.Add(payment.PaidAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), ServiceSupport.Money(payment.Amount), payment.StaffUsername);
         }
 
         _payments.ClearSelection();
@@ -205,23 +205,23 @@ internal sealed class InvoiceForm : AppForm
 
         if (_invoice is { } invoice)
         {
-            _labor.Text = Money(invoice.LaborAmount);
-            _parts.Text = Money(invoice.Subtotal - invoice.LaborAmount);
-            _subtotal.Text = Money(invoice.Subtotal);
-            _total.Text = Money(invoice.Total);
-            _paid.Text = Money(invoice.PaidAmount);
-            _outstanding.Text = Money(invoice.Outstanding);
+            _labor.Text = ServiceSupport.Money(invoice.LaborAmount);
+            _parts.Text = ServiceSupport.Money(invoice.Subtotal - invoice.LaborAmount);
+            _subtotal.Text = ServiceSupport.Money(invoice.Subtotal);
+            _total.Text = ServiceSupport.Money(invoice.Total);
+            _paid.Text = ServiceSupport.Money(invoice.PaidAmount);
+            _outstanding.Text = ServiceSupport.Money(invoice.Outstanding);
             _paymentStatus.Text = Strings.PaymentStatusName(invoice.PaymentStatus);
             _warning.Text = string.Empty;
             return;
         }
 
-        _labor.Text = Money(preview.LaborAmount);
-        _parts.Text = Money(preview.PartsTotal);
-        _subtotal.Text = Money(preview.Subtotal);
-        _total.Text = Money(preview.Subtotal - _discount.Value);
-        _paid.Text = Money(0m);
-        _outstanding.Text = Money(preview.Subtotal - _discount.Value);
+        _labor.Text = ServiceSupport.Money(preview.LaborAmount);
+        _parts.Text = ServiceSupport.Money(preview.PartsTotal);
+        _subtotal.Text = ServiceSupport.Money(preview.Subtotal);
+        _total.Text = ServiceSupport.Money(preview.Subtotal - _discount.Value);
+        _paid.Text = ServiceSupport.Money(0m);
+        _outstanding.Text = ServiceSupport.Money(preview.Subtotal - _discount.Value);
         _paymentStatus.Text = "-";
         _warning.Text = preview.Status != RepairStatus.Completed
             ? Strings.InvoiceNeedsCompleted
@@ -296,5 +296,4 @@ internal sealed class InvoiceForm : AppForm
         await RunAsync((p, _) => _billing.DeliverAsync(_repairId, _staffAccountId, p.RepairVersion, _cts.Token));
     }
 
-    private static string Money(decimal value) => value.ToString("0.000");
 }

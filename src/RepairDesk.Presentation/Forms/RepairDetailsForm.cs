@@ -231,7 +231,7 @@ internal sealed class RepairDetailsForm : AppForm
         _labor.Value = detail.LaborCost;
         _summary.Text =
             $"{Strings.PartsTotal}: {detail.PartsTotal:0.000}   {Strings.ActualCost}: {detail.ActualCost:0.000}   " +
-            $"{Strings.LatestApproved}: {(detail.LatestApprovedAmount is { } latest ? latest.ToString("0.000") : "-")}" +
+            $"{Strings.LatestApproved}: {(detail.LatestApprovedAmount is { } latest ? ServiceSupport.Money(latest) : "-")}" +
             (detail.CompletedAtUtc is { } completed ? $"   {Strings.CompletedAtLabel}{completed.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty) +
             (detail.DeliveredAtUtc is { } delivered ? $"   {Strings.DeliveredAtLabel}{delivered.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty);
         _warning.Text = detail.RequiresReapproval && detail.Status is RepairStatus.InProgress or RepairStatus.Completed
@@ -242,7 +242,7 @@ internal sealed class RepairDetailsForm : AppForm
         foreach (var part in detail.Parts)
         {
             _parts.Rows.Add(part.Name, part.Sku, part.QuantityConsumed, part.QuantityReturned, part.NetQuantity,
-                part.UnitSellingPrice.ToString("0.000"), part.LineTotal.ToString("0.000"));
+                ServiceSupport.Money(part.UnitSellingPrice), ServiceSupport.Money(part.LineTotal));
         }
 
         _parts.ClearSelection();
@@ -259,7 +259,7 @@ internal sealed class RepairDetailsForm : AppForm
         _approvals.Rows.Clear();
         foreach (var a in detail.Approvals)
         {
-            _approvals.Rows.Add(a.ApprovedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), a.Amount.ToString("0.000"), a.Note ?? string.Empty, a.StaffUsername);
+            _approvals.Rows.Add(a.ApprovedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), ServiceSupport.Money(a.Amount), a.Note ?? string.Empty, a.StaffUsername);
         }
 
         UpdateButtons();

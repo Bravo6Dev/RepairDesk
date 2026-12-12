@@ -33,7 +33,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
         var trimmed = term?.Trim();
         if (!string.IsNullOrEmpty(trimmed))
         {
-            var pattern = $"%{EscapeLike(trimmed)}%";
+            var pattern = $"%{ServiceSupport.EscapeLike(trimmed)}%";
             query = query.Where(t =>
                 EF.Functions.ILike(t.FullName, pattern, "\\") ||
                 EF.Functions.ILike(t.Phone, pattern, "\\") ||
@@ -45,7 +45,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
             .Select(t => new TechnicianListItem(
                 t.Id, t.FullName, t.Phone, t.Specialization,
                 context.RepairOrders.Count(r => r.TechnicianId == t.Id),
-                EF.Property<uint>(t, "xmin")))
+                EF.Property<uint>(t, ServiceSupport.VersionColumn)))
             .ToListAsync(cancellationToken);
     }
 
@@ -57,7 +57,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
             .Select(t => new TechnicianDetail(
                 t.Id, t.FullName, t.Phone, t.Specialization,
                 context.RepairOrders.Count(r => r.TechnicianId == t.Id),
-                EF.Property<uint>(t, "xmin")))
+                EF.Property<uint>(t, ServiceSupport.VersionColumn)))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new BusinessRuleException(Messages.TechnicianNotFound, BusinessRuleCode.NotFound);
     }
@@ -78,7 +78,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
         }
 
         // The edit was based on the version the user saw; a newer row must not be overwritten.
-        context.Entry(technician).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(technician).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -101,7 +101,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
             throw new BusinessRuleException(Messages.TechnicianHasRepairs, BusinessRuleCode.TechnicianHasRepairs);
         }
 
-        context.Entry(technician).Property<uint>("xmin").OriginalValue = version;
+        context.Entry(technician).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Technicians.Remove(technician);
         try
         {
@@ -118,6 +118,4 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
         }
     }
 
-    private static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }
