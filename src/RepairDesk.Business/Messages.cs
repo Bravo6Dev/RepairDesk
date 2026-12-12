@@ -81,6 +81,7 @@ internal static class Messages
     public const string DeviceTypeInvalid = "نوع الجهاز غير صالح.";
     public static readonly string DeviceBrandInvalid = $"الماركة مطلوبة ولا تتجاوز {Device.MaxBrandLength} حرفًا.";
     public static readonly string DeviceModelInvalid = $"الموديل مطلوب ولا يتجاوز {Device.MaxModelLength} حرفًا.";
+    public const string NotesTooLong = "الملاحظات طويلة جدًا.";
     public static readonly string DeviceSerialInvalid = $"الرقم التسلسلي لا يتجاوز {Device.MaxSerialNumberLength} حرفًا.";
 
     /// <summary>Arabic message for an entity validation failure, identified by the offending parameter.</summary>
@@ -94,7 +95,7 @@ internal static class Messages
         "brand" => DeviceBrandInvalid,
         "model" => DeviceModelInvalid,
         "serialNumber" => DeviceSerialInvalid,
-        "notes" => "الملاحظات طويلة جدًا.",
+        "notes" => NotesTooLong,
         _ => UnexpectedInput,
     };
 

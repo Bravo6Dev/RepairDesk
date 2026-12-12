@@ -18,6 +18,7 @@ internal static class RepairRuleMapping
         RepairRule.PaymentExceedsOutstanding => new(Messages.PaymentExceedsOutstanding, BusinessRuleCode.PaymentExceedsOutstanding),
         RepairRule.InvoiceRequired => new(Messages.InvoiceRequired, BusinessRuleCode.InvoiceRequired),
         RepairRule.InvoiceNotPaid => new(Messages.InvoiceNotPaid, BusinessRuleCode.InvoiceNotPaid),
-        _ => new(Messages.InvalidRepairTransition, BusinessRuleCode.InvalidRepairTransition),
+        RepairRule.InvalidTransition => new(Messages.InvalidRepairTransition, BusinessRuleCode.InvalidRepairTransition),
+        _ => throw new InvalidOperationException($"Repair rule '{ex.Rule}' has no business error mapping.", ex),
     };
 }
