@@ -17,6 +17,8 @@ internal sealed partial class MainForm : AppForm
     private readonly InventoryService? _inventory;
     private readonly RepairService? _repairs;
     private readonly BillingService? _billing;
+    private readonly DashboardService? _dashboard;
+    private readonly ReportQueries? _reportQueries;
 
     public MainForm()
     {
@@ -29,7 +31,7 @@ internal sealed partial class MainForm : AppForm
         _session = session;
     }
 
-    public MainForm(StaffSession session, CustomerService customers, DeviceService devices, TechnicianService technicians, InventoryService inventory, RepairService repairs, BillingService billing)
+    public MainForm(StaffSession session, CustomerService customers, DeviceService devices, TechnicianService technicians, InventoryService inventory, RepairService repairs, BillingService billing, DashboardService dashboard, ReportQueries reportQueries)
         : this(session)
     {
         _customers = customers;
@@ -38,6 +40,8 @@ internal sealed partial class MainForm : AppForm
         _inventory = inventory;
         _repairs = repairs;
         _billing = billing;
+        _dashboard = dashboard;
+        _reportQueries = reportQueries;
     }
 
     protected override void OnLoad(EventArgs e)
@@ -73,6 +77,10 @@ internal sealed partial class MainForm : AppForm
         var previous = contentPanel.Controls.Cast<Control>().ToList();
         Control page = title switch
         {
+            Strings.Dashboard when _dashboard is not null =>
+                new DashboardPage(_dashboard) { Dock = DockStyle.Fill },
+            Strings.Reports when _reportQueries is not null && _repairs is not null && _customers is not null =>
+                new ReportsPage(_reportQueries, _repairs, _customers) { Dock = DockStyle.Fill },
             Strings.Customers when _customers is not null && _devices is not null =>
                 new CustomersPage(_customers, _devices) { Dock = DockStyle.Fill },
             Strings.Technicians when _technicians is not null =>

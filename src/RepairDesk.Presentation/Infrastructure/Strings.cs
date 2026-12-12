@@ -239,6 +239,72 @@ internal static class Strings
         _ => "مدفوعة بالكامل",
     };
 
+    // Dashboard and reports
+    public const string DashboardTitle = "لوحة المعلومات";
+    public const string Refresh = "تحديث";
+    public const string ActiveRepairsCard = "الأوامر النشطة";
+    public const string CompletedThisMonthCard = "المكتملة هذا الشهر";
+    public const string RevenueThisMonthCard = "الإيراد المحصّل هذا الشهر (د.ل)";
+    public const string LowStockCard = "قطع منخفضة المخزون";
+    public const string StatusDistributionTitle = "توزيع الأوامر حسب الحالة";
+    public const string MonthlyTrendTitle = "الإيراد المحصّل خلال آخر 12 شهرًا";
+    public const string DashboardNote = "الشهر بتوقيت طرابلس. الإيراد هو الدفعات المحصّلة فعلًا لا الفواتير الصادرة. \"المكتملة\" تعدّ تاريخ اكتمال العمل وليس التسليم.";
+    public const string Count = "العدد";
+    public const string Month = "الشهر";
+    public const string Revenue = "الإيراد";
+
+    public const string ReportsTitle = "التقارير";
+    public const string ReportKind = "التقرير";
+    public const string DateFrom = "من تاريخ";
+    public const string DateTo = "إلى تاريخ";
+    public const string Grouping = "التجميع";
+    public const string GroupByDay = "يومي";
+    public const string GroupByMonth = "شهري";
+    public const string RunReport = "عرض التقرير";
+    public const string ReportPickRepair = "أمر الإصلاح";
+    public const string ReportPickCustomer = "العميل";
+    public const string ReportNoRows = "لا توجد بيانات لهذه الخيارات.";
+    public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
+    public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
+    public const string ReportTotalPrefix = "الإجمالي: ";
+    public const string ReportsPreviewNote = "عرض أولي في جدول. الطباعة والتصدير مؤجلان لحين تأكيد المشرف.";
+
+    public const string ReportRepairInvoice = "فاتورة إصلاح";
+    public const string ReportRevenue = "الإيراد حسب الفترة";
+    public const string ReportTechnicians = "أداء الفنيين";
+    public const string ReportByStatus = "الأوامر حسب الحالة";
+    public const string ReportMostUsedParts = "القطع الأكثر استخدامًا";
+    public const string ReportLowStock = "المخزون المنخفض";
+    public const string ReportCustomerHistory = "سجل صيانة عميل";
+    public const string ReportOutstanding = "الفواتير غير المسددة";
+
+    public const string Period = "الفترة";
+    public const string PaymentsCount = "عدد الدفعات";
+    public const string Total = "الإجمالي";
+    public const string AssignedCount = "المستلمة";
+    public const string CompletedCount = "المكتملة";
+    public const string AverageDuration = "متوسط مدة الإصلاح";
+    public const string NetUsed = "صافي المستخدم";
+    public const string Description = "البند";
+    public const string ReceivedOn = "تاريخ الاستلام";
+    public const string CompletedOn = "تاريخ الاكتمال";
+    public const string DeliveredOn = "تاريخ التسليم";
+    public const string InvoiceNumberLabel = "رقم الفاتورة";
+    public const string InvoiceTotalLabel = "إجمالي الفاتورة";
+    public const string IssuedOn = "تاريخ الإصدار";
+    public const string PaidLabel = "المدفوع";
+    public const string RemainingLabel = "المتبقي";
+    public const string LaborLabel = "أجرة العمل";
+    public const string PartsLabel = "القطع";
+    public const string SubtotalLabel = "المجموع الفرعي";
+    public const string DiscountLabel = "الخصم";
+    public const string TotalLabel = "الإجمالي";
+    public const string PaymentLabel = "دفعة";
+
+    public static string AverageDurationText(TimeSpan? duration) => duration is not { } d
+        ? "-"
+        : d.TotalDays >= 1 ? $"{d.TotalDays:0.0} يوم" : $"{d.TotalHours:0.0} ساعة";
+
     // Inventory
     public const string InventoryTitle = "المخزون";
     public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";

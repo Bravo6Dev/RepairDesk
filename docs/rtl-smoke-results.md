@@ -112,3 +112,19 @@ Screens: `InvoiceForm` (opened by the new "الفاتورة" button of `RepairDe
 | Stale action (pay or deliver from two windows): Arabic conflict message, the dialog reloads the current invoice | Not run |
 | Double-submit guard (buttons disabled while saving, window not closable while saving) | Not run |
 | Resize the dialog; DPI 125% and 150% | Not run |
+
+## Slice 7: Dashboard and reports
+
+Screens: `DashboardPage` (four figure cards, status-distribution grid, twelve-month revenue grid, refresh button) and `ReportsPage` (report selector, optional from/to dates, grouping, repair and customer pickers, result grid and summary line). The "لوحة المعلومات" and "التقارير" navigation entries now open them. Controls: native `ComboBox`, `DateTimePicker` (with the "check box = use this bound" mode, `RightToLeftLayout`), `DataGridView` with columns rebuilt per report, `Label`, AntdUI `Button`. All are built in code (no `.Designer.cs`). Nothing below was run by the implementer: the UI compiles, but no human has opened it. The business figures behind it are covered by integration tests on PostgreSQL, not by these checks.
+
+| Check | Result |
+|---|---|
+| Dashboard opens from the navigation; the four cards lay out right to left without overlap at 1100x700 and show Arabic captions | Not run |
+| Card figures (digits, 3-decimal revenue) read correctly in RTL; the refresh button reloads them | Not run |
+| Status-distribution and monthly-trend grids: column order is right to left; Arabic status names and `yyyy-MM` months align | Not run |
+| After a payment or a completion in another window, refresh updates the figures | Not run |
+| Reports page: report selector lists the eight Arabic names; the option row wraps without overlap and shows only the controls of the chosen report | Not run |
+| `DateTimePicker` in RTL: the check box, drop-down calendar and typed date behave; an unchecked bound means open-ended; an end date before the start shows the Arabic message | Not run |
+| Each of the eight reports renders in the grid with correct column order, Arabic headers and mixed Latin/digit values (R-000123, INV-000123, SKU) | Not run |
+| Empty result shows the Arabic empty-state text; the summary line shows the total for revenue and outstanding invoices | Not run |
+| Resize the window; DPI 125% and 150% | Not run |
