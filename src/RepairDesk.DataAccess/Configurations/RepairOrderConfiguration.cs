@@ -8,7 +8,13 @@ public class RepairOrderConfiguration : IEntityTypeConfiguration<RepairOrder>
 {
     public void Configure(EntityTypeBuilder<RepairOrder> builder)
     {
-        builder.ToTable("repair_orders");
+        builder.ToTable("repair_orders", table =>
+        {
+            table.HasCheckConstraint(ConstraintNames.RepairCostsNonNegative, "estimated_cost IS NULL OR estimated_cost >= 0");
+            table.HasCheckConstraint(
+                ConstraintNames.RepairCancelledHasReason,
+                "status <> 'Cancelled' OR (cancellation_reason IS NOT NULL AND cancelled_at IS NOT NULL)");
+        });
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").UseIdentityAlwaysColumn();
@@ -31,6 +37,20 @@ public class RepairOrderConfiguration : IEntityTypeConfiguration<RepairOrder>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(x => x.DeviceId).HasDatabaseName("ix_repair_orders_device_id");
+
+        // A device has at most one active repair (not Delivered, not Cancelled): the database is the guard.
+        builder.HasIndex(x => x.DeviceId).IsUnique().HasDatabaseName(ConstraintNames.RepairOneActivePerDevice)
+            .HasFilter("status NOT IN ('Delivered', 'Cancelled')");
+
+        builder.Property(x => x.Diagnosis).HasColumnName("diagnosis").HasMaxLength(RepairOrder.MaxDiagnosisLength);
+        builder.Property(x => x.EstimatedCost).HasColumnName("estimated_cost").HasColumnType("numeric(12,3)");
+        builder.Property(x => x.CancelledAt).HasColumnName("cancelled_at").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(RepairOrder.MaxReasonLength);
+
+        builder.HasMany(x => x.StatusHistory).WithOne().HasForeignKey(h => h.RepairOrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.StatusHistory).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(x => x.Approvals).WithOne().HasForeignKey(a => a.RepairOrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.Approvals).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.Property(x => x.TechnicianId).HasColumnName("technician_id");
         builder.HasOne<Technician>()

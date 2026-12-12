@@ -141,6 +141,50 @@ namespace RepairDesk.DataAccess.Migrations
                     b.ToTable("devices", (string)null);
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairApproval", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("RepairOrderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repair_order_id");
+
+                    b.Property<int>("StaffAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("staff_account_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffAccountId")
+                        .HasDatabaseName("ix_repair_approvals_staff_account_id");
+
+                    b.HasIndex("RepairOrderId", "ApprovedAt")
+                        .HasDatabaseName("ix_repair_approvals_repair_approved_at");
+
+                    b.ToTable("repair_approvals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_repair_approvals_amount_non_negative", "amount >= 0");
+                        });
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -150,9 +194,27 @@ namespace RepairDesk.DataAccess.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
                     b.Property<int>("DeviceId")
                         .HasColumnType("integer")
                         .HasColumnName("device_id");
+
+                    b.Property<string>("Diagnosis")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("diagnosis");
+
+                    b.Property<decimal?>("EstimatedCost")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("estimated_cost");
 
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("timestamp with time zone")
@@ -195,7 +257,9 @@ namespace RepairDesk.DataAccess.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DeviceId")
-                        .HasDatabaseName("ix_repair_orders_device_id");
+                        .IsUnique()
+                        .HasDatabaseName("ux_repair_orders_active_device")
+                        .HasFilter("status NOT IN ('Delivered', 'Cancelled')");
 
                     b.HasIndex("RepairNumber")
                         .IsUnique()
@@ -204,7 +268,60 @@ namespace RepairDesk.DataAccess.Migrations
                     b.HasIndex("TechnicianId")
                         .HasDatabaseName("ix_repair_orders_technician_id");
 
-                    b.ToTable("repair_orders", (string)null);
+                    b.ToTable("repair_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_repair_orders_cancelled_has_reason", "status <> 'Cancelled' OR (cancellation_reason IS NOT NULL AND cancelled_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_repair_orders_costs_non_negative", "estimated_cost IS NULL OR estimated_cost >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairStatusHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("from_status");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("RepairOrderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repair_order_id");
+
+                    b.Property<int>("StaffAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("staff_account_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffAccountId")
+                        .HasDatabaseName("ix_repair_status_history_staff_account_id");
+
+                    b.HasIndex("RepairOrderId", "ChangedAt")
+                        .HasDatabaseName("ix_repair_status_history_repair_changed_at");
+
+                    b.ToTable("repair_status_history", (string)null);
                 });
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.SparePart", b =>
@@ -428,6 +545,21 @@ namespace RepairDesk.DataAccess.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairApproval", b =>
+                {
+                    b.HasOne("RepairDesk.DataAccess.Entities.RepairOrder", null)
+                        .WithMany("Approvals")
+                        .HasForeignKey("RepairOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RepairDesk.DataAccess.Entities.StaffAccount", null)
+                        .WithMany()
+                        .HasForeignKey("StaffAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairOrder", b =>
                 {
                     b.HasOne("RepairDesk.DataAccess.Entities.Device", "Device")
@@ -442,6 +574,21 @@ namespace RepairDesk.DataAccess.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Device");
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairStatusHistory", b =>
+                {
+                    b.HasOne("RepairDesk.DataAccess.Entities.RepairOrder", null)
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("RepairOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RepairDesk.DataAccess.Entities.StaffAccount", null)
+                        .WithMany()
+                        .HasForeignKey("StaffAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.StockMovement", b =>
@@ -462,6 +609,13 @@ namespace RepairDesk.DataAccess.Migrations
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.Customer", b =>
                 {
                     b.Navigation("Devices");
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairOrder", b =>
+                {
+                    b.Navigation("Approvals");
+
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.SparePart", b =>

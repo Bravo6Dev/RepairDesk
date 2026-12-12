@@ -193,9 +193,12 @@ public class CustomerServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var deviceId = await CreateDeviceService().AddAsync(id, new DeviceInput(DeviceType.Laptop, "Dell", "XPS", "SN-1", null));
         await using (var context = fixture.RequireDatabase().CreateContext())
         {
-            context.RepairOrders.Add(RepairOrder.Receive(deviceId, "لا يعمل", new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)));
+            var staffId = await TestData.SeedStaffAsync(context);
+            var first = RepairOrder.Receive(deviceId, "لا يعمل", staffId, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            first.Cancel("اختبار", staffId, new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)); // one active repair per device
+            context.RepairOrders.Add(first);
             await context.SaveChangesAsync();
-            context.RepairOrders.Add(RepairOrder.Receive(deviceId, "شاشة مكسورة", new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc)));
+            context.RepairOrders.Add(RepairOrder.Receive(deviceId, "شاشة مكسورة", staffId, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc)));
             await context.SaveChangesAsync();
         }
 
@@ -206,7 +209,7 @@ public class CustomerServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(["شاشة مكسورة", "لا يعمل"], device.Repairs.Select(r => r.ReportedIssue));
         Assert.All(device.Repairs, r => Assert.Matches(@"^R-\d{6}$", r.RepairNumber));
         Assert.True(string.CompareOrdinal(device.Repairs[0].RepairNumber, device.Repairs[1].RepairNumber) > 0);
-        Assert.All(device.Repairs, r => Assert.Equal(RepairStatus.Received, r.Status));
+        Assert.Equal([RepairStatus.Received, RepairStatus.Cancelled], device.Repairs.Select(r => r.Status));
     }
 
     private sealed class InterceptingFactory(TestDatabase database, Func<Task> beforeSave) : IDbContextFactory<RepairDesk.DataAccess.RepairDbContext>

@@ -87,7 +87,7 @@ public class CustomerDeviceSchemaTests(PostgresFixture fixture) : IAsyncLifetime
         var (_, deviceId) = await SeedCustomerWithDeviceAsync();
         await using (var context = fixture.RequireDatabase().CreateContext())
         {
-            context.RepairOrders.Add(RepairOrder.Receive(deviceId, "لا يعمل", Now));
+            context.RepairOrders.Add(RepairOrder.Receive(deviceId, "لا يعمل", await TestData.SeedStaffAsync(context), Now));
             await context.SaveChangesAsync();
         }
 
@@ -102,7 +102,7 @@ public class CustomerDeviceSchemaTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var (_, deviceId) = await SeedCustomerWithDeviceAsync();
         await using var context = fixture.RequireDatabase().CreateContext();
-        var repair = RepairOrder.Receive(deviceId, "لا يعمل", Now);
+        var repair = RepairOrder.Receive(deviceId, "لا يعمل", await TestData.SeedStaffAsync(context), Now);
         context.RepairOrders.Add(repair);
         await context.SaveChangesAsync();
 

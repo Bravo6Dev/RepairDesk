@@ -1,12 +1,18 @@
 namespace RepairDesk.DataAccess.Entities;
 
 /// <summary>
-/// Minimal repair order: slice 1 needs it so a device's repair history can be shown and device deletion can be
-/// restricted. The lifecycle behavior, costs, approvals and history arrive in later slices.
+/// One engagement to fix one device. Every lifecycle change goes through a named method that validates the
+/// transition, appends a <see cref="RepairStatusHistory"/> row and touches <see cref="UpdatedAt"/>, so an UPDATE
+/// (and a new xmin) is always issued and competing operations conflict (ADR 0001).
 /// </summary>
 public class RepairOrder
 {
     public const int MaxReportedIssueLength = 2000;
+    public const int MaxDiagnosisLength = 4000;
+    public const int MaxReasonLength = 500;
+
+    private readonly List<RepairStatusHistory> _statusHistory = [];
+    private readonly List<RepairApproval> _approvals = [];
 
     private RepairOrder()
     {
@@ -25,18 +31,24 @@ public class RepairOrder
     public int? TechnicianId { get; private set; }
     public Device Device { get; private set; }
     public string ReportedIssue { get; private set; }
+    public string? Diagnosis { get; private set; }
+
+    /// <summary>The overall quote put to the customer; set together with the diagnosis.</summary>
+    public decimal? EstimatedCost { get; private set; }
     public RepairStatus Status { get; private set; }
     public DateTime ReceivedAt { get; private set; }
+    public DateTime? CancelledAt { get; private set; }
+    public string? CancellationReason { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
-    public static RepairOrder Receive(int deviceId, string reportedIssue, DateTime receivedAtUtc)
-    {
-        if (receivedAtUtc.Kind != DateTimeKind.Utc)
-        {
-            throw new ArgumentException("Timestamp must be UTC.", nameof(receivedAtUtc));
-        }
+    public IReadOnlyCollection<RepairStatusHistory> StatusHistory => _statusHistory.AsReadOnly();
+    public IReadOnlyCollection<RepairApproval> Approvals => _approvals.AsReadOnly();
 
-        return new RepairOrder
+    public static RepairOrder Receive(int deviceId, string reportedIssue, int staffAccountId, DateTime receivedAtUtc)
+    {
+        RequireUtc(receivedAtUtc, nameof(receivedAtUtc));
+
+        var repair = new RepairOrder
         {
             DeviceId = deviceId,
             ReportedIssue = Field.Required(reportedIssue, MaxReportedIssueLength, nameof(reportedIssue)),
@@ -44,16 +56,122 @@ public class RepairOrder
             ReceivedAt = receivedAtUtc,
             UpdatedAt = receivedAtUtc,
         };
+        repair._statusHistory.Add(RepairStatusHistory.Create(null, RepairStatus.Received, null, staffAccountId, receivedAtUtc));
+        return repair;
     }
 
+    /// <summary>Assigns or reassigns the technician while the repair is active; the status does not change.</summary>
     public void AssignTechnician(int technicianId, DateTime atUtc)
     {
-        if (atUtc.Kind != DateTimeKind.Utc)
+        RequireUtc(atUtc, nameof(atUtc));
+        if (IsClosed)
         {
-            throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc));
+            throw InvalidTransition(Status, Status);
         }
 
         TechnicianId = technicianId;
         UpdatedAt = atUtc;
+    }
+
+    public void StartDiagnosis(int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        RequireStatus(RepairStatus.Diagnosing, RepairStatus.Received);
+
+        ChangeStatus(RepairStatus.Diagnosing, null, staffAccountId, atUtc);
+    }
+
+    /// <summary>Stores the finding and the quote; allowed only while Diagnosing. Validates first, so a failure changes nothing.</summary>
+    public void RecordDiagnosis(string diagnosis, decimal estimatedCost, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        var validDiagnosis = Field.Required(diagnosis, MaxDiagnosisLength, nameof(diagnosis));
+        var validEstimate = Field.Money(estimatedCost, nameof(estimatedCost));
+        RequireStatus(RepairStatus.Diagnosing, RepairStatus.Diagnosing);
+
+        Diagnosis = validDiagnosis;
+        EstimatedCost = validEstimate;
+        UpdatedAt = atUtc;
+    }
+
+    public void SendForApproval(int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        RequireStatus(RepairStatus.AwaitingApproval, RepairStatus.Diagnosing);
+        if (string.IsNullOrWhiteSpace(Diagnosis) || EstimatedCost is null)
+        {
+            throw new RepairRuleException(RepairRule.DiagnosisRequired, "A diagnosis and an estimate are required first.");
+        }
+
+        ChangeStatus(RepairStatus.AwaitingApproval, null, staffAccountId, atUtc);
+    }
+
+    /// <summary>Records the customer's acceptance of <paramref name="amount"/> and starts the work.</summary>
+    public void ApproveEstimate(decimal amount, string? note, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        var validAmount = Field.Money(amount, nameof(amount));
+        var validNote = Field.Optional(note, RepairApproval.MaxNoteLength, nameof(note));
+        RequireStatus(RepairStatus.InProgress, RepairStatus.AwaitingApproval);
+        if (TechnicianId is null)
+        {
+            throw new RepairRuleException(RepairRule.TechnicianRequired, "A technician must be assigned first.");
+        }
+
+        _approvals.Add(RepairApproval.Create(validAmount, validNote, staffAccountId, atUtc));
+        ChangeStatus(RepairStatus.InProgress, null, staffAccountId, atUtc);
+    }
+
+    /// <summary>The customer did not accept: back to Diagnosing with a mandatory reason.</summary>
+    public void Revise(string reason, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        var validReason = Field.Required(reason, MaxReasonLength, nameof(reason));
+        RequireStatus(RepairStatus.Diagnosing, RepairStatus.AwaitingApproval);
+
+        ChangeStatus(RepairStatus.Diagnosing, validReason, staffAccountId, atUtc);
+    }
+
+    /// <summary>Terminal closure before completion, with a mandatory reason. Part returns arrive with slice 5.</summary>
+    public void Cancel(string reason, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        var validReason = Field.Required(reason, MaxReasonLength, nameof(reason));
+        if (Status is not (RepairStatus.Received or RepairStatus.Diagnosing or RepairStatus.AwaitingApproval or RepairStatus.InProgress))
+        {
+            throw InvalidTransition(Status, RepairStatus.Cancelled);
+        }
+
+        CancellationReason = validReason;
+        CancelledAt = atUtc;
+        ChangeStatus(RepairStatus.Cancelled, validReason, staffAccountId, atUtc);
+    }
+
+    private bool IsClosed => Status is RepairStatus.Delivered or RepairStatus.Cancelled;
+
+    private void RequireStatus(RepairStatus target, RepairStatus required)
+    {
+        if (Status != required)
+        {
+            throw InvalidTransition(Status, target);
+        }
+    }
+
+    private void ChangeStatus(RepairStatus to, string? note, int staffAccountId, DateTime atUtc)
+    {
+        _statusHistory.Add(RepairStatusHistory.Create(Status, to, note, staffAccountId, atUtc));
+        Status = to;
+        UpdatedAt = atUtc;
+    }
+
+    private static RepairRuleException InvalidTransition(RepairStatus from, RepairStatus to) =>
+        new(RepairRule.InvalidTransition, $"Operation to {to} is not allowed while the repair is {from}.");
+
+    private static void RequireUtc(DateTime value, string parameter)
+    {
+        if (value.Kind != DateTimeKind.Utc)
+        {
+            throw new ArgumentException("Timestamp must be UTC.", parameter);
+        }
     }
 }

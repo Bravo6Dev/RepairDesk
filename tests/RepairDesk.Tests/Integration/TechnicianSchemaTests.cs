@@ -31,7 +31,7 @@ public class TechnicianSchemaTests(PostgresFixture fixture) : IAsyncLifetime
         var device = Device.Create(customer.Id, DeviceType.Laptop, "Dell", "XPS", null, null);
         context.Devices.Add(device);
         await context.SaveChangesAsync();
-        var repair = RepairOrder.Receive(device.Id, "لا يعمل", Now);
+        var repair = RepairOrder.Receive(device.Id, "لا يعمل", await TestData.SeedStaffAsync(context), Now);
         if (technicianId is { } id)
         {
             repair.AssignTechnician(id, Now);

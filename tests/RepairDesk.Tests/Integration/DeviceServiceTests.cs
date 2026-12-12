@@ -25,7 +25,7 @@ public class DeviceServiceTests(PostgresFixture fixture) : IAsyncLifetime
     private async Task ReceiveRepairAsync(int deviceId)
     {
         await using var context = fixture.RequireDatabase().CreateContext();
-        context.RepairOrders.Add(RepairOrder.Receive(deviceId, "لا يعمل", DateTime.UtcNow));
+        context.RepairOrders.Add(RepairOrder.Receive(deviceId, "لا يعمل", await TestData.SeedStaffAsync(context), DateTime.UtcNow));
         await context.SaveChangesAsync();
     }
 
