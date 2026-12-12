@@ -209,8 +209,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             throw new BusinessRuleException(Messages.InvalidDateRange);
         }
 
-        var start = from is { } a ? ReportingCalendar.DateRange(a, a).StartUtc : DateTime.MinValue.ToUniversalTime();
-        var end = to is { } b ? ReportingCalendar.DateRange(b, b).EndUtc : DateTime.MaxValue.ToUniversalTime();
-        return (start, end);
+        return ReportingCalendar.OpenRange(from, to);
     }
 }

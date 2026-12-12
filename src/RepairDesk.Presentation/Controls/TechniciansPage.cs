@@ -144,7 +144,7 @@ internal sealed class TechniciansPage : UserControl
             }
         }
 
-        _empty.Text = string.IsNullOrWhiteSpace(term) ? Strings.NoTechnicians : Strings.NoCustomersFound;
+        _empty.Text = string.IsNullOrWhiteSpace(term) ? Strings.NoTechnicians : Strings.NoSearchResults;
         _empty.Visible = items.Count == 0;
         if (items.Count > 0)
         {

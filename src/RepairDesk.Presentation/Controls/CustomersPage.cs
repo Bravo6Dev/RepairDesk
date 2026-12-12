@@ -140,7 +140,7 @@ internal sealed class CustomersPage : UserControl
             }
         }
 
-        _empty.Text = string.IsNullOrWhiteSpace(term) ? Strings.NoCustomers : Strings.NoCustomersFound;
+        _empty.Text = string.IsNullOrWhiteSpace(term) ? Strings.NoCustomers : Strings.NoSearchResults;
         _empty.Visible = items.Count == 0;
         if (items.Count > 0)
         {

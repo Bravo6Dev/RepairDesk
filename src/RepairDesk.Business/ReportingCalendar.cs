@@ -50,6 +50,25 @@ public static class ReportingCalendar
         return (ToUtc(from.ToDateTime(TimeOnly.MinValue)), ToUtc(toInclusive.AddDays(1).ToDateTime(TimeOnly.MinValue)));
     }
 
+    /// <summary>
+    /// Like <see cref="DateRange"/> but either bound may be missing: a missing start is the earliest and a missing end the latest
+    /// representable UTC instant (built with <see cref="DateTimeKind.Utc"/>, never converted through the machine time zone).
+    /// </summary>
+    public static (DateTime StartUtc, DateTime EndUtc) OpenRange(DateOnly? from, DateOnly? toInclusive)
+    {
+        var start = from is { } a ? DateRange(a, a).StartUtc : DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
+        var end = toInclusive is { } b ? DateRange(b, b).EndUtc : DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
+        return (start, end);
+    }
+
+    /// <summary>First and last Tripoli calendar day of the month containing the UTC instant.</summary>
+    public static (DateOnly First, DateOnly Last) CurrentMonthDates(DateTime utc)
+    {
+        var local = LocalDate(utc);
+        var first = new DateOnly(local.Year, local.Month, 1);
+        return (first, first.AddMonths(1).AddDays(-1));
+    }
+
     private static DateTime ToLocal(DateTime utc)
     {
         if (utc.Kind != DateTimeKind.Utc)

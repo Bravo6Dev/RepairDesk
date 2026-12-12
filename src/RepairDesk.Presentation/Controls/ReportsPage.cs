@@ -52,9 +52,10 @@ internal sealed class ReportsPage : UserControl
 
         _kind.DataSource = Kinds.Select(k => k.Title).ToList();
         _grouping.DataSource = new[] { Strings.GroupByDay, Strings.GroupByMonth };
-        var first = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        _from.Value = first;
-        _to.Value = first.AddMonths(1).AddDays(-1);
+        // Default range: the current month on the Africa/Tripoli calendar, not the machine's local time zone.
+        var (firstDay, lastDay) = ReportingCalendar.CurrentMonthDates(DateTime.UtcNow);
+        _from.Value = firstDay.ToDateTime(TimeOnly.MinValue);
+        _to.Value = lastDay.ToDateTime(TimeOnly.MinValue);
         _from.ShowCheckBox = true;
         _to.ShowCheckBox = true;
 

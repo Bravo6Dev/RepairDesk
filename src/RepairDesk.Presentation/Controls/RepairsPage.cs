@@ -148,7 +148,7 @@ internal sealed class RepairsPage : UserControl
             }
         }
 
-        _empty.Text = string.IsNullOrWhiteSpace(term) ? Strings.NoRepairsYet : Strings.NoCustomersFound;
+        _empty.Text = string.IsNullOrWhiteSpace(term) ? Strings.NoRepairsYet : Strings.NoSearchResults;
         _empty.Visible = items.Count == 0;
         if (items.Count > 0)
         {

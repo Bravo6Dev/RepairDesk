@@ -83,7 +83,7 @@ internal static class Strings
 
     public const string CustomersTitle = "العملاء";
     public const string NoCustomers = "لا يوجد عملاء. أضف أول عميل من زر \"إضافة\".";
-    public const string NoCustomersFound = "لا توجد نتائج مطابقة للبحث.";
+    public const string NoSearchResults = "لا توجد نتائج مطابقة للبحث.";
     public const string CustomerNew = "عميل جديد";
     public const string CustomerEdit = "تعديل بيانات العميل";
     public const string CustomerDetails = "بيانات العميل";

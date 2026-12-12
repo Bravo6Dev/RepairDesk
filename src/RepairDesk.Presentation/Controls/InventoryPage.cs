@@ -163,7 +163,7 @@ internal sealed class InventoryPage : UserControl
             }
         }
 
-        _empty.Text = !string.IsNullOrWhiteSpace(term) ? Strings.NoCustomersFound
+        _empty.Text = !string.IsNullOrWhiteSpace(term) ? Strings.NoSearchResults
             : lowOnly ? Strings.NoLowStock
             : Strings.NoSpareParts;
         _empty.Visible = items.Count == 0;

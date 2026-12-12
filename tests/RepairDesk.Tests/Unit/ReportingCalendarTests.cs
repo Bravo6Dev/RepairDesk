@@ -58,4 +58,34 @@ public class ReportingCalendarTests
         Assert.Equal(new DateOnly(2026, 12, 1), ReportingCalendar.LocalDate(Utc(2026, 11, 30, 22)));
         Assert.Equal(new DateOnly(2026, 11, 30), ReportingCalendar.LocalDate(Utc(2026, 11, 30, 21, 59, 59)));
     }
+
+    [Fact]
+    public void OpenRange_UsesUtcKindedExtremesForMissingBounds_WhateverTheMachineTimeZone()
+    {
+        var (start, end) = ReportingCalendar.OpenRange(null, null);
+
+        Assert.Equal(DateTimeKind.Utc, start.Kind);
+        Assert.Equal(DateTimeKind.Utc, end.Kind);
+        Assert.Equal(DateTime.MinValue.Ticks, start.Ticks);
+        Assert.Equal(DateTime.MaxValue.Ticks, end.Ticks);
+    }
+
+    [Fact]
+    public void OpenRange_ConvertsGivenBoundsLikeDateRange()
+    {
+        var (start, end) = ReportingCalendar.OpenRange(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 11));
+
+        Assert.Equal(Utc(2026, 3, 9, 22), start);
+        Assert.Equal(Utc(2026, 3, 11, 22), end);
+    }
+
+    [Fact]
+    public void CurrentMonthDates_AreTheFirstAndLastTripoliDaysOfTheMonthContainingTheInstant()
+    {
+        // 2026-11-30 22:30 UTC is already 1 December in Tripoli (UTC+2).
+        var (first, last) = ReportingCalendar.CurrentMonthDates(Utc(2026, 11, 30, 22, 30));
+
+        Assert.Equal(new DateOnly(2026, 12, 1), first);
+        Assert.Equal(new DateOnly(2026, 12, 31), last);
+    }
 }
