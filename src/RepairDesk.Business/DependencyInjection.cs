@@ -10,6 +10,8 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<AuthService>();
+        services.AddSingleton<CustomerService>();
+        services.AddSingleton<DeviceService>();
         return services;
     }
 }

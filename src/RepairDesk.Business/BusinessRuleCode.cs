@@ -5,4 +5,8 @@ public enum BusinessRuleCode
 {
     General = 0,
     AccountAlreadyExists,
+    NotFound,
+    ConcurrencyConflict,
+    CustomerHasDevices,
+    DeviceHasRepairs,
 }
