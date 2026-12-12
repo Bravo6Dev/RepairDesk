@@ -22,6 +22,23 @@ internal static class Messages
         "لا يمكن حذف العميل لأن لديه أجهزة مسجلة. احذف أجهزته أولًا (الأجهزة التي لا تملك سجل صيانة).";
     public const string DeviceHasRepairs = "لا يمكن حذف الجهاز لأن له سجل صيانة. يبقى السجل محفوظًا.";
 
+    // Technicians
+    public const string TechnicianNotFound = "الفني غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
+    public const string TechnicianHasRepairs = "لا يمكن حذف الفني لأنه مرتبط بأوامر إصلاح. يبقى السجل محفوظًا.";
+    public static readonly string TechnicianNameInvalid = $"اسم الفني مطلوب ولا يتجاوز {Technician.MaxFullNameLength} حرفًا.";
+    public static readonly string TechnicianPhoneInvalid = $"رقم الهاتف مطلوب ولا يتجاوز {Technician.MaxPhoneLength} حرفًا.";
+    public static readonly string TechnicianSpecializationInvalid =
+        $"التخصص مطلوب ولا يتجاوز {Technician.MaxSpecializationLength} حرفًا.";
+
+    /// <summary>Technician counterpart of <see cref="ForInvalidArgument"/> (the field names overlap with customers').</summary>
+    public static string ForInvalidTechnicianArgument(ArgumentException exception) => exception.ParamName switch
+    {
+        "fullName" => TechnicianNameInvalid,
+        "phone" => TechnicianPhoneInvalid,
+        "specialization" => TechnicianSpecializationInvalid,
+        _ => UnexpectedInput,
+    };
+
     public static readonly string CustomerNameInvalid = $"اسم العميل مطلوب ولا يتجاوز {Customer.MaxFullNameLength} حرفًا.";
     public static readonly string CustomerPhoneInvalid = $"رقم الهاتف مطلوب ولا يتجاوز {Customer.MaxPhoneLength} حرفًا.";
     public static readonly string CustomerEmailInvalid = $"البريد الإلكتروني لا يتجاوز {Customer.MaxEmailLength} حرفًا.";

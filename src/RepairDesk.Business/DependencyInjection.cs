@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddSingleton<AuthService>();
         services.AddSingleton<CustomerService>();
         services.AddSingleton<DeviceService>();
+        services.AddSingleton<TechnicianService>();
         return services;
     }
 }

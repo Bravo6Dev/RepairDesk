@@ -9,4 +9,5 @@ public enum BusinessRuleCode
     ConcurrencyConflict,
     CustomerHasDevices,
     DeviceHasRepairs,
+    TechnicianHasRepairs,
 }
