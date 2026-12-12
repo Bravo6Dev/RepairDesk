@@ -31,17 +31,27 @@ public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory,
             .Select(s => new StatusCount(s, counts.GetValueOrDefault(s)))
             .ToList();
 
+        // One grouped query: each payment is bucketed by how many Tripoli month starts are at or before it,
+        // so the half-open [start, end) boundaries stay exactly those of ReportingCalendar.
         var local = ReportingCalendar.LocalDate(now);
-        var trend = new List<MonthlyRevenue>(TrendMonths);
-        for (var back = TrendMonths - 1; back >= 0; back--)
+        var months = Enumerable.Range(0, TrendMonths)
+            .Select(i => new DateOnly(local.Year, local.Month, 1).AddMonths(i - (TrendMonths - 1)))
+            .ToList();
+        var starts = months.Select(m => ReportingCalendar.MonthRange(m.Year, m.Month).StartUtc).ToList();
+        var windowEnd = monthEnd;
+
+        var sums = await context.Payments.AsNoTracking()
+            .Where(p => p.PaidAt >= starts[0] && p.PaidAt < windowEnd)
+            .GroupBy(p => starts.Count(s => s <= p.PaidAt))
+            .Select(g => new { Bucket = g.Key, Total = g.Sum(p => p.Amount) })
+            .ToListAsync(cancellationToken);
+        var byMonth = new decimal[TrendMonths];
+        foreach (var row in sums)
         {
-            var month = new DateOnly(local.Year, local.Month, 1).AddMonths(-back);
-            var (start, end) = ReportingCalendar.MonthRange(month.Year, month.Month);
-            var revenue = await context.Payments.AsNoTracking()
-                .Where(p => p.PaidAt >= start && p.PaidAt < end)
-                .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
-            trend.Add(new MonthlyRevenue(month.Year, month.Month, revenue));
+            byMonth[row.Bucket - 1] = row.Total;
         }
+
+        var trend = months.Select((m, i) => new MonthlyRevenue(m.Year, m.Month, byMonth[i])).ToList();
 
         return new DashboardSnapshot(active, completed, trend[^1].Revenue, lowStock, distribution, trend);
     }
