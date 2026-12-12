@@ -93,7 +93,7 @@ On start the app applies pending migrations (loading state shown). If the connec
 
 ### Demo data
 
-An explicit command fills an **empty** database with invented demo data (4 customers, 7 devices, 2 technicians, 4 spare parts and 7 repairs in every lifecycle state, with parts, an invoice, a partial and a full payment, and a delivery). It goes through the real services, so all business rules apply. It creates **no** account and no credentials: start the app once, create the first staff account, close it, then run:
+An explicit command fills an **empty** database with invented demo data (4 customers, 8 devices, 2 technicians, 4 spare parts and 8 repairs covering every status (received, diagnosing, awaiting approval, in progress, completed, delivered, cancelled), with parts, an invoice, a partial and a full payment, and a delivery). It goes through the real services, so all business rules apply. It creates **no** account and no credentials: start the app once, create the first staff account, close it, then run:
 
 ```powershell
 dotnet run --project src/RepairDesk.Presentation -- --seed-demo

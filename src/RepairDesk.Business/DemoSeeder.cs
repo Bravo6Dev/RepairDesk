@@ -107,13 +107,19 @@ public class DemoSeeder(
         var d7 = await devices.AddAsync(c4, new DeviceInput(DeviceType.Laptop, "Asus", "VivoBook 15", "DEMO-SN-0007", null), cancellationToken);
         var received = await repairs.ReceiveAsync(d7, "الجهاز يسخن ويتوقف", staff, cancellationToken);
 
+        // 8. Diagnosing: technician assigned and diagnosis started, estimate not recorded yet.
+        var d8 = await devices.AddAsync(c4, new DeviceInput(DeviceType.Desktop, "Dell", "OptiPlex 3080", "DEMO-SN-0008", null), cancellationToken);
+        var diagnosing = await repairs.ReceiveAsync(d8, "الجهاز لا يعمل بعد انقطاع الكهرباء", staff, cancellationToken);
+        await repairs.AssignTechnicianAsync(diagnosing, yasser, await VersionAsync(diagnosing, cancellationToken), cancellationToken);
+        await repairs.StartDiagnosisAsync(diagnosing, staff, await VersionAsync(diagnosing, cancellationToken), cancellationToken);
+
         // Counts come from the ids the services actually returned, not from constants.
         return new DemoSeedResult(
             Customers: new[] { c1, c2, c3, c4 }.Distinct().Count(),
-            Devices: new[] { d1, d2, d3, d4, d5, d6, d7 }.Distinct().Count(),
+            Devices: new[] { d1, d2, d3, d4, d5, d6, d7, d8 }.Distinct().Count(),
             Technicians: new[] { khaled, yasser }.Distinct().Count(),
             Parts: new[] { ssd, ram, screen, toner }.Distinct().Count(),
-            Repairs: new[] { delivered, partial, completed, inProgress, awaiting, cancelled, received }.Distinct().Count());
+            Repairs: new[] { delivered, partial, completed, inProgress, awaiting, cancelled, received, diagnosing }.Distinct().Count());
     }
 
     private async Task<uint> VersionAsync(int repairId, CancellationToken cancellationToken) =>

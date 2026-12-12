@@ -1,6 +1,6 @@
 # Acceptance walkthrough (project reference, section 10)
 
-Each scenario is mapped to the automated tests that exercise it on real PostgreSQL, plus the part that only a human can check. "Automated" means the named test passed in the full run recorded in the slice 8 report; "Manual" items are recorded as **Not run** in `docs/rtl-smoke-results.md` until a human ticks them. The demo seed (`--seed-demo`) leaves one repair in each of Received, AwaitingApproval, InProgress, Completed (two: one uninvoiced, one invoiced and partly paid), Delivered and Cancelled, so every scenario below can be followed on screen.
+Each scenario is mapped to the automated tests that exercise it on real PostgreSQL, plus the part that only a human can check. "Automated" means the named test passed in the full run recorded in the slice 8 report; "Manual" items are recorded as **Not run** in `docs/rtl-smoke-results.md` until a human ticks them. The demo seed (`--seed-demo`) leaves one repair in each of Received, Diagnosing, AwaitingApproval, InProgress, Completed (two: one uninvoiced, one invoiced and partly paid), Delivered and Cancelled, so every scenario below can be followed on screen.
 
 | # | Scenario | Automated evidence | Manual |
 |---|---|---|---|

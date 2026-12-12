@@ -55,12 +55,14 @@ public class DemoSeederTests(PostgresFixture fixture) : IAsyncLifetime
         await using var context = fixture.RequireDatabase().CreateContext();
         var byStatus = await context.RepairOrders.GroupBy(r => r.Status).ToDictionaryAsync(g => g.Key, g => g.Count());
         Assert.Equal(1, byStatus[RepairStatus.Received]);
+        Assert.Equal(1, byStatus[RepairStatus.Diagnosing]);
         Assert.Equal(1, byStatus[RepairStatus.AwaitingApproval]);
         Assert.Equal(1, byStatus[RepairStatus.InProgress]);
         Assert.Equal(2, byStatus[RepairStatus.Completed]);
         Assert.Equal(1, byStatus[RepairStatus.Delivered]);
         Assert.Equal(1, byStatus[RepairStatus.Cancelled]);
-        Assert.Equal(7, result.Repairs);
+        Assert.Equal(8, result.Repairs);
+        Assert.Equal(8, result.Devices);
         Assert.Equal(await context.Customers.CountAsync(), result.Customers);
         Assert.Equal(await context.SpareParts.CountAsync(), result.Parts);
         Assert.Equal(await context.Devices.CountAsync(), result.Devices);
