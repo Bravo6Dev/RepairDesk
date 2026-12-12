@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddSingleton<TechnicianService>();
         services.AddSingleton<InventoryService>();
         services.AddSingleton<RepairService>();
+        services.AddSingleton<BillingService>();
         return services;
     }
 }

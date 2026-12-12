@@ -139,7 +139,7 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
                 r.TechnicianId,
                 TechnicianName = context.Technicians.Where(t => t.Id == r.TechnicianId).Select(t => t.FullName).FirstOrDefault(),
                 r.ReportedIssue, r.Diagnosis, r.EstimatedCost, r.ReceivedAt, r.CancelledAt, r.CancellationReason,
-                r.LaborCost, r.CompletedAt, r.InvoicedAt,
+                r.LaborCost, r.CompletedAt, r.InvoicedAt, r.DeliveredAt,
                 Version = EF.Property<uint>(r, "xmin"),
             })
             .SingleOrDefaultAsync(cancellationToken)
@@ -172,7 +172,7 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
             head.Id, head.RepairNumber, head.Status, head.DeviceId, head.DeviceName, head.CustomerName,
             head.TechnicianId, head.TechnicianName, head.ReportedIssue, head.Diagnosis, head.EstimatedCost,
             head.ReceivedAt, head.CancelledAt, head.CancellationReason, head.Version, history, approvals,
-            head.LaborCost, head.CompletedAt, head.InvoicedAt, parts);
+            head.LaborCost, head.CompletedAt, head.InvoicedAt, parts, head.DeliveredAt);
     }
 
     private Task MutateAsync(int id, uint version, Action<RepairOrder> change, CancellationToken cancellationToken) =>
@@ -211,16 +211,7 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
         }
         catch (RepairRuleException ex)
         {
-            throw ex.Rule switch
-            {
-                RepairRule.DiagnosisRequired => new BusinessRuleException(Messages.DiagnosisRequired, BusinessRuleCode.DiagnosisRequired),
-                RepairRule.TechnicianRequired => new BusinessRuleException(Messages.TechnicianRequired, BusinessRuleCode.TechnicianRequired),
-                RepairRule.InsufficientStock => new BusinessRuleException(Messages.InsufficientStock, BusinessRuleCode.InsufficientStock),
-                RepairRule.PartNotUsed => new BusinessRuleException(Messages.PartNotUsed, BusinessRuleCode.PartNotUsed),
-                RepairRule.ReturnExceedsConsumed => new BusinessRuleException(Messages.ReturnExceedsConsumed, BusinessRuleCode.ReturnExceedsConsumed),
-                RepairRule.AlreadyInvoiced => new BusinessRuleException(Messages.RepairAlreadyInvoiced, BusinessRuleCode.RepairAlreadyInvoiced),
-                _ => new BusinessRuleException(Messages.InvalidRepairTransition, BusinessRuleCode.InvalidRepairTransition),
-            };
+            throw RepairRuleMapping.ToBusinessError(ex);
         }
 
         await SaveAsync(context, cancellationToken);

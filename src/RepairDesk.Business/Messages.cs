@@ -128,5 +128,23 @@ internal static class Messages
         _ => UnexpectedInput,
     };
 
+    // Billing
+    public const string InvoiceNotFound = "الفاتورة غير موجودة. حدّث البيانات وحاول مرة أخرى.";
+    public const string DiscountExceedsSubtotal = "الخصم لا يمكن أن يتجاوز المجموع الفرعي للفاتورة.";
+    public const string ReapprovalRequired =
+        "التكلفة الفعلية بعد الخصم تتجاوز المبلغ المعتمد الأخير. سجّل موافقة جديدة من العميل أو زد الخصم قبل إصدار الفاتورة.";
+    public const string PaymentExceedsOutstanding = "المبلغ يتجاوز الرصيد المتبقي على الفاتورة.";
+    public const string InvoiceRequired = "يجب إصدار فاتورة قبل تسليم الجهاز.";
+    public const string InvoiceNotPaid = "لا يمكن تسليم الجهاز قبل سداد الفاتورة بالكامل.";
+    public const string DiscountInvalid = "الخصم يجب أن يكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
+    public const string PaymentAmountInvalid = "مبلغ الدفعة يجب أن يكون رقمًا موجبًا بثلاث خانات عشرية كحد أقصى.";
+
+    public static string ForInvalidBillingArgument(ArgumentException exception) => exception.ParamName switch
+    {
+        "discount" => DiscountInvalid,
+        "amount" => PaymentAmountInvalid,
+        _ => UnexpectedInput,
+    };
+
     public const string UnexpectedInput = "البيانات المدخلة غير صالحة.";
 }

@@ -32,7 +32,8 @@ public sealed record RepairDetail(
     int? TechnicianId, string? TechnicianName, string ReportedIssue, string? Diagnosis, decimal? EstimatedCost,
     DateTime ReceivedAtUtc, DateTime? CancelledAtUtc, string? CancellationReason, uint Version,
     IReadOnlyList<RepairHistoryItem> History, IReadOnlyList<RepairApprovalItem> Approvals,
-    decimal LaborCost, DateTime? CompletedAtUtc, DateTime? InvoicedAtUtc, IReadOnlyList<RepairPartItem> Parts)
+    decimal LaborCost, DateTime? CompletedAtUtc, DateTime? InvoicedAtUtc, IReadOnlyList<RepairPartItem> Parts,
+    DateTime? DeliveredAtUtc = null)
 {
     public decimal PartsTotal => Parts.Sum(p => p.LineTotal);
     public decimal ActualCost => LaborCost + PartsTotal;

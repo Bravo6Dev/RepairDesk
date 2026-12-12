@@ -20,4 +20,9 @@ public enum BusinessRuleCode
     PartNotUsed,
     ReturnExceedsConsumed,
     RepairAlreadyInvoiced,
+    DiscountExceedsSubtotal,
+    ReapprovalRequired,
+    PaymentExceedsOutstanding,
+    InvoiceRequired,
+    InvoiceNotPaid,
 }
