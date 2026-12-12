@@ -76,3 +76,21 @@ Screens: navigation item "أوامر الإصلاح" (`RepairsPage`), `ReceiveRe
 | Double-submit guard (buttons disabled while saving, window not closable while saving) | Not run |
 | Resize the dialogs and the main window; DPI 125% and 150% | Not run |
 | Technicians page: delete a technician who has repairs shows the Arabic refusal (a repair can now be created) | Not run |
+
+## Slice 5: Parts, labor and completion
+
+Screens: `RepairDetailsForm` extended (used-parts grid, labor cost, summary line and reapproval warning, buttons for add part, return part, complete, reopen, new approval), `PartQuantityForm` (consume a part or return unused quantity), `CancelRepairForm` (reason plus an editable per-part "returned quantity" grid), `ReapprovalForm` (amount and note). Controls: native `ComboBox`, `NumericUpDown` (whole numbers and 3 decimals), multiline `TextBox`, `DataGridView` (one editable integer column in the cancel dialog), `MessageBox`, AntdUI `Button`. All are built in code (no `.Designer.cs`). Editing a cell in an RTL `DataGridView` was not part of earlier spikes. Nothing below was run by the implementer: the UI compiles, but no human has opened it.
+
+| Check | Result |
+|---|---|
+| Details form of an InProgress repair: parts grid, labor field, summary line and the new buttons lay out without overlap at 900x940; the actions bar wraps correctly | Not run |
+| Add part: part `ComboBox` lists only in-stock parts, available quantity updates on selection, quantity above stock shows the Arabic refusal | Not run |
+| Used-parts grid: column order is right-to-left, Arabic names, SKU and numbers align; line totals use the saved price after a catalog price edit | Not run |
+| Return part: the button is enabled only with a selected line that still has net quantity; quantity above the maximum is refused | Not run |
+| Labor `NumericUpDown`: digits, caret and 3 decimals in RTL; save, and complete with unsaved labor saves it first | Not run |
+| Complete moves to "مكتمل", shows the completion date; parts and labor buttons disappear; reopen asks for a reason, confirms, and clears the date | Not run |
+| Reapproval warning appears when labor plus parts exceed the latest approved amount; the new-approval dialog records it and the warning disappears | Not run |
+| Cancel with consumed parts: the return grid cell edit (type a number, Tab, Enter) works in RTL; invalid values show the Arabic message; unreturned parts stay consumed | Not run |
+| Stale action from two windows (consume, return, complete, cancel): Arabic conflict message, details reload | Not run |
+| Double-submit guard in the part dialog and the details form; window not closable while saving | Not run |
+| Resize the dialogs and the main window; DPI 125% and 150% | Not run |
