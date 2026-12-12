@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RepairDesk.Presentation</RootNamespace>
+    <AssemblyName>RepairDesk.Presentation</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RepairDesk.Business\RepairDesk.Business.csproj" />
+    <ProjectReference Include="..\RepairDesk.DataAccess\RepairDesk.DataAccess.csproj" />
+  </ItemGroup>
+
+</Project>

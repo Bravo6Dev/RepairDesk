@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RepairDesk.Business/RepairDesk.Business.csproj" />
+    <Project Path="src/RepairDesk.DataAccess/RepairDesk.DataAccess.csproj" />
+    <Project Path="src/RepairDesk.Presentation/RepairDesk.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RepairDesk.Tests/RepairDesk.Tests.csproj" />
+  </Folder>
+</Solution>
