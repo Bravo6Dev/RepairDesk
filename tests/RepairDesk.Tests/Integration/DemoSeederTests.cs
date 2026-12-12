@@ -63,6 +63,9 @@ public class DemoSeederTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(7, result.Repairs);
         Assert.Equal(await context.Customers.CountAsync(), result.Customers);
         Assert.Equal(await context.SpareParts.CountAsync(), result.Parts);
+        Assert.Equal(await context.Devices.CountAsync(), result.Devices);
+        Assert.Equal(await context.Technicians.CountAsync(), result.Technicians);
+        Assert.Equal(await context.RepairOrders.CountAsync(), result.Repairs);
     }
 
     [PostgresFact]

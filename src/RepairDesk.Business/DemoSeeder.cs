@@ -105,9 +105,15 @@ public class DemoSeeder(
         // 7. Freshly received, nothing done yet.
         var c4 = await customers.CreateAsync(new CustomerInput("ليلى إبراهيم", "0921000004", null, null, null), cancellationToken);
         var d7 = await devices.AddAsync(c4, new DeviceInput(DeviceType.Laptop, "Asus", "VivoBook 15", "DEMO-SN-0007", null), cancellationToken);
-        await repairs.ReceiveAsync(d7, "الجهاز يسخن ويتوقف", staff, cancellationToken);
+        var received = await repairs.ReceiveAsync(d7, "الجهاز يسخن ويتوقف", staff, cancellationToken);
 
-        return new DemoSeedResult(4, 7, 2, 4, 7);
+        // Counts come from the ids the services actually returned, not from constants.
+        return new DemoSeedResult(
+            Customers: new[] { c1, c2, c3, c4 }.Distinct().Count(),
+            Devices: new[] { d1, d2, d3, d4, d5, d6, d7 }.Distinct().Count(),
+            Technicians: new[] { khaled, yasser }.Distinct().Count(),
+            Parts: new[] { ssd, ram, screen, toner }.Distinct().Count(),
+            Repairs: new[] { delivered, partial, completed, inProgress, awaiting, cancelled, received }.Distinct().Count());
     }
 
     private async Task<uint> VersionAsync(int repairId, CancellationToken cancellationToken) =>

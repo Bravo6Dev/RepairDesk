@@ -137,7 +137,7 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 |---|---|
 | `dotnet run --project src/RepairDesk.Presentation -- --seed-demo` on an empty database after first-run setup prints the created counts; running it again prints the "already contains data" refusal; running it before any account exists prints the "create the first staff account" refusal | Not run |
 | After seeding, every page (customers, technicians, inventory, repairs, dashboard, reports) shows Arabic data, right-to-left, with the six repair states, one low-stock part and one outstanding invoice | Not run |
-| Dashboard figures after seeding: 4 active repairs (everything except Delivered and Cancelled), revenue equals the sum of the two payments | Not run |
+| Dashboard figures after seeding: 5 active repairs (everything except Delivered and Cancelled), revenue equals the sum of the two payments | Not run |
 | Reports page opens with the current Tripoli month in both date pickers (also when the machine time zone differs) | Not run |
 | Empty-state text on each list page with no rows and with a search that matches nothing ("لا توجد نتائج مطابقة للبحث.") | Not run |
 | Database stopped while a page loads: Arabic error text, no stack trace, page recovers after the database is back and refresh/search is used | Not run |
