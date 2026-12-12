@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddSingleton<BillingService>();
         services.AddSingleton<DashboardService>();
         services.AddSingleton<ReportQueries>();
+        services.AddSingleton<DemoSeeder>();
         return services;
     }
 }

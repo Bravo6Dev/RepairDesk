@@ -14,6 +14,10 @@ internal static class Messages
     public const string AccountAlreadyExists = "تم إنشاء حساب مسبقًا. استخدم تسجيل الدخول.";
     public const string UsernameTaken = "اسم المستخدم مستخدم مسبقًا.";
 
+    // Demo seed
+    public const string SeedNeedsStaffAccount = "أنشئ أول حساب موظف (شغّل التطبيق وأكمل الإعداد الأول) قبل تعبئة البيانات التجريبية.";
+    public const string DemoDataAlreadyExists = "تحتوي قاعدة البيانات على بيانات مسبقًا. تُضاف البيانات التجريبية إلى قاعدة فارغة فقط.";
+
     // Customers and devices
     public const string CustomerNotFound = "العميل غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string DeviceNotFound = "الجهاز غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";

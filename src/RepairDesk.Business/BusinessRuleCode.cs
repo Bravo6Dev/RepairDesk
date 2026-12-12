@@ -25,4 +25,6 @@ public enum BusinessRuleCode
     PaymentExceedsOutstanding,
     InvoiceRequired,
     InvoiceNotPaid,
+    NoStaffAccount,
+    DemoDataAlreadyExists,
 }
