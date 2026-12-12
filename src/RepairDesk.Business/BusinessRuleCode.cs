@@ -10,4 +10,7 @@ public enum BusinessRuleCode
     CustomerHasDevices,
     DeviceHasRepairs,
     TechnicianHasRepairs,
+    SkuAlreadyExists,
+    SparePartHasMovements,
+    InsufficientStock,
 }

@@ -39,6 +39,37 @@ internal static class Messages
         _ => UnexpectedInput,
     };
 
+    // Inventory
+    public const string SparePartNotFound = "القطعة غير موجودة. ربما تم حذفها. حدّث القائمة وحاول مرة أخرى.";
+    public const string SkuAlreadyExists = "رمز SKU مستخدم لقطعة أخرى. اختر رمزًا مختلفًا.";
+    public const string SparePartHasMovements = "لا يمكن حذف القطعة لأن لها حركات مخزون مسجلة. يبقى السجل محفوظًا.";
+    public const string InsufficientStock = "الكمية المتوفرة لا تكفي. لا يمكن أن يصبح المخزون سالبًا.";
+    public const string AdjustmentDeltaInvalid = "مقدار التسوية يجب ألا يكون صفرًا وألا يتجاوز الحد الأقصى للمخزون.";
+    public static readonly string SparePartNameInvalid = $"اسم القطعة مطلوب ولا يتجاوز {SparePart.MaxNameLength} حرفًا.";
+    public static readonly string SparePartSkuInvalid = $"رمز SKU مطلوب ولا يتجاوز {SparePart.MaxSkuLength} حرفًا.";
+    public static readonly string SparePartCategoryInvalid = $"الفئة مطلوبة ولا تتجاوز {SparePart.MaxCategoryLength} حرفًا.";
+    public const string PurchasePriceInvalid = "سعر الشراء يجب أن يكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
+    public const string SellingPriceInvalid = "سعر البيع يجب أن يكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
+    public static readonly string MinStockInvalid = $"الحد الأدنى للمخزون يجب أن يكون بين 0 و{SparePart.MaxQuantity}.";
+    public static readonly string OpeningQuantityInvalid = $"الكمية الافتتاحية يجب أن تكون بين 0 و{SparePart.MaxQuantity}.";
+    public static readonly string StockInQuantityInvalid = $"الكمية يجب أن تكون عددًا موجبًا وألا يتجاوز المخزون {SparePart.MaxQuantity}.";
+    public static readonly string MovementReasonInvalid = $"السبب مطلوب ولا يتجاوز {StockMovement.MaxReasonLength} حرفًا.";
+
+    public static string ForInvalidSparePartArgument(ArgumentException exception) => exception.ParamName switch
+    {
+        "name" => SparePartNameInvalid,
+        "sku" => SparePartSkuInvalid,
+        "category" => SparePartCategoryInvalid,
+        "purchasePrice" => PurchasePriceInvalid,
+        "sellingPrice" => SellingPriceInvalid,
+        "minStock" => MinStockInvalid,
+        "openingQuantity" => OpeningQuantityInvalid,
+        "quantity" => StockInQuantityInvalid,
+        "reason" => MovementReasonInvalid,
+        "delta" => AdjustmentDeltaInvalid,
+        _ => UnexpectedInput,
+    };
+
     public static readonly string CustomerNameInvalid = $"اسم العميل مطلوب ولا يتجاوز {Customer.MaxFullNameLength} حرفًا.";
     public static readonly string CustomerPhoneInvalid = $"رقم الهاتف مطلوب ولا يتجاوز {Customer.MaxPhoneLength} حرفًا.";
     public static readonly string CustomerEmailInvalid = $"البريد الإلكتروني لا يتجاوز {Customer.MaxEmailLength} حرفًا.";
