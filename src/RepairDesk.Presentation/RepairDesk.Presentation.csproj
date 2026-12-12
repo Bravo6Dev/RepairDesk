@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,6 +8,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>RepairDesk.Presentation</RootNamespace>
     <AssemblyName>RepairDesk.Presentation</AssemblyName>
+    <StartupObject>RepairDesk.Presentation.Program</StartupObject>
+    <UserSecretsId>d385f07d-08c8-4a3e-8697-d91f198bb342</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
