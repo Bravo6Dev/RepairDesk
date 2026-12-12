@@ -10,6 +10,11 @@ public enum RepairRule
     PartNotUsed,
     ReturnExceedsConsumed,
     AlreadyInvoiced,
+    DiscountExceedsSubtotal,
+    ReapprovalRequired,
+    PaymentExceedsOutstanding,
+    InvoiceRequired,
+    InvoiceNotPaid,
 }
 
 /// <summary>A repair operation refused by the lifecycle rules (not by invalid input, which is an <see cref="ArgumentException"/>).</summary>

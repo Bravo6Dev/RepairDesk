@@ -18,5 +18,14 @@ public static class ConstraintNames
     public const string RepairPartQuantities = "ck_repair_parts_quantities";
     public const string RepairPartPricesNonNegative = "ck_repair_parts_prices_non_negative";
     public const string RepairApprovalAmountNonNegative = "ck_repair_approvals_amount_non_negative";
+    public const string RepairDeliveredState = "ck_repair_orders_delivered_state";
+    public const string InvoiceNumberUnique = "ux_invoices_invoice_number";
+    public const string InvoiceOnePerRepair = "ux_invoices_repair_order_id";
+    public const string InvoiceAmountsNonNegative = "ck_invoices_amounts_non_negative";
+    public const string InvoiceDiscountWithinSubtotal = "ck_invoices_discount_within_subtotal";
+    public const string InvoiceTotalConsistent = "ck_invoices_total_consistent";
+    public const string InvoicePaidWithinTotal = "ck_invoices_paid_within_total";
+    public const string InvoiceLineValues = "ck_invoice_lines_values";
+    public const string PaymentAmountPositive = "ck_payments_amount_positive";
     public const string StockMovementDeltaNonZero = "ck_stock_movements_delta_non_zero";
 }

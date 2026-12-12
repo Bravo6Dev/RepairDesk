@@ -141,6 +141,175 @@ namespace RepairDesk.DataAccess.Migrations
                     b.ToTable("devices", (string)null);
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.Invoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Discount")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("discount");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("invoice_number")
+                        .HasDefaultValueSql("'INV-' || lpad(nextval('invoice_number_seq')::text, 6, '0')");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<decimal>("LaborAmount")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("labor_amount");
+
+                    b.Property<decimal>("PaidAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("paid_amount");
+
+                    b.Property<int>("RepairOrderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repair_order_id");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<decimal>("Total")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("total");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invoices_invoice_number");
+
+                    b.HasIndex("RepairOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invoices_repair_order_id");
+
+                    b.ToTable("invoices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_invoices_amounts_non_negative", "labor_amount >= 0 AND subtotal >= 0 AND discount >= 0");
+
+                            t.HasCheckConstraint("ck_invoices_discount_within_subtotal", "discount <= subtotal");
+
+                            t.HasCheckConstraint("ck_invoices_paid_within_total", "paid_amount >= 0 AND paid_amount <= total");
+
+                            t.HasCheckConstraint("ck_invoices_total_consistent", "total = subtotal - discount");
+                        });
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.InvoiceLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("integer")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("line_total");
+
+                    b.Property<string>("PartName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("part_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("sku");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("ix_invoice_lines_invoice_id");
+
+                    b.ToTable("invoice_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_invoice_lines_values", "quantity > 0 AND unit_price >= 0 AND line_total = quantity * unit_price");
+                        });
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("amount");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("integer")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<int>("StaffAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("staff_account_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("ix_payments_invoice_id");
+
+                    b.HasIndex("PaidAt")
+                        .HasDatabaseName("ix_payments_paid_at");
+
+                    b.HasIndex("StaffAccountId")
+                        .HasDatabaseName("ix_payments_staff_account_id");
+
+                    b.ToTable("payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payments_amount_positive", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairApproval", b =>
                 {
                     b.Property<int>("Id")
@@ -206,6 +375,10 @@ namespace RepairDesk.DataAccess.Migrations
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
 
                     b.Property<int>("DeviceId")
                         .HasColumnType("integer")
@@ -289,6 +462,8 @@ namespace RepairDesk.DataAccess.Migrations
                             t.HasCheckConstraint("ck_repair_orders_completed_has_date", "status <> 'Completed' OR completed_at IS NOT NULL");
 
                             t.HasCheckConstraint("ck_repair_orders_costs_non_negative", "estimated_cost IS NULL OR estimated_cost >= 0");
+
+                            t.HasCheckConstraint("ck_repair_orders_delivered_state", "status <> 'Delivered' OR (delivered_at IS NOT NULL AND invoiced_at IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_repair_orders_invoiced_state", "invoiced_at IS NULL OR status IN ('Completed', 'Delivered')");
 
@@ -629,6 +804,41 @@ namespace RepairDesk.DataAccess.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.Invoice", b =>
+                {
+                    b.HasOne("RepairDesk.DataAccess.Entities.RepairOrder", "RepairOrder")
+                        .WithOne()
+                        .HasForeignKey("RepairDesk.DataAccess.Entities.Invoice", "RepairOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RepairOrder");
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.InvoiceLine", b =>
+                {
+                    b.HasOne("RepairDesk.DataAccess.Entities.Invoice", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.Payment", b =>
+                {
+                    b.HasOne("RepairDesk.DataAccess.Entities.Invoice", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RepairDesk.DataAccess.Entities.StaffAccount", null)
+                        .WithMany()
+                        .HasForeignKey("StaffAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairApproval", b =>
                 {
                     b.HasOne("RepairDesk.DataAccess.Entities.RepairOrder", null)
@@ -722,6 +932,13 @@ namespace RepairDesk.DataAccess.Migrations
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.Customer", b =>
                 {
                     b.Navigation("Devices");
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.Invoice", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.RepairOrder", b =>

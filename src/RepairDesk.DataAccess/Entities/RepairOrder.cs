@@ -47,6 +47,9 @@ public class RepairOrder
 
     /// <summary>Set when the invoice is created; from then on parts, labor and completion are frozen.</summary>
     public DateTime? InvoicedAt { get; private set; }
+
+    /// <summary>Set when the device is handed back; the repair is then terminal and immutable.</summary>
+    public DateTime? DeliveredAt { get; private set; }
     public DateTime? CancelledAt { get; private set; }
     public string? CancellationReason { get; private set; }
     public DateTime UpdatedAt { get; private set; }
@@ -300,7 +303,37 @@ public class RepairOrder
         ChangeStatus(RepairStatus.InProgress, validReason, staffAccountId, atUtc);
     }
 
-    /// <summary>Called when the invoice is created (slice 6): freezes the repair against reopening.</summary>
+    /// <summary>Checks the repair can be invoiced now (Completed, not yet invoiced); throws the matching rule otherwise.</summary>
+    internal void RequireInvoiceable()
+    {
+        RequireStatus(RepairStatus.Completed, RepairStatus.Completed);
+        RequireUninvoiced();
+    }
+
+    /// <summary>
+    /// Hands the device back. Needs this repair's own invoice, paid in full (a zero-total invoice counts as paid).
+    /// Touches both roots, so a payment or reopening racing with the delivery conflicts instead of slipping through.
+    /// </summary>
+    public void Deliver(Invoice? invoice, int staffAccountId, DateTime atUtc)
+    {
+        RequireUtc(atUtc, nameof(atUtc));
+        RequireStatus(RepairStatus.Delivered, RepairStatus.Completed);
+        if (invoice is null || InvoicedAt is null || !ReferenceEquals(invoice.RepairOrder, this))
+        {
+            throw new RepairRuleException(RepairRule.InvoiceRequired, "An invoice is required before delivery.");
+        }
+
+        if (invoice.Outstanding != 0)
+        {
+            throw new RepairRuleException(RepairRule.InvoiceNotPaid, "The invoice must be paid in full before delivery.");
+        }
+
+        invoice.Touch(atUtc);
+        DeliveredAt = atUtc;
+        ChangeStatus(RepairStatus.Delivered, null, staffAccountId, atUtc);
+    }
+
+    /// <summary>Called when the invoice is created: freezes the repair against reopening.</summary>
     public void MarkInvoiced(DateTime atUtc)
     {
         RequireUtc(atUtc, nameof(atUtc));

@@ -18,6 +18,9 @@ public class RepairDbContext(DbContextOptions<RepairDbContext> options) : DbCont
     public DbSet<RepairStatusHistory> RepairStatusHistory => Set<RepairStatusHistory>();
     public DbSet<RepairApproval> RepairApprovals => Set<RepairApproval>();
     public DbSet<RepairPart> RepairParts => Set<RepairPart>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

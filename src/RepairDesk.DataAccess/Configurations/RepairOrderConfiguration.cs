@@ -15,6 +15,9 @@ public class RepairOrderConfiguration : IEntityTypeConfiguration<RepairOrder>
             table.HasCheckConstraint(ConstraintNames.RepairCompletedHasDate, "status <> 'Completed' OR completed_at IS NOT NULL");
             table.HasCheckConstraint(ConstraintNames.RepairInvoicedState, "invoiced_at IS NULL OR status IN ('Completed', 'Delivered')");
             table.HasCheckConstraint(
+                ConstraintNames.RepairDeliveredState,
+                "status <> 'Delivered' OR (delivered_at IS NOT NULL AND invoiced_at IS NOT NULL)");
+            table.HasCheckConstraint(
                 ConstraintNames.RepairCancelledHasReason,
                 "status <> 'Cancelled' OR (cancellation_reason IS NOT NULL AND cancelled_at IS NOT NULL)");
         });
@@ -50,6 +53,7 @@ public class RepairOrderConfiguration : IEntityTypeConfiguration<RepairOrder>
         builder.Property(x => x.LaborCost).HasColumnName("labor_cost").HasColumnType("numeric(12,3)").HasDefaultValue(0m);
         builder.Property(x => x.CompletedAt).HasColumnName("completed_at").HasColumnType("timestamp with time zone");
         builder.Property(x => x.InvoicedAt).HasColumnName("invoiced_at").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.DeliveredAt).HasColumnName("delivered_at").HasColumnType("timestamp with time zone");
         builder.Property(x => x.CancelledAt).HasColumnName("cancelled_at").HasColumnType("timestamp with time zone");
         builder.Property(x => x.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(RepairOrder.MaxReasonLength);
 
