@@ -29,4 +29,15 @@ internal static class Field
 
         return trimmed;
     }
+
+    /// <summary>Money fits <c>numeric(12,3)</c>: not negative, at most 3 decimals, below 10^9.</summary>
+    public static decimal Money(decimal value, string parameter)
+    {
+        if (value < 0 || value >= 1_000_000_000m || decimal.Round(value, 3) != value)
+        {
+            throw new ArgumentException("Must be a non-negative amount with at most 3 decimals.", parameter);
+        }
+
+        return value;
+    }
 }

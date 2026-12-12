@@ -207,6 +207,78 @@ namespace RepairDesk.DataAccess.Migrations
                     b.ToTable("repair_orders", (string)null);
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.SparePart", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("category");
+
+                    b.Property<int>("MinStock")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_stock");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("PurchasePrice")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("purchase_price");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("SellingPrice")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("selling_price");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("sku");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Category")
+                        .HasDatabaseName("ix_spare_parts_category");
+
+                    b.HasIndex("Sku")
+                        .IsUnique()
+                        .HasDatabaseName("ux_spare_parts_sku");
+
+                    b.ToTable("spare_parts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_spare_parts_min_stock_non_negative", "min_stock >= 0");
+
+                            t.HasCheckConstraint("ck_spare_parts_prices_non_negative", "purchase_price >= 0 AND selling_price >= 0");
+
+                            t.HasCheckConstraint("ck_spare_parts_quantity_non_negative", "quantity >= 0");
+                        });
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.StaffAccount", b =>
                 {
                     b.Property<int>("Id")
@@ -253,6 +325,55 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasDatabaseName("ux_staff_accounts_username");
 
                     b.ToTable("staff_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.StockMovement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("QuantityDelta")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("SparePartId")
+                        .HasColumnType("integer")
+                        .HasColumnName("spare_part_id");
+
+                    b.Property<int>("StaffAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("staff_account_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffAccountId");
+
+                    b.HasIndex("SparePartId", "CreatedAt")
+                        .HasDatabaseName("ix_stock_movements_spare_part_created_at");
+
+                    b.ToTable("stock_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_movements_delta_non_zero", "quantity_delta <> 0");
+                        });
                 });
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.Technician", b =>
@@ -323,9 +444,29 @@ namespace RepairDesk.DataAccess.Migrations
                     b.Navigation("Device");
                 });
 
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.StockMovement", b =>
+                {
+                    b.HasOne("RepairDesk.DataAccess.Entities.SparePart", null)
+                        .WithMany("Movements")
+                        .HasForeignKey("SparePartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RepairDesk.DataAccess.Entities.StaffAccount", null)
+                        .WithMany()
+                        .HasForeignKey("StaffAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.Customer", b =>
                 {
                     b.Navigation("Devices");
+                });
+
+            modelBuilder.Entity("RepairDesk.DataAccess.Entities.SparePart", b =>
+                {
+                    b.Navigation("Movements");
                 });
 #pragma warning restore 612, 618
         }

@@ -24,7 +24,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     public TestDatabase RequireDatabase() =>
         Database ?? throw new InvalidOperationException("Test database was not created.");
 
-    public Task ResetAsync() => RequireDatabase().ExecuteAsync("TRUNCATE TABLE repair_orders, technicians, devices, customers, staff_accounts RESTART IDENTITY");
+    public Task ResetAsync() => RequireDatabase().ExecuteAsync("TRUNCATE TABLE stock_movements, spare_parts, repair_orders, technicians, devices, customers, staff_accounts RESTART IDENTITY");
 }
 
 [CollectionDefinition(Name)]
