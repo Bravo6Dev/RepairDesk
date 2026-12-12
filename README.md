@@ -85,7 +85,16 @@ $env:REPAIRDESK_TEST_CONNECTION = "Host=127.0.0.1;Port=5436;Database=postgres;Us
 dotnet test
 ```
 
-Run the app (UI arrives in a later slice): `dotnet run --project src/RepairDesk.Presentation`.
+Run the app: `dotnet run --project src/RepairDesk.Presentation` (needs the connection string from step 2 and a reachable database).
+
+On start the app applies pending migrations (loading state shown). If the connection string is missing or invalid, the database is unreachable, or a migration fails, an Arabic error screen explains which case it is and offers retry; no connection details are shown (only the exception type and SQLSTATE go to the debugger output, never messages or connection strings). Retry re-reads user-secrets, but an environment variable changed after launch is only picked up after restarting the app. With an empty database it asks for the first staff account, otherwise it shows the login.
+
+Debug builds only (`dotnet run` builds Debug by default):
+
+- `--preview=main|login|setup|startup` shows that form without a database and **without authentication** (used for screenshots).
+- `--spike` opens the AntdUI RTL spike; `--spike=message|select|date|modal` also triggers that control automatically after load (used for screenshots). The spike is also reachable from the shell's navigation panel.
+
+**Release builds contain none of these switches** (`#if DEBUG`); build Release once before a demo or hand-in to confirm: `dotnet build RepairDesk.slnx -c Release`. Spike findings: `docs/rtl-spike.md`.
 
 ## Package versions
 
@@ -99,6 +108,8 @@ Run the app (UI arrives in a later slice): `dotnet run --project src/RepairDesk.
 | DataAccess | Microsoft.Extensions.Configuration | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration.UserSecrets | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.16 |
+| Presentation | AntdUI | 2.4.24 |
+| Presentation | Microsoft.Extensions.DependencyInjection | 10.0.16 |
 | Tests | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Tests | xunit | 2.9.3 |
 | Tests | xunit.runner.visualstudio | 3.1.5 |

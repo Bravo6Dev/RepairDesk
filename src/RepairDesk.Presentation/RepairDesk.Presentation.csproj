@@ -15,4 +15,9 @@
     <ProjectReference Include="..\RepairDesk.DataAccess\RepairDesk.DataAccess.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="AntdUI" Version="2.4.24" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+
 </Project>

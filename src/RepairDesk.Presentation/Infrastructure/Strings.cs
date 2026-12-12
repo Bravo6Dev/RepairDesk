@@ -1,0 +1,67 @@
+namespace RepairDesk.Presentation.Infrastructure;
+
+/// <summary>All user-visible Arabic text of the Presentation layer lives here.</summary>
+internal static class Strings
+{
+    public const string AppName = "RepairDesk";
+    public const string AppTitle = "RepairDesk - إدارة مركز الصيانة";
+
+    // Startup
+    public const string StartupLoading = "جارٍ تحضير قاعدة البيانات...";
+    public const string StartupErrorTitle = "تعذر تشغيل التطبيق";
+    public const string StartupRetry = "إعادة المحاولة";
+    public const string StartupExit = "إغلاق";
+    public const string ConnectionMissing =
+        "لم يتم تحديد سلسلة الاتصال بقاعدة البيانات.\r\n" +
+        "اضبط متغير البيئة REPAIRDESK_CONNECTION (يلزم إغلاق التطبيق وتشغيله من جديد بعد تغييره) " +
+        "أو user-secrets بالمفتاح ConnectionStrings:RepairDesk (يُعاد قراءته عند إعادة المحاولة)، كما هو موضح في ملف README.";
+    public const string ConnectionInvalid =
+        "سلسلة الاتصال بقاعدة البيانات غير صالحة.\r\n" +
+        "راجع صيغة REPAIRDESK_CONNECTION أو user-secrets كما هو موضح في ملف README، ثم أعد المحاولة.";
+    public const string DatabaseUnreachable =
+        "تعذر الاتصال بقاعدة البيانات.\r\n" +
+        "تأكد من تشغيل خادم PostgreSQL (حاوية Docker) ومن صحة المضيف والمنفذ واسم المستخدم وكلمة المرور واسم قاعدة البيانات، ثم أعد المحاولة.";
+    public const string MigrationFailed =
+        "تم الاتصال بقاعدة البيانات لكن تعذر تحديث بنيتها (الترحيلات).\r\n" +
+        "تأكد أن المستخدم يملك صلاحية إنشاء الجداول وأن القاعدة غير تالفة، ثم أعد المحاولة.";
+    public const string StartupUnexpected =
+        "حدث خطأ غير متوقع أثناء تهيئة التطبيق.\r\nراجع إعدادات الاتصال وملف README، ثم أعد المحاولة.";
+
+    // Shared
+    public const string Username = "اسم المستخدم";
+    public const string Password = "كلمة المرور";
+    public const string FieldsRequired = "يرجى تعبئة جميع الحقول.";
+    public const string UnexpectedError = "حدث خطأ غير متوقع. حاول مرة أخرى.";
+    public const string DatabaseError = "تعذر الاتصال بقاعدة البيانات. تحقق من تشغيل الخادم ثم حاول مرة أخرى.";
+
+    // First run
+    public const string SetupTitle = "إعداد أول حساب";
+    public const string SetupIntro = "لا يوجد أي حساب بعد. أنشئ حساب الموظف الأول للبدء.";
+    public const string ConfirmPassword = "تأكيد كلمة المرور";
+    public const string SetupSubmit = "إنشاء الحساب";
+    public const string SetupSaving = "جارٍ إنشاء الحساب...";
+
+    // Login
+    public const string LoginTitle = "تسجيل الدخول";
+    public const string LoginSubmit = "دخول";
+    public const string LoginChecking = "جارٍ التحقق...";
+
+    // Main shell
+    public const string Logout = "تسجيل الخروج";
+    public const string SignedInAs = "المستخدم: ";
+    public const string ComingSoon = "قريباً";
+    public const string ComingSoonDetail = "هذه الصفحة قيد التطوير وستتوفر في إصدار قادم.";
+    public const string RtlSpike = "اختبار RTL (للتطوير)";
+
+    public const string Dashboard = "لوحة المعلومات";
+    public const string Customers = "العملاء";
+    public const string Devices = "الأجهزة";
+    public const string Technicians = "الفنيون";
+    public const string Inventory = "المخزون";
+    public const string Repairs = "أوامر الإصلاح";
+    public const string Invoices = "الفواتير";
+    public const string Reports = "التقارير";
+
+    public static IReadOnlyList<string> Modules { get; } =
+        [Dashboard, Customers, Devices, Technicians, Inventory, Repairs, Invoices, Reports];
+}

@@ -51,7 +51,7 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
 
         if (await context.StaffAccounts.AnyAsync(cancellationToken))
         {
-            throw new BusinessRuleException(Messages.AccountAlreadyExists);
+            throw new BusinessRuleException(Messages.AccountAlreadyExists, BusinessRuleCode.AccountAlreadyExists);
         }
 
         var account = StaffAccount.Create(normalized, password, timeProvider.GetUtcNow().UtcDateTime);

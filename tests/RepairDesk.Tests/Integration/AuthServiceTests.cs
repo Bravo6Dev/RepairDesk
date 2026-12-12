@@ -52,6 +52,7 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
             () => service.CreateFirstAccountAsync("second", "pa55word", "pa55word"));
 
         Assert.Contains("حساب", ex.Message);
+        Assert.Equal(BusinessRuleCode.AccountAlreadyExists, ex.Code);
         Assert.Equal(1, await fixture.RequireDatabase().CreateContext().StaffAccounts.CountAsync());
     }
 
@@ -94,7 +95,7 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Equal(1, outcomes.Count(e => e is null));
         Assert.All(outcomes.Where(e => e is not null), e => Assert.IsType<BusinessRuleException>(e));
-        Assert.All(outcomes.OfType<BusinessRuleException>(), e => Assert.Contains("حساب", e.Message));
+        Assert.All(outcomes.OfType<BusinessRuleException>(), e => Assert.Equal(BusinessRuleCode.AccountAlreadyExists, e.Code));
         await using var context = fixture.RequireDatabase().CreateContext();
         Assert.Equal(1, await context.StaffAccounts.CountAsync());
     }

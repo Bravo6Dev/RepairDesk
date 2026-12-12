@@ -1,17 +1,32 @@
-namespace RepairDesk.Presentation
+namespace RepairDesk.Presentation;
+
+internal static class Program
 {
-    internal static class Program
+    [STAThread]
+    private static void Main(string[] args)
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
-        [STAThread]
-        static void Main()
+        ApplicationConfiguration.Initialize();
+#if DEBUG
+        if (args.FirstOrDefault(a => a.StartsWith("--spike", StringComparison.Ordinal)) is { } spike)
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
-            ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+            Application.Run(new Forms.RtlSpikeForm(spike.Contains('=') ? spike[(spike.IndexOf('=') + 1)..] : string.Empty));
+            return;
         }
+
+        // UI-only previews (no database, no authentication) used for screenshots.
+        if (args.FirstOrDefault(a => a.StartsWith("--preview=", StringComparison.Ordinal)) is { } preview)
+        {
+            Form form = preview["--preview=".Length..] switch
+            {
+                "main" => new Forms.MainForm(new Business.StaffSession(1, "admin")),
+                "login" => new Forms.LoginForm(),
+                "setup" => new Forms.FirstRunSetupForm(),
+                _ => new Forms.StartupForm(),
+            };
+            Application.Run(form);
+            return;
+        }
+#endif
+        Application.Run(new AppFlow());
     }
 }

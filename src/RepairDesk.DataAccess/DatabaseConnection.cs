@@ -20,7 +20,7 @@ public static class DatabaseConnection
             : configuration[SecretKey];
 
         return string.IsNullOrWhiteSpace(connectionString)
-            ? throw new InvalidOperationException(
+            ? throw new ConnectionNotConfiguredException(
                 $"No connection string. Set the {EnvironmentVariable} environment variable or the user-secret '{SecretKey}' (see README).")
             : connectionString;
     }
