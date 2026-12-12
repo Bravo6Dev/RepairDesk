@@ -134,8 +134,16 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
             .SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw NotFound();
 
-        // The decision was based on the version the user saw; a newer row must not be overwritten.
-        context.Entry(repair).Property<uint>("xmin").OriginalValue = version;
+        // The decision was based on the version the user saw. If the row already moved on, report a conflict now:
+        // running the entity rule against newer state would misreport it as an invalid transition.
+        var token = context.Entry(repair).Property<uint>("xmin");
+        if (token.CurrentValue != version)
+        {
+            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
+        }
+
+        // Still guards the window between this load and the save: a writer committing in between fails the UPDATE.
+        token.OriginalValue = version;
         try
         {
             change(repair);

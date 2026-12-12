@@ -248,6 +248,25 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(RepairStatus.Received, (await service.GetAsync(id)).Status);
     }
 
+    [PostgresFact]
+    public async Task StaleVersion_AfterAnotherChangeAlreadyCommitted_IsAConflict_NotAnInvalidTransition()
+    {
+        var service = CreateService();
+        var (id, stale) = await AwaitingApprovalAsync(service);
+        await service.CancelAsync(id, "إلغاء من نافذة أخرى", _staffId, stale); // the repair is now Cancelled
+
+        // Approving from AwaitingApproval is invalid against the new state, but the user's real problem is staleness.
+        await AssertRuleAsync(BusinessRuleCode.ConcurrencyConflict, () => service.ApproveAsync(id, 450m, null, _staffId, stale));
+        await AssertRuleAsync(BusinessRuleCode.ConcurrencyConflict, () => service.CancelAsync(id, "مرة أخرى", _staffId, stale));
+
+        var detail = await service.GetAsync(id);
+        Assert.Equal(RepairStatus.Cancelled, detail.Status);
+        Assert.Empty(detail.Approvals);
+
+        // With a fresh version the same call is a genuine invalid transition.
+        await AssertRuleAsync(BusinessRuleCode.InvalidRepairTransition, () => service.ApproveAsync(id, 450m, null, _staffId, detail.Version));
+    }
+
     /// <summary>Runs the actions together (released by a barrier); returns the success count and the failure codes.</summary>
     private static async Task<(int Succeeded, List<BusinessRuleCode> Failures)> RunTogetherAsync(IEnumerable<Func<Task>> actions)
     {
@@ -321,10 +340,11 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
             _deviceId = await NewDeviceAsync($"SAME-{i}");
             var (id, version) = await AwaitingApprovalAsync(service);
 
-            var (succeeded, _) = await RunTogetherAsync(Enumerable.Range(0, 3)
+            var (succeeded, failures) = await RunTogetherAsync(Enumerable.Range(0, 3)
                 .Select<int, Func<Task>>(_ => () => service.ApproveAsync(id, 450m, null, _staffId, version)));
 
             Assert.Equal(1, succeeded);
+            Assert.All(failures, code => Assert.Equal(BusinessRuleCode.ConcurrencyConflict, code)); // whatever the interleaving
             Assert.Single((await service.GetAsync(id)).Approvals);
         }
     }
