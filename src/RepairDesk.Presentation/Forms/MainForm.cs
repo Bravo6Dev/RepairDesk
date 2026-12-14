@@ -46,9 +46,9 @@ internal sealed partial class MainForm : AppForm
         navPanel.Controls.Add(toggle);
         var home = AddModule(Strings.Dashboard, "DashboardOutlined", () => new DashboardPage(dashboard));
         AddModule(Strings.Repairs, "ToolOutlined",
-            () => new RepairsPage(repairs, customers, technicians, inventory, billing, session.StaffAccountId));
+            () => new RepairsPage(repairs, OpenRepair, () => Receive()));
         AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, item =>
-            PushAsync(item.FullName, () => new CustomerPage(this, customers, devices, item.Id, OpenRepair))));
+            PushAsync(item.FullName, () => new CustomerPage(this, customers, devices, item.Id, OpenRepair, Receive))));
         AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(inventory, session.StaffAccountId));
         AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
         AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
@@ -78,6 +78,12 @@ internal sealed partial class MainForm : AppForm
             home.PerformClick();
         };
         DpiChanged += (_, _) => BeginInvoke(UpdateSidebar);
+
+        void Receive(CustomerDetail? customer = null, DeviceSummary? device = null)
+        {
+            using var dialog = new ReceptionDialog(repairs, customers, devices, session.StaffAccountId, customer, device);
+            if (dialog.ShowDialog(this) == DialogResult.OK) OpenRepair(dialog.CreatedId);
+        }
 
         void OpenRepair(int repairId)
         {

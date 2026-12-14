@@ -208,3 +208,12 @@ Windows at 96 DPI. A temporary launcher opened the real MainForm and Technicians
 | Concurrency | Two processes edited the same technician. The second save showed the Arabic conflict modal. Dismissing it restored the winning values in the list. |
 | Failed load | F5 during an exclusive lock on the disposable technicians table showed the loading overlay, then a retry action after timeout. Releasing the lock and retrying restored the rows. |
 | Not run | Physical 1366×768 laptop and 125/150% scaling, cross-monitor DPI, long-dialog scrolling and badge rendering on a status-bearing list. |
+
+## Redesign — Repairs and reception (#20)
+
+Windows at 96 DPI, disposable PostgreSQL demo data and a temporary launcher opening MainForm with a test session.
+
+- The five filters showed 6 active, 1 awaiting approval, 1 in progress, 2 completed and 8 total. All included delivered and cancelled orders. The programmatic Tripoli month chip showed the dashboard's 3 completions including a delivered order. Removed the chip and returned to Active. Searched by number and opened the selected row with Enter.
+- Ctrl+N opened reception. Checked blank-field errors, new customer/new device, existing customer/new device, customer search by phone and serial, and picking an existing device. The Customer page opened the selected device pre-filled. Success opened the new repair. A second reception for an active device showed the Arabic business refusal inline.
+- Forced device insertion to fail after customer creation, then repair insertion to fail after device creation. Retried in the same dialog. Both saved selections and the issue persisted. Counts changed from 4/8/8 to 5/9/9 customers/devices/repairs.
+- Not run on a physical 1366×768 laptop, at 125/150%, across monitors or via a dashboard click. The dashboard link is a later issue.

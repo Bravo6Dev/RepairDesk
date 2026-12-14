@@ -25,6 +25,13 @@ internal abstract class ListPage<T> : ShellPage where T : class
     private readonly Button[] _actions;
     private int _sequence;
     private bool _loading;
+    protected void AddFilterRow(Control row)
+    {
+        Controls.Add(row);
+        row.BringToFront();
+        Controls.SetChildIndex(row, 1); // below the toolbar, before the fill card
+    }
+
     protected readonly DataGridView Grid = Grids.Create();
     protected readonly Button CreateButton;
     protected T? Selected => Grid.CurrentRow?.Tag as T;
@@ -104,6 +111,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
     }
 
     protected abstract Task<IReadOnlyList<T>> LoadItemsAsync(string term, CancellationToken token);
+    protected virtual Action? ResetFilter => null;
     protected abstract int Id(T item);
     protected abstract object[] Cells(T item);
 
@@ -126,7 +134,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
         _debounce.Stop();
         var sequence = ++_sequence;
         var term = _search.Text;
-        var selectedId = Selected is { } current ? Id(current) : (int?)null;
+
         _loading = true;
         UpdateActions();
         _empty.Enabled = false;
@@ -145,9 +153,19 @@ internal abstract class ListPage<T> : ShellPage where T : class
             ShowLoadFailure(error);
             return;
         }
+        DisplayItems(items);
+    }
+
+    protected virtual void DisplayItems(IReadOnlyList<T> items)
+    {
+        if (_loading) return;
+        var term = _search.Text;
+        var selectedId = Selected is { } current ? Id(current) : (int?)null;
         Grid.Rows.Clear();
         _count.Text = $"({items.Count})";
-        if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
+        if (items.Count == 0 && ResetFilter is { } reset)
+            _empty.Display(Strings.NoSearchResults, Strings.ClearFilter, reset);
+        else if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
             _empty.Display(_firstUse, CreateButton.Text!, CreateButton.PerformClick);
         else if (items.Count == 0)
             _empty.Display($"لا نتائج مطابقة لـ «{term}»", "مسح البحث", _search.Clear);

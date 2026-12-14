@@ -1,185 +1,110 @@
 using RepairDesk.Business;
-using RepairDesk.Presentation.Forms;
+using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Infrastructure;
+using Button = AntdUI.Button;
 
 namespace RepairDesk.Presentation.Controls;
 
-/// <summary>Repair list with search and active-only filter; reception and the details form open from here.</summary>
-internal sealed class RepairsPage : ShellPage
+internal sealed class RepairsPage : ListPage<RepairListItem>
 {
     private readonly RepairService _repairs;
-    private readonly CustomerService _customers;
-    private readonly TechnicianService _technicians;
-    private readonly InventoryService _inventory;
-    private readonly BillingService _billing;
-    private readonly int _staffAccountId;
-    private readonly CancellationTokenSource _cts = new();
-    private readonly TextBox _search = new() { Dock = DockStyle.Fill, RightToLeft = RightToLeft.Yes, PlaceholderText = Strings.RepairSearchHint, Margin = new Padding(3, 8, 3, 3) };
-    private readonly CheckBox _activeOnly = new() { Text = Strings.ActiveOnly, AutoSize = true, Checked = true, RightToLeft = RightToLeft.Yes, Anchor = AnchorStyles.Right, Margin = new Padding(3, 10, 3, 3) };
-    private readonly AntdUI.Button _searchButton = FormBuilder.ActionButton(Strings.Search, AntdUI.TTypeMini.Primary, 90);
-    private readonly DataGridView _grid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
-    private readonly AntdUI.Button _receive = FormBuilder.ActionButton(Strings.ReceiveDevice, AntdUI.TTypeMini.Primary, 130);
-    private readonly AntdUI.Button _open = FormBuilder.ActionButton(Strings.OpenRepair);
-    private int _loadSequence;
+    private readonly Button _active = Buttons.Default(Strings.ActiveFilter);
+    private readonly Button _all = Buttons.Default(Strings.AllFilter);
+    private readonly Button _month = Buttons.Default(Strings.MonthChip, 184);
+    private readonly (Button Button, RepairStatus? Status)[] _filters;
+    private Button _selected;
+    private IReadOnlyList<RepairListItem> _results = [];
 
-    public RepairsPage(RepairService repairs, CustomerService customers, TechnicianService technicians, InventoryService inventory, BillingService billing, int staffAccountId)
+    public RepairsPage(RepairService repairs, Action<int> open, Action receive, bool completedThisMonth = false)
+        : this(repairs, open, receive, completedThisMonth, Buttons.Default(Strings.OpenRepair)) { }
+
+    private RepairsPage(RepairService repairs, Action<int> open, Action receive, bool completedThisMonth, Button details)
+        : base(Strings.RepairsTitle, Strings.RepairSearchHint, Strings.ReceiveDevice, Strings.NoRepairsYet, details)
     {
-        BindListShortcuts(_search, _grid, _searchButton, _receive, _open);
         _repairs = repairs;
-        _customers = customers;
-        _technicians = technicians;
-        _inventory = inventory;
-        _billing = billing;
-        _staffAccountId = staffAccountId;
+        Grid.Columns.AddRange(
+            Grids.Column("number", Strings.RepairNumber, 1.35f),
+            Grids.Column("status", Strings.Status, 1.6f),
+            Grids.Column("customer", Strings.Customer, 1.35f),
+            Grids.Column("device", Strings.Device, 1.6f),
+            Grids.Column("received", Strings.ReceivedAt, 1.5f),
+            Grids.Column("technician", Strings.Technician, 1.1f, priority: 2),
+            Grids.Column("issue", Strings.ReportedIssue, 2f, priority: 1));
 
-        RightToLeft = RightToLeft.Yes;
-        BackColor = Theme.Colors.AppBackground;
-        Padding = new Padding(Theme.Space.Md);
-
-        var title = new Label { Text = Strings.RepairsTitle, Font = Theme.Type.PageTitle, Dock = DockStyle.Top, Height = 40 };
-        var searchRow = new TableLayoutPanel
+        _filters =
+        [
+            (_active, null),
+            (Buttons.Default(Strings.RepairStatusName(RepairStatus.AwaitingApproval), 156), RepairStatus.AwaitingApproval),
+            (Buttons.Default(Strings.RepairStatusName(RepairStatus.InProgress), 128), RepairStatus.InProgress),
+            (Buttons.Default(Strings.CompletedCount, 112), RepairStatus.Completed),
+            (_all, null),
+        ];
+        _selected = completedThisMonth ? _month : _active;
+        foreach (var (button, _) in _filters)
         {
-            Dock = DockStyle.Top, Height = 44, ColumnCount = 3, RightToLeft = RightToLeft.Yes,
-            ColumnStyles = { new ColumnStyle(SizeType.Percent, 100), new ColumnStyle(SizeType.AutoSize), new ColumnStyle(SizeType.Absolute, 110) },
+            button.Tag = button.Text;
+            button.Visible = !completedThisMonth;
+            button.Click += (_, _) => SelectFilter(button);
+        }
+        _month.Visible = completedThisMonth;
+        _month.Click += (_, _) => ClearMonth();
+        AddFilterRow(ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Md,
+            [_month, .._filters.Select(f => f.Button)]));
+        CreateButton.Click += (_, _) =>
+        {
+            receive();
+            RefreshList();
         };
-        searchRow.Controls.Add(_search, 0, 0);
-        searchRow.Controls.Add(_activeOnly, 1, 0);
-        searchRow.Controls.Add(_searchButton, 2, 0);
-
-        _grid.Columns.AddRange(
-            FormBuilder.Column("number", Strings.RepairNumber, 0.9f),
-            FormBuilder.Column("status", Strings.Status, 1f),
-            FormBuilder.Column("customer", Strings.Customer, 1.4f),
-            FormBuilder.Column("device", Strings.Device, 1.4f),
-            FormBuilder.Column("technician", Strings.Technician, 1.2f),
-            FormBuilder.Column("issue", Strings.ReportedIssue, 2f),
-            FormBuilder.Column("received", Strings.ReceivedAt, 1.1f));
-
-        var gridHost = new Panel { Dock = DockStyle.Fill };
-        gridHost.Controls.Add(_grid);
-        gridHost.Controls.Add(_empty);
-        var bar = FormBuilder.ButtonBar();
-        bar.Controls.AddRange([_receive, _open]);
-
-        Controls.Add(gridHost);
-        Controls.Add(bar);
-        Controls.Add(searchRow);
-        Controls.Add(title);
-
-        _searchButton.Click += async (_, _) => await ReloadAsync();
-        _activeOnly.CheckedChanged += async (_, _) => await ReloadAsync();
-        _search.KeyDown += async (_, e) =>
+        details.Click += (_, _) =>
         {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.SuppressKeyPress = true;
-                await ReloadAsync();
-            }
+            if (Selected is not { } repair) return;
+            open(repair.Id);
+            RefreshList();
         };
-        _receive.Click += async (_, _) => await ReceiveAsync();
-        _open.Click += async (_, _) => await OpenAsync();
-        _grid.CellDoubleClick += async (_, e) =>
-        {
-            if (e.RowIndex >= 0)
-            {
-                await OpenAsync();
-            }
-        };
-        _grid.SelectionChanged += (_, _) => _open.Enabled = Selected is not null;
-        _open.Enabled = false;
     }
 
-    protected override async void OnLoad(EventArgs e)
+    private void ClearMonth()
     {
-        base.OnLoad(e);
-        if (!DesignMode)
-        {
-            await ReloadAsync();
-        }
+        _month.Hide();
+        _selected = _active;
+        foreach (var (button, _) in _filters) button.Show();
+        RefreshList();
     }
 
-    protected override void Dispose(bool disposing)
+    protected override Action? ResetFilter => _selected == _month ? ClearMonth
+        : _selected != _all && _results.Count > 0 ? () => SelectFilter(_all) : null;
+
+    protected override Task<IReadOnlyList<RepairListItem>> LoadItemsAsync(string term, CancellationToken token)
     {
-        if (disposing)
-        {
-            _cts.Cancel();
-            _cts.Dispose();
-        }
-
-        base.Dispose(disposing);
+        foreach (var (button, _) in _filters) button.Enabled = false;
+        // One snapshot supplies the All count and the active subset for this search.
+        return _repairs.ListAsync(term, activeOnly: false, token,
+            completedWithin: _selected == _month ? ReportingCalendar.MonthRange(DateTime.UtcNow) : null);
     }
 
-    private RepairListItem? Selected => _grid.CurrentRow?.Tag as RepairListItem;
-
-    private async Task ReloadAsync(int? selectId = null)
+    protected override void DisplayItems(IReadOnlyList<RepairListItem> items)
     {
-        var sequence = ++_loadSequence; // a slower, older search must not overwrite a newer one
-        var term = _search.Text;
-        var activeOnly = _activeOnly.Checked;
-        var selectedId = selectId ?? Selected?.Id;
-
-        IReadOnlyList<RepairListItem>? items = null;
-        _empty.Text = Strings.Loading;
-        _empty.Visible = true;
-        _empty.BringToFront();
-        var outcome = await Dialogs.RunAsync(this, async () => items = await _repairs.ListAsync(term, activeOnly, _cts.Token));
-        if (IsDisposed || sequence != _loadSequence)
-        {
-            return;
-        }
-
-        _grid.Rows.Clear();
-        if (outcome != ActionOutcome.Succeeded || items is null)
-        {
-            _empty.Text = Strings.DatabaseError;
-            return;
-        }
-
-        foreach (var item in items)
-        {
-            var index = _grid.Rows.Add(
-                item.RepairNumber, Strings.RepairStatusName(item.Status), item.CustomerName, item.DeviceName,
-                item.TechnicianName ?? Strings.NoTechnicianAssigned, item.ReportedIssue,
-                Format.Date(item.ReceivedAtUtc.ToLocalTime()));
-            _grid.Rows[index].Tag = item;
-            if (item.Id == selectedId)
-            {
-                _grid.CurrentCell = _grid.Rows[index].Cells[0];
-            }
-        }
-
-        _empty.Text = string.IsNullOrWhiteSpace(term) ? Strings.NoRepairsYet : Strings.NoSearchResults;
-        _empty.Visible = items.Count == 0;
-        if (items.Count > 0)
-        {
-            _grid.BringToFront();
-        }
-
-        _open.Enabled = Selected is not null;
+        _results = items;
+        if (_selected == _month) base.DisplayItems(items);
+        else SelectFilter(_selected);
     }
 
-    private async Task ReceiveAsync()
+    private void SelectFilter(Button selected)
     {
-        using var form = new ReceiveRepairForm(_repairs, _customers, _staffAccountId);
-        if (form.ShowDialog(FindForm()) == DialogResult.OK)
+        _selected = selected;
+        var active = _results.Where(r => r.Status is not (RepairStatus.Delivered or RepairStatus.Cancelled)).ToList();
+        foreach (var (button, status) in _filters)
         {
-            await ReloadAsync(form.CreatedId);
+            var rows = button == _all ? _results : status == null ? active : active.Where(r => r.Status == status).ToList();
+            button.Enabled = true;
+            button.Type = button == selected ? AntdUI.TTypeMini.Primary : AntdUI.TTypeMini.Default;
+            button.Text = $"{button.Tag}  ·  {rows.Count}";
+            if (button == selected) base.DisplayItems(rows);
         }
     }
 
-    private async Task OpenAsync()
-    {
-        if (Selected is not { } item)
-        {
-            return;
-        }
-
-        using var form = new RepairDetailsForm(_repairs, _technicians, _inventory, _billing, item.Id, _staffAccountId);
-        form.ShowDialog(FindForm());
-        if (!IsDisposed)
-        {
-            await ReloadAsync(item.Id); // whatever happened inside, show the current list
-        }
-    }
+    protected override int Id(RepairListItem item) => item.Id;
+    protected override object[] Cells(RepairListItem item) =>
+        [item.RepairNumber, StatusBadge.Repair(item.Status), item.CustomerName, item.DeviceName,
+         Format.Date(item.ReceivedAtUtc.ToLocalTime()), item.TechnicianName ?? Strings.NoTechnicianAssigned, item.ReportedIssue];
 }

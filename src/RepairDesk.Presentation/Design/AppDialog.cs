@@ -73,7 +73,7 @@ internal abstract class AppDialog : AppForm
         Fit();
     }
 
-    private void Fit()
+    protected void Fit()
     {
         var area = Screen.FromControl(Owner ?? this).WorkingArea;
         var frame = Size - ClientSize;
