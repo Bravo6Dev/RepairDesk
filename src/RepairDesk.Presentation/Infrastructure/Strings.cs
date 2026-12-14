@@ -6,10 +6,12 @@ namespace RepairDesk.Presentation.Infrastructure;
 internal static class Strings
 {
     public const string AppName = "RepairDesk";
-    public const string AppTitle = "RepairDesk - إدارة مركز الصيانة";
+    public const string AppSubtitle = "إدارة مركز الصيانة";
+    public const string AppTitle = AppName + " - " + AppSubtitle;
 
     // Startup
-    public const string StartupLoading = "جارٍ تحضير قاعدة البيانات...";
+    public const string StartupTitle = "بدء التشغيل";
+    public const string StartupLoading = "جارٍ الاتصال بقاعدة البيانات…";
     public const string StartupErrorTitle = "تعذر تشغيل التطبيق";
     public const string StartupRetry = "إعادة المحاولة";
     public const string StartupExit = "إغلاق";
@@ -32,6 +34,8 @@ internal static class Strings
     // Shared
     public const string Username = "اسم المستخدم";
     public const string Password = "كلمة المرور";
+    public const string CapsLockWarning = "مفتاح الأحرف الكبيرة (Caps Lock) مفعّل";
+    public const string ShowPassword = "إظهار كلمة المرور";
     public const string FieldsRequired = "يرجى تعبئة جميع الحقول.";
     public const string UnexpectedError = "حدث خطأ غير متوقع. حاول مرة أخرى.";
     public const string DatabaseError = "تعذر الاتصال بقاعدة البيانات. تحقق من تشغيل الخادم ثم حاول مرة أخرى.";
