@@ -90,13 +90,22 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task ReapproveAsync(int id, decimal amount, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.RecordReapproval(amount, note, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    /// <summary>Newest first. Matches repair number, customer, phone, device or issue; blank returns everything.</summary>
-    public async Task<IReadOnlyList<RepairListItem>> ListAsync(string? term, bool activeOnly, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Newest first. Matches repair number, customer, phone, device or issue.
+    /// A completion period [StartUtc, EndUtc) overrides activeOnly so delivered repairs are included.
+    /// </summary>
+    public async Task<IReadOnlyList<RepairListItem>> ListAsync(
+        string? term, bool activeOnly, CancellationToken cancellationToken = default,
+        (DateTime StartUtc, DateTime EndUtc)? completedWithin = null)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = context.RepairOrders.AsNoTracking();
 
-        if (activeOnly)
+        if (completedWithin is { } period)
+        {
+            query = query.CompletedWithin(period);
+        }
+        else if (activeOnly)
         {
             query = query.Where(r => r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled);
         }
