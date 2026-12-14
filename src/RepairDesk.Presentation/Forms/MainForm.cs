@@ -48,7 +48,7 @@ internal sealed partial class MainForm : AppForm
         AddModule(Strings.Repairs, "ToolOutlined",
             () => new RepairsPage(repairs, customers, technicians, inventory, billing, session.StaffAccountId));
         AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, devices));
-        AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(inventory, session.StaffAccountId));
+        AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, session.StaffAccountId));
         AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
         AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
 
@@ -142,7 +142,7 @@ internal sealed partial class MainForm : AppForm
         page.Select();
     }
 
-    private async Task BackAsync()
+    public async Task BackAsync()
     {
         if (_history.Count < 2 || !await CanLeaveAsync()) return;
         _history.Pop().Page.Dispose();
@@ -150,6 +150,14 @@ internal sealed partial class MainForm : AppForm
         var previous = _history.Peek().Page;
         previous.Show();
         previous.Select();
+    }
+
+    public void SetRecordTitle(ShellPage page, string title)
+    {
+        if (_history.Count < 2 || _history.Peek().Page != page) return;
+        _history.Pop();
+        _history.Push((title, page));
+        UpdateBreadcrumb();
     }
 
     private void UpdateBreadcrumb()

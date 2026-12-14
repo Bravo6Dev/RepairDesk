@@ -295,9 +295,15 @@ internal static class Strings
     // Inventory
     public const string InventoryTitle = "المخزون";
     public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";
-    public const string NoSpareParts = "لا توجد قطع. أضف أول قطعة من زر \"إضافة\".";
+    public const string NoSpareParts = "لا توجد قطع في المخزون بعد.";
     public const string NoLowStock = "لا توجد قطع منخفضة المخزون.";
-    public const string LowStockOnly = "المنخفضة فقط";
+    public const string LowStockOnly = "منخفض المخزون فقط";
+    public const string AllSpareParts = "عرض كل القطع";
+    public const string OpenPart = "فتح";
+    public const string DeletePart = "حذف القطعة";
+    public const string StockOut = "نفد";
+    public const string InvalidPrice = "أدخل مبلغًا غير سالب بأقصى حد 999999999.999 وبثلاث منازل عشرية على الأكثر.";
+    public const string InvalidQuantity = "أدخل عددًا صحيحًا بين 0 و{0}.";
     public const string SparePartNew = "قطعة جديدة";
     public const string SparePartEdit = "تعديل بيانات القطعة";
     public const string SparePartDeleteConfirm = "هل تريد حذف القطعة \"{0}\"؟ لا يمكن التراجع.";
@@ -313,6 +319,10 @@ internal static class Strings
     public const string StockLow = "منخفض";
     public const string StockOk = "متوفر";
     public const string StockIn = "إدخال مخزون";
+    public const string StockReceived = "تم إدخال المخزون.";
+    public const string StockAdjusted = "تمت تسوية المخزون.";
+    public const string InvalidStockIn = "أدخل عددًا صحيحًا موجبًا لا يتجاوز {0}.";
+    public const string InvalidAdjustment = "أدخل عددًا صحيحًا غير صفري بين ‎-{0} و{0}.";
     public const string StockAdjust = "تسوية";
     public const string Movements = "الحركات";
     public const string StockInTitle = "إدخال مخزون";

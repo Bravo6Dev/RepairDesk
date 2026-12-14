@@ -171,6 +171,18 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 | Keyboard | The temporary page received all six shortcuts. On Customers, Ctrl+F focused search, Delete edited text, F5 filtered and restored the seeded rows, Enter opened details and Ctrl+N opened creation. The grid deletion confirmation was not independently verified. |
 | Other displays | Not run on a physical 1366×768 display, at 125% or 150%, or across monitors. |
 
+## Redesign — inventory (#19)
+
+Windows at 96 DPI with an isolated PostgreSQL database. A temporary launcher opened MainForm directly, bypassing login. Checks used WinForms control actions and keyboard messages.
+
+| Check | Result |
+|---|---|
+| List | Three parts showed available, low and out badges. Low-only retained 3 of 3 minimum and 0 of 2 minimum, excluding 2 of 1 minimum. Live SKU search narrowed the filtered set. At 916×519 the list hid category and minimum. |
+| Part | Created قرص SSD with opening stock 3 and saw a +3 Stock In row. Duplicate SKU and malformed values showed field errors. Editing a second part updated its breadcrumb and selling price. |
+| Movements | Stock In raised 3 to 5. Adjustment −6 showed insufficient stock under quantity. Correcting to −2 left 3 with a new movement. Verified the leading minus sign, zero-stock badge, success banners and list refresh via breadcrumb after restocking. Esc also returned to the list. |
+| Delete | Confirming deletion of a part with movements showed the refusal inline. Deleting a part without movements returned to the filtered list. |
+| Not run | Physical 1366×768 display, 125/150% DPI, concurrent UI edits, repair consumption and return badges. |
+
 ## Redesign — technicians (#16)
 
 Windows at 96 DPI. A temporary launcher opened the real MainForm and Technicians module with disposable PostgreSQL databases. The checks used keyboard input, mouse messages and control actions. The launcher bypassed login.
