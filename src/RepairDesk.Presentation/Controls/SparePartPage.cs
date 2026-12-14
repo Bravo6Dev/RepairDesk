@@ -153,7 +153,7 @@ internal sealed class SparePartPage : ShellPage
     private void Display(SparePartDetail part, IReadOnlyList<StockMovementItem> movements)
     {
         _part = part;
-        _shell.SetRecordTitle(this, part.Name);
+        _shell.UpdateTitle(this, part.Name);
         _identity.Text = $"{part.Sku}  ·  {part.Category}";
         _quantity.Text = $"{Strings.CurrentQuantity}\n{part.Quantity}";
         _minimum.Text = $"{Strings.MinStock}\n{part.MinStock}";

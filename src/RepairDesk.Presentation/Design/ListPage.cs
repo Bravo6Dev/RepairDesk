@@ -117,6 +117,15 @@ internal abstract class ListPage<T> : ShellPage where T : class
         foreach (var button in _actions) button.Enabled = !_loading && Selected != null;
     }
 
+    protected void ShowLoadFailure(string error)
+    {
+        Grid.Rows.Clear();
+        Grid.Hide();
+        _count.Text = "";
+        _empty.Display(error, Strings.StartupRetry, RefreshList);
+        UpdateActions();
+    }
+
     protected async void RefreshList()
     {
         _debounce.Stop();
@@ -135,11 +144,15 @@ internal abstract class ListPage<T> : ShellPage where T : class
         _delay.Stop();
         _overlay.Hide();
         _empty.Enabled = true;
-        Grid.Rows.Clear();
-        _count.Text = items == null ? "" : $"({items.Count})";
+        _loading = false;
         if (items == null)
-            _empty.Display(error, Strings.StartupRetry, RefreshList);
-        else if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
+        {
+            ShowLoadFailure(error);
+            return;
+        }
+        Grid.Rows.Clear();
+        _count.Text = $"({items.Count})";
+        if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
         {
             if (!ShowFilteredEmpty(_empty))
                 _empty.Display(_firstUse, CreateButton.Text!, CreateButton.PerformClick);
@@ -156,8 +169,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
                 if (Id(item) == selectedId) Grid.CurrentCell = row.Cells[0];
             }
         }
-        Grid.Visible = items?.Count > 0;
-        _loading = false;
+        Grid.Visible = items.Count > 0;
         UpdateActions();
     }
 

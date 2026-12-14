@@ -195,6 +195,19 @@ Windows at 96 DPI (100%), running the application against a disposable PostgreSQ
 | Caps Lock | A temporary startup hook simulated on/off keyboard state on the UI thread and posted key-up messages. Observed the warning appear and disappear. |
 | Not run | Physical Caps Lock key, Visual Studio designer, 1366×768 laptop, 125/150% and cross-monitor scaling. |
 
+## Redesign — customers (#18)
+
+On Windows at 96 DPI, an external launcher opened MainForm with isolated PostgreSQL demo data and bypassed login. Checks used control actions, keyboard and mouse messages.
+
+| Check | Result |
+|---|---|
+| List | Live search filtered and cleared. Right-click selected the target and showed Details, Edit and Delete. Enter and double-click opened the page. Email hid at 916×519. |
+| Customer | Created, edited and deleted from both list and page. Required fields and invalid email showed inline errors. Renaming updated the breadcrumb. Esc restored the selected customer. |
+| Devices | Added, edited and deleted a device. Verified required brand and model errors and mixed Arabic and Latin data. Delete on a device with repairs displayed the business refusal inline. |
+| History | Switching from laptop to printer changed R-000001 to R-000004. Enter opened the printer repair. Closing it restored the selected printer. |
+| Recovery | A database lock during list edit produced an inline failure. Retrying after release restored the list. |
+| Not run | Physical 1366×768 laptop, 125/150% scaling, cross-monitor changes, long-dialog scrolling, concurrent edits and full RTL caret and dropdown checks. |
+
 ## Redesign — technicians (#16)
 
 Windows at 96 DPI. A temporary launcher opened the real MainForm and Technicians module with disposable PostgreSQL databases. The checks used keyboard input, mouse messages and control actions. The launcher bypassed login.

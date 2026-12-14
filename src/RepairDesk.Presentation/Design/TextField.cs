@@ -19,7 +19,7 @@ internal sealed class TextField : TableLayoutPanel
     };
     private readonly bool _required;
 
-    public TextField(string label, string? value, int maxLength, bool required = true)
+    public TextField(string label, string? value, int maxLength, bool required = true, bool multiline = false)
     {
         Dock = DockStyle.Fill;
         AutoSize = true;
@@ -29,10 +29,12 @@ internal sealed class TextField : TableLayoutPanel
         ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         RowCount = 3;
         RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.Sizes.ControlHeight));
+        RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.Sizes.ControlHeight * (multiline ? 2 : 1)));
         RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _required = required;
         _input.AccessibleName = label;
+        _input.Multiline = multiline;
+        if (multiline) _input.ScrollBars = ScrollBars.Vertical;
         _input.MaxLength = maxLength;
         _input.Text = value;
         _frame.Controls.Add(_input);
