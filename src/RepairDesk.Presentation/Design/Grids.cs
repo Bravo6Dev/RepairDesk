@@ -73,12 +73,7 @@ internal static class Grids
         {
             grid.ColumnHeadersHeight = Theme.Scale(grid, Theme.Sizes.GridHeader);
             grid.RowTemplate.Height = Theme.Scale(grid, Theme.Sizes.GridRow);
-            var width = grid.ClientSize.Width;
-            foreach (DataGridViewColumn column in grid.Columns)
-            {
-                if (column.Tag is int priority && priority > 0)
-                    column.Visible = width >= Theme.Scale(grid, Theme.Sizes.NarrowWidth - (priority - 1) * 120);
-            }
+            ApplyColumnPriorities(grid);
         }
         grid.Resize += (_, _) => ResizeColumns();
         grid.HandleCreated += (_, _) => ResizeColumns();
@@ -88,6 +83,16 @@ internal static class Grids
             foreach (DataGridViewRow row in grid.Rows) row.Height = grid.RowTemplate.Height;
         };
         return grid;
+    }
+
+    public static void ApplyColumnPriorities(DataGridView grid)
+    {
+        var width = grid.ClientSize.Width;
+        foreach (DataGridViewColumn column in grid.Columns)
+        {
+            if (column.Tag is int priority && priority > 0)
+                column.Visible = width >= Theme.Scale(grid, Theme.Sizes.NarrowWidth - (priority - 1) * 120);
+        }
     }
 
     public static DataGridView CreateBaseGrid() => new()
