@@ -127,7 +127,10 @@ internal static class Strings
     // Repairs
     public const string RepairsTitle = "أوامر الإصلاح";
     public const string RepairSearchHint = "ابحث برقم الإصلاح أو العميل أو الهاتف أو الجهاز أو المشكلة";
-    public const string ActiveOnly = "النشطة فقط";
+    public const string ActiveFilter = "النشطة";
+    public const string AllFilter = "الكل";
+    public const string MonthChip = "أُكملت هذا الشهر  ×";
+    public const string ClearFilter = "مسح التصفية";
     public const string NoRepairsYet = "لا توجد أوامر إصلاح. استلم أول جهاز من زر \"استلام جهاز\".";
     public const string ReceiveDevice = "استلام جهاز";
     public const string ReceiveTitle = "استلام جهاز للصيانة";
@@ -135,9 +138,8 @@ internal static class Strings
     public const string Customer = "العميل";
     public const string Device = "الجهاز";
     public const string Technician = "الفني";
-    public const string CustomerSearchHint = "ابحث عن عميل بالاسم أو الهاتف ثم اضغط بحث";
+    public const string ReceiveForRepair = "استلام للإصلاح";
     public const string PickCustomerAndDevice = "اختر العميل والجهاز أولًا.";
-    public const string CustomerHasNoDevices = "لا توجد أجهزة لهذا العميل. أضف جهازًا من صفحة العملاء.";
     public const string NoTechnicianAssigned = "غير معيّن";
     public const string RepairDetailsTitle = "أمر الإصلاح";
     public const string Diagnosis = "التشخيص";

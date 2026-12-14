@@ -1,4 +1,6 @@
 using System.Drawing.Drawing2D;
+using RepairDesk.DataAccess.Entities;
+using RepairDesk.Presentation.Infrastructure;
 
 
 namespace RepairDesk.Presentation.Design;
@@ -30,6 +32,21 @@ internal sealed class Card : Panel
 
 internal readonly record struct StatusBadge(string Text, Color Ink, Color Tint, bool Outline = false)
 {
+    public static StatusBadge Repair(RepairStatus status)
+    {
+        var text = Strings.RepairStatusName(status);
+        return status switch
+        {
+            RepairStatus.Received => new(text, Theme.Colors.Brown800, Theme.Colors.Brown100),
+            RepairStatus.Diagnosing => new(text, Theme.Colors.Info, Theme.Colors.InfoTint),
+            RepairStatus.AwaitingApproval => new(text, Theme.Colors.Warning, Theme.Colors.WarningTint),
+            RepairStatus.InProgress => new(text, Theme.Colors.Brown800, Theme.Colors.Divider),
+            RepairStatus.Completed => new(text, Theme.Colors.Success, Theme.Colors.SuccessTint),
+            RepairStatus.Delivered => new(text, Theme.Colors.TextSecondary, Theme.Colors.Surface, Outline: true),
+            _ => new(text, Theme.Colors.Error, Theme.Colors.ErrorTint),
+        };
+    }
+
     public override string ToString() => Text;
 
     public void Paint(Control grid, Graphics graphics, Rectangle cell)

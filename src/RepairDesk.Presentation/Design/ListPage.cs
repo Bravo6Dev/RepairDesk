@@ -25,6 +25,13 @@ internal abstract class ListPage<T> : ShellPage where T : class
     private readonly Button[] _actions;
     private int _sequence;
     private bool _loading;
+
+    protected void AddFilterRow(Control row)
+    {
+        Controls.Add(row);
+        Controls.SetChildIndex(row, 1); // below the toolbar, before the fill card
+    }
+
     protected readonly DataGridView Grid = Grids.Create();
     protected readonly Button CreateButton;
     protected T? Selected => Grid.CurrentRow?.Tag as T;
@@ -131,7 +138,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
         _debounce.Stop();
         var sequence = ++_sequence;
         var term = _search.Text;
-        var selectedId = Selected is { } current ? Id(current) : (int?)null;
+
         _loading = true;
         UpdateActions();
         _empty.Enabled = false;
@@ -150,6 +157,14 @@ internal abstract class ListPage<T> : ShellPage where T : class
             ShowLoadFailure(error);
             return;
         }
+        DisplayItems(items);
+    }
+
+    protected virtual void DisplayItems(IReadOnlyList<T> items)
+    {
+        if (_loading) return;
+        var term = _search.Text;
+        var selectedId = Selected is { } current ? Id(current) : (int?)null;
         Grid.Rows.Clear();
         _count.Text = $"({items.Count})";
         if (items.Count == 0 && string.IsNullOrWhiteSpace(term))

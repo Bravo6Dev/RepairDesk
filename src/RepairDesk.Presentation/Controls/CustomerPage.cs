@@ -23,6 +23,7 @@ internal sealed class CustomerPage : ShellPage
     private readonly DataGridView _history = Grids.Create();
     private readonly Label _noDevices = Caption(Strings.NoDevices);
     private readonly Label _noRepairs = Caption(Strings.NoRepairs);
+    private readonly Button _receive = Buttons.Default(Strings.ReceiveForRepair, 140);
     private readonly Button _editDevice = Buttons.Default(Strings.Edit);
     private readonly Button _deleteDevice = Buttons.DangerText(Strings.Delete);
     private readonly Button _open = Buttons.Default(Strings.OpenRepair);
@@ -41,7 +42,8 @@ internal sealed class CustomerPage : ShellPage
     private CustomerDetail? _detail;
     private DeviceSummary? Selected => _deviceGrid.CurrentRow?.Tag as DeviceSummary;
 
-    public CustomerPage(MainForm shell, CustomerService customers, DeviceService devices, int customerId, Action<int> openRepair)
+    public CustomerPage(MainForm shell, CustomerService customers, DeviceService devices, int customerId, Action<int> openRepair,
+        Action<CustomerDetail?, DeviceSummary?> receive)
     {
         _shell = shell;
         _customers = customers;
@@ -77,8 +79,14 @@ internal sealed class CustomerPage : ShellPage
         add.Click += async (_, _) => await EditDeviceAsync(null);
         _editDevice.Click += async (_, _) => await EditDeviceAsync(Selected);
         _deleteDevice.Click += async (_, _) => await DeleteDeviceAsync();
+        _receive.Click += async (_, _) =>
+        {
+            if (_detail == null || Selected is not { } device) return;
+            receive(_detail, device);
+            await ReloadAsync(device.Id);
+        };
         _deviceGrid.CurrentCellChanged += (_, _) => ShowHistory();
-        _content.Controls.Add(Section(Strings.DevicesTitle, _deviceGrid, _noDevices, _editDevice, _deleteDevice, add), 0, 1);
+        _content.Controls.Add(Section(Strings.DevicesTitle, _deviceGrid, _noDevices, _editDevice, _receive, _deleteDevice, add), 0, 1);
 
         _history.Columns.AddRange(
             Grids.Column("number", Strings.RepairNumber, 1.2f),
@@ -195,31 +203,16 @@ internal sealed class CustomerPage : ShellPage
     private void ShowHistory()
     {
         var device = Selected;
-        _editDevice.Enabled = _deleteDevice.Enabled = device != null;
+        _receive.Enabled = _editDevice.Enabled = _deleteDevice.Enabled = device != null;
         _history.Rows.Clear();
         foreach (var repair in device?.Repairs ?? [])
         {
-            var row = _history.Rows[_history.Rows.Add(repair.RepairNumber, RepairBadge(repair.Status),
+            var row = _history.Rows[_history.Rows.Add(repair.RepairNumber, StatusBadge.Repair(repair.Status),
                 repair.ReportedIssue, Format.Date(repair.ReceivedAt.ToLocalTime(), includeTime: true))];
             row.Tag = repair;
         }
         _open.Enabled = _history.Visible = _history.Rows.Count > 0;
         _noRepairs.Visible = _history.Rows.Count == 0;
-    }
-
-    private static StatusBadge RepairBadge(RepairStatus status)
-    {
-        var text = Strings.RepairStatusName(status);
-        return status switch
-        {
-            RepairStatus.Received => new(text, Theme.Colors.Brown800, Theme.Colors.Brown100),
-            RepairStatus.Diagnosing => new(text, Theme.Colors.Info, Theme.Colors.InfoTint),
-            RepairStatus.AwaitingApproval => new(text, Theme.Colors.Warning, Theme.Colors.WarningTint),
-            RepairStatus.InProgress => new(text, Theme.Colors.Brown800, Theme.Colors.Divider),
-            RepairStatus.Completed => new(text, Theme.Colors.Success, Theme.Colors.SuccessTint),
-            RepairStatus.Delivered => new(text, Theme.Colors.TextSecondary, Theme.Colors.Surface, Outline: true),
-            _ => new(text, Theme.Colors.Error, Theme.Colors.ErrorTint),
-        };
     }
 
     private async Task EditCustomerAsync(CustomerDetail? customer)
