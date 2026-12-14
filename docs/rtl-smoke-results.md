@@ -229,3 +229,12 @@ Windows at 96 DPI, disposable PostgreSQL demo data and a temporary launcher open
 - Ctrl+N opened reception. Checked blank-field errors, new customer/new device, existing customer/new device, customer search by phone and serial, and picking an existing device. The Customer page opened the selected device pre-filled. Success opened the new repair. A second reception for an active device showed the Arabic business refusal inline.
 - Forced device insertion to fail after customer creation, then repair insertion to fail after device creation. Retried in the same dialog. Both saved selections and the issue persisted. Counts changed from 4/8/8 to 5/9/9 customers/devices/repairs.
 - Not run on a physical 1366×768 laptop, at 125/150%, across monitors or via a dashboard click. The dashboard link is a later issue.
+
+## Redesign — Dashboard (#25)
+
+Windows at 96 DPI with a disposable PostgreSQL demo database. A temporary launcher opened MainForm with a test session. Exercised the running controls programmatically.
+
+- Active showed 6 repairs. Completed this month showed 3, including one delivered. Revenue opened the Tripoli month with 2 payments totaling 620.000 LYD. Low stock showed 1 part.
+- The seven status buttons showed 1 received, 1 diagnosing, 1 awaiting approval, 1 in progress, 2 completed, 1 delivered and 1 cancelled. Removing the delivered or month chip returned to Active.
+- Checked RTL chart order, 12 monthly labels and amounts, resizing and scrolling at dashboard widths of 1166 and 700 pixels. F5 under a database lock showed the delayed loading message. A forced query failure showed the Arabic error and retry restored the dashboard. After a repairs load failure, All reloaded 8 records.
+- Not run at actual 125% or 150% scaling, across monitors or on a physical 1366×768 laptop.

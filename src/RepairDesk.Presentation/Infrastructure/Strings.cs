@@ -129,6 +129,7 @@ internal static class Strings
     public const string RepairSearchHint = "ابحث برقم الإصلاح أو العميل أو الهاتف أو الجهاز أو المشكلة";
     public const string ActiveFilter = "النشطة";
     public const string AllFilter = "الكل";
+    public static string StatusChip(RepairStatus status) => $"{RepairStatusName(status)}  ×";
     public const string MonthChip = "أُكملت هذا الشهر  ×";
     public const string ClearFilter = "مسح التصفية";
     public const string NoRepairsYet = "لا توجد أوامر إصلاح. استلم أول جهاز من زر \"استلام جهاز\".";
@@ -239,13 +240,12 @@ internal static class Strings
     public const string Refresh = "تحديث";
     public const string ActiveRepairsCard = "الأوامر النشطة";
     public const string CompletedThisMonthCard = "المكتملة هذا الشهر";
-    public const string RevenueThisMonthCard = "الإيراد المحصّل هذا الشهر";
+    public const string RevenueThisMonthCard = "إيرادات هذا الشهر";
     public const string LowStockCard = "قطع منخفضة المخزون";
     public const string StatusDistributionTitle = "توزيع الأوامر حسب الحالة";
     public const string MonthlyTrendTitle = "الإيراد المحصّل خلال آخر 12 شهرًا";
-    public const string DashboardNote = "الشهر بتوقيت طرابلس. الإيراد هو الدفعات المحصّلة فعلًا لا الفواتير الصادرة. \"المكتملة\" تعدّ تاريخ اكتمال العمل وليس التسليم.";
+    public const string CollectedRevenueCaption = "الإيرادات المحصلة فعلياً";
     public const string Count = "العدد";
-    public const string Month = "الشهر";
     public const string Revenue = "الإيراد";
 
     public const string ReportsTitle = "التقارير";
