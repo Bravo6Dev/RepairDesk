@@ -4,7 +4,7 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Controls;
 
 /// <summary>Basic grid view of the eight reports. No rendering engine: printing and export are deferred.</summary>
-internal sealed class ReportsPage : UserControl
+internal sealed class ReportsPage : ShellPage
 {
     private enum Kind { RepairInvoice, Revenue, Technicians, ByStatus, MostUsedParts, LowStock, CustomerHistory, Outstanding }
 
@@ -39,6 +39,7 @@ internal sealed class ReportsPage : UserControl
 
     public ReportsPage(ReportQueries reports, RepairService repairs, CustomerService customers)
     {
+        Bind(Keys.F5, _run);
         _reports = reports;
         _repairs = repairs;
         _customers = customers;

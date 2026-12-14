@@ -49,23 +49,19 @@ internal static class Strings
     public const string LoginChecking = "جارٍ التحقق...";
 
     // Main shell
+    public const string UnsavedChanges = "هل تريد حفظ التغييرات قبل المغادرة؟";
+    public const string Discard = "تجاهل التغييرات";
+    public const string Stay = "البقاء";
     public const string Logout = "تسجيل الخروج";
-    public const string SignedInAs = "المستخدم: ";
-    public const string ComingSoon = "قريباً";
-    public const string ComingSoonDetail = "هذه الصفحة قيد التطوير وستتوفر في إصدار قادم.";
-    public const string RtlSpike = "اختبار RTL (للتطوير)";
+    public const string Collapse = "طي القائمة";
+    public const string Expand = "توسيع القائمة";
 
     public const string Dashboard = "لوحة المعلومات";
     public const string Customers = "العملاء";
-    public const string Devices = "الأجهزة";
     public const string Technicians = "الفنيون";
     public const string Inventory = "المخزون";
     public const string Repairs = "أوامر الإصلاح";
-    public const string Invoices = "الفواتير";
     public const string Reports = "التقارير";
-
-    public static IReadOnlyList<string> Modules { get; } =
-        [Dashboard, Customers, Devices, Technicians, Inventory, Repairs, Invoices, Reports];
 
     // Customers and devices
     public const string Search = "بحث";

@@ -5,7 +5,7 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Controls;
 
 /// <summary>Customer list with search, add, edit, delete and a details dialog (devices and repair history).</summary>
-internal sealed class CustomersPage : UserControl
+internal sealed class CustomersPage : ShellPage
 {
     private readonly CustomerService _customers;
     private readonly DeviceService _devices;
@@ -20,9 +20,11 @@ internal sealed class CustomersPage : UserControl
     private readonly AntdUI.Button _details = FormBuilder.ActionButton(Strings.Details);
     private int _loadSequence;
     private bool _busy;
+    public override bool IsWriting => _busy;
 
     public CustomersPage(CustomerService customers, DeviceService devices)
     {
+        BindListShortcuts(_search, _grid, _searchButton, _add, _details, _delete);
         _customers = customers;
         _devices = devices;
 
