@@ -38,6 +38,16 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task RecordDiagnosisAsync(int id, string diagnosis, decimal estimatedCost, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.RecordDiagnosis(diagnosis, estimatedCost, timeProvider.UtcNow()), cancellationToken);
 
+    // Save and send under the same version so another writer cannot replace the displayed quote between steps.
+    public Task SendForApprovalAsync(int id, string diagnosis, decimal estimatedCost, int staffAccountId, uint version,
+        CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair =>
+        {
+            var now = timeProvider.UtcNow();
+            repair.RecordDiagnosis(diagnosis, estimatedCost, now);
+            repair.SendForApproval(staffAccountId, now);
+        }, cancellationToken);
+
     public Task SendForApprovalAsync(int id, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.SendForApproval(staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
