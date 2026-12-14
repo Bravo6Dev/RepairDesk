@@ -10,7 +10,10 @@ namespace RepairDesk.Presentation.Controls;
 internal sealed class RepairPage : ShellPage
 {
     private readonly MainForm _shell;
+    private enum View { Diagnosis, Parts, History }
+
     private readonly RepairService _repairs;
+    private readonly InventoryService _inventory;
     private readonly int _id;
     private readonly int _staff;
     private readonly Panel _content = new() { Dock = DockStyle.Fill, Visible = false };
@@ -29,6 +32,7 @@ internal sealed class RepairPage : ShellPage
     private readonly Button _change = Buttons.Default(Strings.Change, 76);
     private readonly Button _primary = Buttons.Primary("");
     private readonly Button _revise = Buttons.Default(Strings.ReviseEstimate, 116);
+    private readonly Button _reopen = Buttons.Default(Strings.ReopenRepair, 116);
     private readonly Button _cancel = Buttons.DangerText(Strings.CancelRepair);
     private readonly Label _hint = Caption(Strings.AssignFirst);
     private readonly Label _error = Caption("");
@@ -42,26 +46,37 @@ internal sealed class RepairPage : ShellPage
         Height = Theme.Space.Xxxl,
     };
     private readonly Button _diagnosisTab = Tab(Strings.Diagnosis);
+    private readonly Button _partsTab = Tab(Strings.PartsTab);
     private readonly Button _historyTab = Tab(Strings.HistoryTab);
     private readonly Panel _diagnosisPanel = ScrollPanel();
+    private readonly Panel _partsPanel = ScrollPanel();
     private readonly Panel _historyPanel = ScrollPanel();
     private readonly TextField _issue = new(Strings.ReportedIssue, null, RepairOrder.MaxReportedIssueLength, false, true);
     private readonly TextField _diagnosis = new(Strings.Diagnosis, null, RepairOrder.MaxDiagnosisLength, multiline: true);
     private readonly TextField _estimate = TextField.Number(Strings.EstimatedCost, null);
     private readonly Button _save = Buttons.Default(Strings.SaveDiagnosis, 144);
+    private readonly DataGridView _parts = Grids.Create();
+    private readonly Label _noParts = Caption(Strings.NoPartsUsed);
+    private readonly Button _addPart = Buttons.Default(Strings.AddPart, 116);
+    private readonly Button _returnPart = Buttons.Default(Strings.ReturnPart, 116);
+    private readonly TextField _labor = TextField.Number(Strings.LaborCost, null);
+    private readonly Button _saveLabor = Buttons.Default(Strings.SaveLabor, 144);
+    private readonly Label[] _summary = [Caption(""), Caption(""), Caption(""), Caption("")];
     private readonly DataGridView _history = Grids.Create();
     private readonly DataGridView _approvals = Grids.Create();
     private readonly Label _empty = Caption(Strings.NoApprovals);
     private RepairDetail? _detail;
     private RepairStatus? _shownStatus;
+    private View _view = View.Diagnosis;
     private bool _busy;
     private bool _reading;
 
     public RepairPage(MainForm shell, RepairService repairs, TechnicianService technicians, DeviceService devices,
-        int id, int staff, Func<int, string, Task> openCustomer, Action<int> laterStages)
+        InventoryService inventory, int id, int staff, Func<int, string, Task> openCustomer, Action<int> openInvoice)
     {
         _shell = shell;
         _repairs = repairs;
+        _inventory = inventory;
         _id = id;
         _staff = staff;
         BuildLayout();
@@ -73,14 +88,24 @@ internal sealed class RepairPage : ShellPage
             if (result == ActionOutcome.Stale) await ReloadAsync();
             else if (result == ActionOutcome.Succeeded && device != null) await openCustomer(device.CustomerId, d.CustomerName);
         };
-        _historyTab.Click += async (_, _) =>
-        {
-            if (await CanLeaveAsync() && !IsDisposed) SelectHistory(true);
-        };
-        _diagnosisTab.Click += (_, _) => SelectHistory(false);
+        _historyTab.Click += async (_, _) => await SwitchTabAsync(View.History);
+        _partsTab.Click += async (_, _) => await SwitchTabAsync(View.Parts);
+        _diagnosisTab.Click += async (_, _) => await SwitchTabAsync(View.Diagnosis);
         _diagnosis.Input.TextChanged += (_, _) => UpdateMarker();
         _estimate.Input.TextChanged += (_, _) => UpdateMarker();
-        _save.Click += async (_, _) => await SaveChangesAsync();
+        _labor.Input.TextChanged += (_, _) => UpdateMarker();
+        _save.Click += async (_, _) => await SaveDiagnosisAsync(send: false);
+        _saveLabor.Click += async (_, _) => await SaveLaborAsync();
+        _parts.SelectionChanged += (_, _) => UpdateReturnButton();
+        _addPart.Click += async (_, _) => await AddPartAsync();
+        _returnPart.Click += async (_, _) => await ReturnPartAsync();
+        _reopen.Click += async (_, _) =>
+        {
+            if (_detail is not { } d) return;
+            var reason = new TextField(Strings.Reason, null, RepairOrder.MaxReasonLength, multiline: true);
+            await ShowActionAsync(new ConfirmDialog(Strings.ReopenReasonTitle, Strings.ReopenConfirm,
+                Strings.ReopenRepair, () => _repairs.ReopenAsync(_id, reason.Value, _staff, d.Version), field: reason));
+        };
         _change.Click += async (_, _) =>
         {
             if (!await CanLeaveAsync() || _detail is not { } d) return;
@@ -97,6 +122,11 @@ internal sealed class RepairPage : ShellPage
         _cancel.Click += async (_, _) =>
         {
             if (!await CanLeaveAsync() || _detail is not { } d) return;
+            if (d.Parts.Any(p => p.NetQuantity > 0))
+            {
+                await ShowActionAsync(new CancelWithReturnsDialog(_repairs, d, _staff), Strings.RepairCancelled);
+                return;
+            }
             var reason = new TextField(Strings.Reason, null, RepairOrder.MaxReasonLength, multiline: true);
             await ShowActionAsync(new ConfirmDialog(Strings.CancelReasonTitle, Strings.CancelRepairConfirm,
                 Strings.CancelRepair, () => _repairs.CancelAsync(_id, reason.Value, _staff, d.Version),
@@ -130,7 +160,12 @@ internal sealed class RepairPage : ShellPage
                     () => _repairs.ApproveAsync(_id, note.Value, _staff, d.Version), field: note));
                 return;
             }
-            laterStages(_id);
+            if (d.Status == RepairStatus.InProgress)
+            {
+                await CompleteAsync();
+                return;
+            }
+            openInvoice(_id);
             await ReloadAsync();
         };
         Resize += (_, _) => FitHeader();
@@ -156,15 +191,23 @@ internal sealed class RepairPage : ShellPage
         _error.Dock = DockStyle.Top;
         _error.Height = Theme.Sizes.ControlHeight;
         _error.Hide();
-        var actions = ListControls.Row(Theme.Sizes.NavItem, _number, _badge, _cancel, _revise, _primary);
+        var actions = ListControls.Row(Theme.Sizes.NavItem, _number, _badge, _cancel, _revise, _reopen, _primary);
         var context = ListControls.Row(Theme.Sizes.NavItem, _customer, _device, _technician, _change);
-        var tabs = ListControls.Row(Theme.Sizes.NavItem, _diagnosisTab, _historyTab, _hint);
+        var tabs = ListControls.Row(Theme.Sizes.NavItem, _diagnosisTab, _partsTab, _historyTab, _hint);
 
         _issue.Input.ReadOnly = true;
         _diagnosisPanel.Controls.Add(Stack(_issue, _diagnosis, _estimate, _save));
         _history.Columns.AddRange(Grids.Column("date", Strings.ChangedAt, 1.6f),
             Grids.Column("from", Strings.FromStatus, 1.4f), Grids.Column("to", Strings.ToStatus, 1.4f),
             Grids.Column("note", Strings.Note, 2), Grids.Column("staff", Strings.ByStaff));
+        _parts.Columns.AddRange(Grids.Column("name", Strings.PartName, 2f), Grids.Column("sku", Strings.Sku, priority: 1),
+            Grids.Number("consumed", Strings.Consumed, priority: 2), Grids.Number("returned", Strings.Returned, priority: 2),
+            Grids.Number("net", Strings.NetQuantity), Grids.Number("price", Strings.UnitPrice), Grids.Number("total", Strings.LineTotal));
+        _parts.Dock = _noParts.Dock = DockStyle.Top;
+        _noParts.Height = Theme.Sizes.ControlHeight;
+        var partActions = ListControls.Row(Theme.Sizes.NavItem, _addPart, _returnPart);
+        var summary = ListControls.Row(Theme.Sizes.NavItem * 2, _summary);
+        _partsPanel.Controls.Add(Stack(Title(Strings.UsedPartsTitle), partActions, _parts, _noParts, _labor, _saveLabor, summary));
         _approvals.Columns.AddRange(Grids.Column("date", Strings.ChangedAt, 1.6f),
             Grids.Number("amount", Strings.ApprovedAmount, 1.6f), Grids.Column("note", Strings.Note, 2),
             Grids.Column("staff", Strings.ByStaff));
@@ -175,7 +218,7 @@ internal sealed class RepairPage : ShellPage
             Title(Strings.ApprovalsTitle), _approvals, _empty));
         _stepSummary.Dock = DockStyle.Top;
         _stepSummary.Height = Theme.Sizes.NavItem;
-        _content.Controls.AddRange([_diagnosisPanel, _historyPanel, _error, tabs, _steps, _stepSummary, _cancelled, context, actions]);
+        _content.Controls.AddRange([_diagnosisPanel, _partsPanel, _historyPanel, _error, tabs, _steps, _stepSummary, _cancelled, context, actions]);
         _loading.Visible = false;
         _loading.TextAlign = ContentAlignment.MiddleCenter;
         Controls.AddRange([_content, _failure, _loading]);
@@ -225,14 +268,23 @@ internal sealed class RepairPage : ShellPage
         return button;
     }
 
-    private void SelectHistory(bool history)
+    private async Task SwitchTabAsync(View view)
     {
-        _historyPanel.Visible = history;
-        _diagnosisPanel.Visible = !history;
-        _historyTab.BorderWidth = history ? 2 : 0;
-        _diagnosisTab.BorderWidth = history ? 0 : 2;
-        _historyTab.ForeColor = history ? Theme.Colors.Primary : Theme.Colors.TextSecondary;
-        _diagnosisTab.ForeColor = history ? Theme.Colors.TextSecondary : Theme.Colors.Primary;
+        if (view == _view) return;
+        if (await CanLeaveAsync() && !IsDisposed) SelectTab(view);
+    }
+
+    private void SelectTab(View view)
+    {
+        _view = view;
+        _diagnosisPanel.Visible = view == View.Diagnosis;
+        _partsPanel.Visible = view == View.Parts;
+        _historyPanel.Visible = view == View.History;
+        foreach (var (tab, owner) in new[] { (_diagnosisTab, View.Diagnosis), (_partsTab, View.Parts), (_historyTab, View.History) })
+        {
+            tab.BorderWidth = view == owner ? 2 : 0;
+            tab.ForeColor = view == owner ? Theme.Colors.Primary : Theme.Colors.TextSecondary;
+        }
     }
 
     private void FitHeader()
@@ -294,8 +346,10 @@ internal sealed class RepairPage : ShellPage
         _save.Visible = editing;
         _change.Visible = d.Status is not (RepairStatus.Cancelled or RepairStatus.Delivered);
         _cancel.Visible = d.Status is RepairStatus.Received or RepairStatus.Diagnosing or RepairStatus.AwaitingApproval
-            || d.Status == RepairStatus.InProgress && !d.Parts.Any(p => p.NetQuantity > 0);
+            or RepairStatus.InProgress;
         _revise.Visible = d.Status == RepairStatus.AwaitingApproval;
+        _reopen.Visible = d.Status == RepairStatus.Completed && d.InvoicedAtUtc == null;
+        DisplayParts(d);
         var needsTechnician = d.Status == RepairStatus.AwaitingApproval && d.TechnicianId == null;
         _hint.Visible = needsTechnician;
         _primary.Enabled = !needsTechnician;
@@ -304,13 +358,18 @@ internal sealed class RepairPage : ShellPage
             RepairStatus.Received => Strings.StartDiagnosis,
             RepairStatus.Diagnosing => Strings.SendForApproval,
             RepairStatus.AwaitingApproval => Strings.ApproveEstimate,
-            _ => Strings.LaterStages,
+            RepairStatus.InProgress => Strings.CompleteRepair,
+            _ => Strings.OpenInvoice,
         };
         _primary.Visible = d.Status != RepairStatus.Cancelled;
-        // Until the parts and billing tabs arrive, show the approval trail for later stages.
         // Pick the tab on first load or a status change only, so a reload keeps the user's choice.
         if (_shownStatus != d.Status)
-            SelectHistory(d.Status is RepairStatus.InProgress or RepairStatus.Completed or RepairStatus.Cancelled or RepairStatus.Delivered);
+            SelectTab(d.Status switch
+            {
+                RepairStatus.InProgress or RepairStatus.Completed or RepairStatus.Delivered => View.Parts,
+                RepairStatus.Cancelled => View.History,
+                _ => View.Diagnosis,
+            });
         _shownStatus = d.Status;
         FitHeader();
     }
@@ -318,27 +377,125 @@ internal sealed class RepairPage : ShellPage
     private string EstimateText => _detail?.EstimatedCost is not decimal amount ? "" :
         _detail.Status == RepairStatus.Diagnosing ? amount.ToString("F3", CultureInfo.InvariantCulture) : Format.Money(amount);
 
-    protected override bool HasUnsavedChanges => _detail?.Status == RepairStatus.Diagnosing &&
+    private string LaborText => _detail == null ? "" : _detail.LaborCost.ToString("F3", CultureInfo.InvariantCulture);
+
+    private bool DiagnosisDirty => _detail?.Status == RepairStatus.Diagnosing &&
         (_diagnosis.Value != (_detail.Diagnosis ?? "") || _estimate.Value != EstimateText);
 
-    private void UpdateMarker() => _diagnosisTab.Text = HasUnsavedChanges
-        ? $"{Strings.Diagnosis} · {Strings.Unsaved}" : Strings.Diagnosis;
+    private bool LaborDirty => _detail?.Status == RepairStatus.InProgress &&
+        !(decimal.TryParse(_labor.Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var labor)
+            && labor == _detail.LaborCost);
+
+    protected override bool HasUnsavedChanges => DiagnosisDirty || LaborDirty;
+
+    private void UpdateMarker()
+    {
+        _diagnosisTab.Text = DiagnosisDirty ? $"{Strings.Diagnosis} · {Strings.Unsaved}" : Strings.Diagnosis;
+        _partsTab.Text = LaborDirty ? $"{Strings.PartsTab} · {Strings.Unsaved}" : Strings.PartsTab;
+    }
 
     protected override void DiscardChanges()
     {
         _diagnosis.Input.Text = _detail?.Diagnosis;
         _estimate.Input.Text = EstimateText;
+        _labor.Input.Text = LaborText;
         _diagnosis.SetError(null);
         _estimate.SetError(null);
+        _labor.SetError(null);
         UpdateMarker();
     }
 
-    protected override Task<bool> SaveChangesAsync() => SaveDiagnosisAsync(send: false);
+    protected override Task<bool> SaveChangesAsync() => _detail?.Status == RepairStatus.InProgress
+        ? SaveLaborAsync() : SaveDiagnosisAsync(send: false);
+
+    private async Task<bool> SaveLaborAsync()
+    {
+        if (_detail is not { Status: RepairStatus.InProgress } d) return false;
+        SelectTab(View.Parts);
+        if (!_labor.ValidateMoney(out var amount))
+        {
+            _labor.Input.Focus();
+            return false;
+        }
+        return await WriteAsync(_saveLabor, () => _repairs.SetLaborCostAsync(_id, amount, d.Version));
+    }
+
+    // Completion saves the on-screen Labor Cost first, so the completed repair carries what the user sees.
+    private async Task CompleteAsync()
+    {
+        if (_detail is not { Status: RepairStatus.InProgress } d) return;
+        SelectTab(View.Parts);
+        if (!_labor.ValidateMoney(out var amount))
+        {
+            _labor.Input.Focus();
+            return;
+        }
+        var saved = false;
+        var done = await WriteAsync(_primary, async () =>
+        {
+            var version = d.Version;
+            if (amount != d.LaborCost)
+            {
+                await _repairs.SetLaborCostAsync(_id, amount, version);
+                saved = true;
+                version = (await _repairs.GetAsync(_id)).Version;
+            }
+            await _repairs.CompleteAsync(_id, _staff, version);
+        });
+        if (!done && saved && !IsDisposed) await ReloadAsync(); // labor was written; refresh the version
+    }
+
+    private void DisplayParts(RepairDetail d)
+    {
+        _parts.Rows.Clear();
+        foreach (var p in d.Parts)
+            _parts.Rows.Add(p.Name, p.Sku, p.QuantityConsumed, p.QuantityReturned, p.NetQuantity,
+                Format.Money(p.UnitSellingPrice), Format.Money(p.LineTotal));
+        _parts.ClearSelection();
+        _parts.Visible = d.Parts.Count > 0;
+        _noParts.Visible = d.Parts.Count == 0;
+        _parts.Height = Theme.Scale(this, Theme.Sizes.GridHeader + Math.Clamp(d.Parts.Count, 1, 8) * Theme.Sizes.GridRow + 2);
+        var working = d.Status == RepairStatus.InProgress;
+        _addPart.Visible = _returnPart.Visible = _saveLabor.Visible = working;
+        _labor.Input.ReadOnly = !working;
+        _summary[0].Text = $"{Strings.PartsTotal}\n{Format.Total(d.PartsTotal)}";
+        _summary[1].Text = $"{Strings.LaborSummary}\n{Format.Total(d.LaborCost)}";
+        _summary[2].Text = $"{Strings.PreDiscountTotal}\n{Format.Total(d.ActualCost)}";
+        _summary[3].Text = $"{Strings.LatestApproved}\n{(d.LatestApprovedAmount is { } latest ? Format.Total(latest) : "-")}";
+        UpdateReturnButton();
+    }
+
+    private RepairPartItem? SelectedPart() =>
+        _detail is { } d && _parts.SelectedRows.Count == 1 && _parts.SelectedRows[0].Index is var i && i >= 0 && i < d.Parts.Count
+            && d.Parts[i] is { NetQuantity: > 0 } part ? part : null;
+
+    private void UpdateReturnButton() => _returnPart.Enabled = SelectedPart() != null;
+
+    private async Task AddPartAsync()
+    {
+        if (!await CanLeaveAsync() || _detail is not { } d) return;
+        IReadOnlyList<SparePartListItem> stock = [];
+        var outcome = await RunAsync(async () => stock = await _inventory.ListAsync(null, false));
+        if (outcome != ActionOutcome.Succeeded) return;
+        var available = stock.Where(p => p.Quantity > 0).ToList();
+        if (available.Count == 0)
+        {
+            ShowError(Strings.NoPartsInStock);
+            return;
+        }
+        await ShowActionAsync(new AddPartDialog(_repairs, d, _staff, available));
+    }
+
+    private async Task ReturnPartAsync()
+    {
+        if (!await CanLeaveAsync() || _detail is not { } d || SelectedPart() is not { } part) return;
+        await ShowActionAsync(new ReturnPartDialog(_repairs, d, part, _staff));
+    }
 
     private async Task<bool> SaveDiagnosisAsync(bool send)
     {
         if (_detail is not { Status: RepairStatus.Diagnosing } d) return false;
-        SelectHistory(false);
+        SelectTab(View.Diagnosis);
         var validDiagnosis = _diagnosis.ValidateRequired();
         var validEstimate = _estimate.ValidateMoney(out var amount);
         if (!validDiagnosis || !validEstimate)
