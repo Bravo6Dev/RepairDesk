@@ -87,5 +87,8 @@ internal static class Theme
         public const int Border = 1, Radius = 6;
     }
 
+    public static Size ScaleRadius(Control control) =>
+        control.LogicalToDeviceUnits(new Size(Sizes.Radius, Sizes.Radius));
+
     public static int Scale(Control control, int logicalPixels) => control.LogicalToDeviceUnits(logicalPixels);
 }
