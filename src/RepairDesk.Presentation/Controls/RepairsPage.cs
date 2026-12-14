@@ -18,7 +18,7 @@ internal sealed class RepairsPage : UserControl
     private readonly CheckBox _activeOnly = new() { Text = Strings.ActiveOnly, AutoSize = true, Checked = true, RightToLeft = RightToLeft.Yes, Anchor = AnchorStyles.Right, Margin = new Padding(3, 10, 3, 3) };
     private readonly AntdUI.Button _searchButton = FormBuilder.ActionButton(Strings.Search, AntdUI.TTypeMini.Primary, 90);
     private readonly DataGridView _grid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
+    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
     private readonly AntdUI.Button _receive = FormBuilder.ActionButton(Strings.ReceiveDevice, AntdUI.TTypeMini.Primary, 130);
     private readonly AntdUI.Button _open = FormBuilder.ActionButton(Strings.OpenRepair);
     private int _loadSequence;
@@ -33,10 +33,10 @@ internal sealed class RepairsPage : UserControl
         _staffAccountId = staffAccountId;
 
         RightToLeft = RightToLeft.Yes;
-        BackColor = Ui.Surface;
-        Padding = new Padding(Ui.Gap);
+        BackColor = Theme.Colors.AppBackground;
+        Padding = new Padding(Theme.Space.Md);
 
-        var title = new Label { Text = Strings.RepairsTitle, Font = Ui.Heading, Dock = DockStyle.Top, Height = 40 };
+        var title = new Label { Text = Strings.RepairsTitle, Font = Theme.Type.PageTitle, Dock = DockStyle.Top, Height = 40 };
         var searchRow = new TableLayoutPanel
         {
             Dock = DockStyle.Top, Height = 44, ColumnCount = 3, RightToLeft = RightToLeft.Yes,
@@ -140,7 +140,7 @@ internal sealed class RepairsPage : UserControl
             var index = _grid.Rows.Add(
                 item.RepairNumber, Strings.RepairStatusName(item.Status), item.CustomerName, item.DeviceName,
                 item.TechnicianName ?? Strings.NoTechnicianAssigned, item.ReportedIssue,
-                item.ReceivedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+                Format.Date(item.ReceivedAtUtc.ToLocalTime()));
             _grid.Rows[index].Tag = item;
             if (item.Id == selectedId)
             {

@@ -9,7 +9,7 @@ internal static class FormBuilder
         AutoSize = true,
         ColumnCount = 2,
         ColumnStyles = { new ColumnStyle(SizeType.Absolute, 140), new ColumnStyle(SizeType.Percent, 100) },
-        Padding = new Padding(Ui.Gap),
+        Padding = new Padding(Theme.Space.Md),
         RightToLeft = RightToLeft.Yes,
     };
 
@@ -56,8 +56,9 @@ internal static class FormBuilder
     {
         Text = text,
         Type = type,
-        Size = new Size(width, 36),
-        Margin = new Padding(Ui.Gap / 2),
+        Font = Theme.Type.Button,
+        Size = new Size(width, Theme.Sizes.ControlHeight),
+        Margin = new Padding(Theme.Space.Md / 2),
     };
 
     public static FlowLayoutPanel ButtonBar() => new()
@@ -66,7 +67,7 @@ internal static class FormBuilder
         AutoSize = true,
         FlowDirection = FlowDirection.LeftToRight,
         RightToLeft = RightToLeft.Yes,
-        Padding = new Padding(Ui.Gap / 2),
+        Padding = new Padding(Theme.Space.Md / 2),
     };
 
     public static DataGridView ReadOnlyGrid() => new()
@@ -81,10 +82,26 @@ internal static class FormBuilder
         MultiSelect = false,
         AutoGenerateColumns = false,
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-        BackgroundColor = Ui.Card,
+        BackgroundColor = Theme.Colors.Surface,
         BorderStyle = BorderStyle.None,
         RightToLeft = RightToLeft.Yes,
-        EnableHeadersVisualStyles = true,
+        EnableHeadersVisualStyles = false,
+        GridColor = Theme.Colors.Divider,
+        ColumnHeadersHeight = Theme.Sizes.GridHeader,
+        RowTemplate = { Height = Theme.Sizes.GridRow },
+        ColumnHeadersDefaultCellStyle =
+        {
+            Font = Theme.Type.TableHeader,
+            BackColor = Theme.Colors.AppBackground,
+            ForeColor = Theme.Colors.TextPrimary,
+        },
+        DefaultCellStyle =
+        {
+            Font = Theme.Type.TableCell,
+            ForeColor = Theme.Colors.TextPrimary,
+            SelectionBackColor = Theme.Colors.Selected,
+            SelectionForeColor = Theme.Colors.TextPrimary,
+        },
     };
 
     public static DataGridViewTextBoxColumn Column(string name, string header, float weight = 1f) => new()

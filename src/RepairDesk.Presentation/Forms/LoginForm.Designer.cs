@@ -52,7 +52,6 @@ namespace RepairDesk.Presentation.Forms
             // titleLabel
             //
             titleLabel.AutoSize = true;
-            titleLabel.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             titleLabel.Margin = new Padding(3, 3, 3, 14);
             titleLabel.Name = "titleLabel";
             //
@@ -77,7 +76,6 @@ namespace RepairDesk.Presentation.Forms
             // errorLabel
             //
             errorLabel.AutoSize = true;
-            errorLabel.ForeColor = Color.FromArgb(207, 19, 34);
             errorLabel.Margin = new Padding(3, 10, 3, 10);
             errorLabel.MaximumSize = new Size(380, 0);
             errorLabel.MinimumSize = new Size(0, 20);

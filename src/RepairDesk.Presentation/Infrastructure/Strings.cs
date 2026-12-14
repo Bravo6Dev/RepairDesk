@@ -211,11 +211,11 @@ internal static class Strings
     public const string OpenInvoice = "الفاتورة";
     public const string InvoiceNumber = "رقم الفاتورة";
     public const string InvoiceNotIssued = "لم تصدر بعد";
-    public const string Subtotal = "المجموع الفرعي (د.ل)";
+    public const string Subtotal = "المجموع الفرعي";
     public const string Discount = "الخصم (د.ل)";
-    public const string InvoiceTotal = "إجمالي الفاتورة (د.ل)";
-    public const string PaidAmount = "المدفوع (د.ل)";
-    public const string OutstandingAmount = "المتبقي (د.ل)";
+    public const string InvoiceTotal = "إجمالي الفاتورة";
+    public const string PaidAmount = "المدفوع";
+    public const string OutstandingAmount = "المتبقي";
     public const string PaymentStatusLabel = "حالة الدفع";
     public const string PaymentAmount = "مبلغ الدفعة (د.ل)";
     public const string RecordPayment = "تسجيل دفعة";
@@ -242,7 +242,7 @@ internal static class Strings
     public const string Refresh = "تحديث";
     public const string ActiveRepairsCard = "الأوامر النشطة";
     public const string CompletedThisMonthCard = "المكتملة هذا الشهر";
-    public const string RevenueThisMonthCard = "الإيراد المحصّل هذا الشهر (د.ل)";
+    public const string RevenueThisMonthCard = "الإيراد المحصّل هذا الشهر";
     public const string LowStockCard = "قطع منخفضة المخزون";
     public const string StatusDistributionTitle = "توزيع الأوامر حسب الحالة";
     public const string MonthlyTrendTitle = "الإيراد المحصّل خلال آخر 12 شهرًا";

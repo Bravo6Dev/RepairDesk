@@ -10,7 +10,7 @@ internal static class FailureLog
     public static void Write(string context, Exception exception)
     {
         var sqlState = Find<PostgresException>(exception)?.SqlState ?? "-";
-        Debug.WriteLine($"[RepairDesk] {context}: {exception.GetType().Name} (SQLSTATE {sqlState})");
+        Trace.WriteLine($"[RepairDesk] {context}: {exception.GetType().Name} (SQLSTATE {sqlState})");
     }
 
     /// <summary>True for failures that mean "the database could not be reached or used" (as opposed to a bug).</summary>

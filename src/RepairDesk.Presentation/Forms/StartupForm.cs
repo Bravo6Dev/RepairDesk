@@ -10,6 +10,9 @@ internal sealed partial class StartupForm : AppForm
     public StartupForm()
     {
         InitializeComponent();
+        errorTitleLabel.Font = Theme.Type.SectionTitle;
+        errorTitleLabel.ForeColor = Theme.Colors.Error;
+        retryButton.Font = exitButton.Font = Theme.Type.Button;
     }
 
     protected override void OnLoad(EventArgs e)

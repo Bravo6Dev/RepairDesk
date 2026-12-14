@@ -13,6 +13,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\RepairDesk.Business\RepairDesk.Business.csproj" />
     <ProjectReference Include="..\RepairDesk.DataAccess\RepairDesk.DataAccess.csproj" />
   </ItemGroup>

@@ -14,6 +14,9 @@ internal sealed partial class LoginForm : AppForm
     public LoginForm()
     {
         InitializeComponent();
+        titleLabel.Font = Theme.Type.PageTitle;
+        errorLabel.ForeColor = Theme.Colors.Error;
+        submitButton.Font = Theme.Type.Button;
     }
 
     public LoginForm(AuthService auth) : this()

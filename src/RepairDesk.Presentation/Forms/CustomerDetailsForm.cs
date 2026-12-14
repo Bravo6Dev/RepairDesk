@@ -13,13 +13,13 @@ internal sealed class CustomerDetailsForm : AppForm
     private readonly DeviceService _devices;
     private readonly int _customerId;
     private readonly CancellationTokenSource _cts = new();
-    private readonly Label _summary = new() { Dock = DockStyle.Top, Height = 84, Padding = new Padding(Ui.Gap), RightToLeft = RightToLeft.Yes };
-    private readonly Label _devicesTitle = new() { Dock = DockStyle.Top, Height = 28, Font = Ui.Heading, Text = Strings.DevicesTitle };
+    private readonly Label _summary = new() { Dock = DockStyle.Top, Height = 84, Padding = new Padding(Theme.Space.Md), RightToLeft = RightToLeft.Yes };
+    private readonly Label _devicesTitle = new() { Dock = DockStyle.Top, Height = 28, Font = Theme.Type.PageTitle, Text = Strings.DevicesTitle };
     private readonly DataGridView _deviceGrid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _historyTitle = new() { Dock = DockStyle.Top, Height = 28, Font = Ui.Heading, Text = Strings.RepairHistoryTitle };
+    private readonly Label _historyTitle = new() { Dock = DockStyle.Top, Height = 28, Font = Theme.Type.PageTitle, Text = Strings.RepairHistoryTitle };
     private readonly DataGridView _repairGrid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _emptyDevices = new() { Dock = DockStyle.Fill, Text = Strings.NoDevices, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
-    private readonly Label _emptyRepairs = new() { Dock = DockStyle.Fill, Text = Strings.NoRepairs, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
+    private readonly Label _emptyDevices = new() { Dock = DockStyle.Fill, Text = Strings.NoDevices, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
+    private readonly Label _emptyRepairs = new() { Dock = DockStyle.Fill, Text = Strings.NoRepairs, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
     private readonly AntdUI.Button _add = FormBuilder.ActionButton(Strings.Add, AntdUI.TTypeMini.Primary);
     private readonly AntdUI.Button _edit = FormBuilder.ActionButton(Strings.Edit);
     private readonly AntdUI.Button _delete = FormBuilder.ActionButton(Strings.Delete);
@@ -156,7 +156,7 @@ internal sealed class CustomerDetailsForm : AppForm
                 repair.RepairNumber,
                 Strings.RepairStatusName(repair.Status),
                 repair.ReportedIssue,
-                repair.ReceivedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+                Format.Date(repair.ReceivedAt.ToLocalTime(), includeTime: true));
         }
 
         _emptyRepairs.Visible = _repairGrid.Rows.Count == 0;

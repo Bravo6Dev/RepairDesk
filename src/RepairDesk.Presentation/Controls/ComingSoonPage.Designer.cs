@@ -43,8 +43,6 @@ namespace RepairDesk.Presentation.Controls
             // moduleLabel
             //
             moduleLabel.Dock = DockStyle.Fill;
-            moduleLabel.Font = new Font("Segoe UI", 12F);
-            moduleLabel.ForeColor = Color.FromArgb(110, 118, 130);
             moduleLabel.Name = "moduleLabel";
             moduleLabel.Size = new Size(200, 32);
             moduleLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -52,7 +50,6 @@ namespace RepairDesk.Presentation.Controls
             // soonLabel
             //
             soonLabel.Dock = DockStyle.Fill;
-            soonLabel.Font = new Font("Segoe UI", 28F, FontStyle.Bold);
             soonLabel.Name = "soonLabel";
             soonLabel.Size = new Size(200, 64);
             soonLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -60,7 +57,6 @@ namespace RepairDesk.Presentation.Controls
             // detailLabel
             //
             detailLabel.Dock = DockStyle.Fill;
-            detailLabel.ForeColor = Color.FromArgb(110, 118, 130);
             detailLabel.Name = "detailLabel";
             detailLabel.Size = new Size(200, 32);
             detailLabel.TextAlign = ContentAlignment.MiddleCenter;

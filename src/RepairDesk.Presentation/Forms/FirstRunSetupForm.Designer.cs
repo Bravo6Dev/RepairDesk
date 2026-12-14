@@ -58,14 +58,12 @@ namespace RepairDesk.Presentation.Forms
             // titleLabel
             //
             titleLabel.AutoSize = true;
-            titleLabel.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             titleLabel.Name = "titleLabel";
             titleLabel.Margin = new Padding(3, 3, 3, 6);
             //
             // introLabel
             //
             introLabel.AutoSize = true;
-            introLabel.ForeColor = Color.FromArgb(110, 118, 130);
             introLabel.Margin = new Padding(3, 0, 3, 14);
             introLabel.Name = "introLabel";
             //
@@ -99,7 +97,6 @@ namespace RepairDesk.Presentation.Forms
             // errorLabel
             //
             errorLabel.AutoSize = true;
-            errorLabel.ForeColor = Color.FromArgb(207, 19, 34);
             errorLabel.Margin = new Padding(3, 10, 3, 10);
             errorLabel.MaximumSize = new Size(380, 0);
             errorLabel.MinimumSize = new Size(0, 20);
