@@ -171,6 +171,19 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 | Keyboard | The temporary page received all six shortcuts. On Customers, Ctrl+F focused search, Delete edited text, F5 filtered and restored the seeded rows, Enter opened details and Ctrl+N opened creation. The grid deletion confirmation was not independently verified. |
 | Other displays | Not run on a physical 1366×768 display, at 125% or 150%, or across monitors. |
 
+## Redesign — customers (#18)
+
+On Windows at 96 DPI, an external launcher opened MainForm with isolated PostgreSQL demo data and bypassed login. Checks used control actions, keyboard and mouse messages.
+
+| Check | Result |
+|---|---|
+| List | Live search filtered and cleared. Right-click selected the target and showed Details, Edit and Delete. Enter and double-click opened the page. Email hid at 916×519. |
+| Customer | Created, edited and deleted from both list and page. Required fields and invalid email showed inline errors. Renaming updated the breadcrumb. Esc restored the selected customer. |
+| Devices | Added, edited and deleted a device. Verified required brand and model errors and mixed Arabic and Latin data. Delete on a device with repairs displayed the business refusal inline. |
+| History | Switching from laptop to printer changed R-000001 to R-000004. Enter opened the printer repair. Closing it restored the selected printer. |
+| Recovery | A database lock during list edit produced an inline failure. Retrying after release restored the list. |
+| Not run | Physical 1366×768 laptop, 125/150% scaling, cross-monitor changes, long-dialog scrolling, concurrent edits and full RTL caret and dropdown checks. |
+
 ## Redesign — technicians (#16)
 
 Windows at 96 DPI. A temporary launcher opened the real MainForm and Technicians module with disposable PostgreSQL databases. The checks used keyboard input, mouse messages and control actions. The launcher bypassed login.
