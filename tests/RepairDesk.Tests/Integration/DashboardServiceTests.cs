@@ -173,6 +173,26 @@ public class DashboardServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task CompletedWithin_MatchesDashboardMonth_IncludingDeliveredRepairs()
+    {
+        var now = Utc(2026, 12, 12);
+        var month = ReportingCalendar.MonthRange(now);
+        await RepairAsync(month.StartUtc.AddSeconds(-1), RepairStatus.Completed);
+        var delivered = await RepairAsync(Utc(2026, 11, 29), RepairStatus.Completed, completedAt: month.StartUtc);
+        await Billing.CreateInvoiceAsync(delivered, 0m, await VersionAsync(Repairs, delivered));
+        await PayAsync(delivered, 400m, Utc(2026, 12, 1));
+        await Billing.DeliverAsync(delivered, _staffId, await VersionAsync(Repairs, delivered));
+        var completed = await RepairAsync(Utc(2026, 12, 5), RepairStatus.Completed);
+        await RepairAsync(month.EndUtc, RepairStatus.Completed);
+        _clock.Set(now);
+
+        var list = await Repairs.ListAsync(null, activeOnly: true, completedWithin: month);
+
+        Assert.Equal([completed, delivered], list.Select(r => r.Id));
+        Assert.Equal((await Dashboard.GetAsync()).CompletedThisMonth, list.Count);
+    }
+
+    [PostgresFact]
     public async Task CompletedThisMonth_UsesTheCompletionInstant_NotTheCurrentStatus_AndAHalfOpenMonth()
     {
         // Completed at 21:59:59 UTC on 30 Nov (still November) and exactly 22:00:00 UTC (December).

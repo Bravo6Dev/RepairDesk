@@ -12,15 +12,14 @@ public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory,
     public async Task<DashboardSnapshot> GetAsync(CancellationToken cancellationToken = default)
     {
         var now = timeProvider.UtcNow();
-        var (monthStart, monthEnd) = ReportingCalendar.MonthRange(now);
+        var month = ReportingCalendar.MonthRange(now);
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var repairs = context.RepairOrders.AsNoTracking();
 
         var active = await repairs.CountAsync(
             r => r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled, cancellationToken);
-        var completed = await repairs.CountAsync(
-            r => r.CompletedAt >= monthStart && r.CompletedAt < monthEnd, cancellationToken);
+        var completed = await repairs.CompletedWithin(month).CountAsync(cancellationToken);
         var lowStock = await context.SpareParts.AsNoTracking().CountAsync(p => p.Quantity <= p.MinStock, cancellationToken);
 
         var counts = await repairs
@@ -38,7 +37,7 @@ public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory,
             .Select(i => new DateOnly(local.Year, local.Month, 1).AddMonths(i - (TrendMonths - 1)))
             .ToList();
         var starts = months.Select(m => ReportingCalendar.MonthRange(m.Year, m.Month).StartUtc).ToList();
-        var windowEnd = monthEnd;
+        var windowEnd = month.EndUtc;
 
         var sums = await context.Payments.AsNoTracking()
             .Where(p => p.PaidAt >= starts[0] && p.PaidAt < windowEnd)
