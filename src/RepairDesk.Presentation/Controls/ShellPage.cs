@@ -53,6 +53,8 @@ internal class ShellPage : UserControl
         base.Dispose(disposing);
     }
 
+    public virtual void OnReturned() { }
+
     public virtual bool IsWriting => false;
     protected virtual bool HasUnsavedChanges => false;
     protected virtual Task<bool> SaveChangesAsync() => Task.FromResult(false);

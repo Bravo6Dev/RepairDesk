@@ -79,11 +79,10 @@ internal sealed class CustomerPage : ShellPage
         add.Click += async (_, _) => await EditDeviceAsync(null);
         _editDevice.Click += async (_, _) => await EditDeviceAsync(Selected);
         _deleteDevice.Click += async (_, _) => await DeleteDeviceAsync();
-        _receive.Click += async (_, _) =>
+        _receive.Click += (_, _) =>
         {
             if (_detail == null || Selected is not { } device) return;
             receive(_detail, device);
-            await ReloadAsync(device.Id);
         };
         _deviceGrid.CurrentCellChanged += (_, _) => ShowHistory();
         _content.Controls.Add(Section(Strings.DevicesTitle, _deviceGrid, _noDevices, _editDevice, _receive, _deleteDevice, add), 0, 1);
@@ -93,11 +92,10 @@ internal sealed class CustomerPage : ShellPage
             Grids.Column("status", Strings.Status, 1.6f),
             Grids.Column("issue", Strings.ReportedIssue, 2.4f),
             Grids.Column("received", Strings.ReceivedAt, 1.8f));
-        _open.Click += async (_, _) =>
+        _open.Click += (_, _) =>
         {
             if (_history.CurrentRow?.Tag is not RepairSummary repair) return;
             _openRepair(repair.Id);
-            await ReloadAsync();
         };
         _content.Controls.Add(Section(Strings.RepairHistoryTitle, _history, _noRepairs, _open), 0, 2);
 
@@ -137,6 +135,8 @@ internal sealed class CustomerPage : ShellPage
         };
         return card;
     }
+
+    public override void OnReturned() => _ = ReloadAsync();
 
     public override bool HandleShortcut(Keys keys)
     {

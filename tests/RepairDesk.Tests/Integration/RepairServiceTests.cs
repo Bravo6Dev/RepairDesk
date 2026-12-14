@@ -70,6 +70,28 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task SendForApproval_SavesDisplayedDiagnosisAndEstimateOnlyOnTheDisplayedVersion()
+    {
+        var service = CreateService();
+        var id = await service.ReceiveAsync(_deviceId, "لا يعمل", _staffId);
+        await service.StartDiagnosisAsync(id, _staffId, (await service.GetAsync(id)).Version);
+        var shown = await service.GetAsync(id);
+        await service.RecordDiagnosisAsync(id, "البطارية", 80m, shown.Version);
+
+        await AssertRuleAsync(BusinessRuleCode.ConcurrencyConflict,
+            () => service.SendForApprovalAsync(id, "الشاشة", 125.750m, _staffId, shown.Version));
+        var current = await service.GetAsync(id);
+        Assert.Equal(RepairStatus.Diagnosing, current.Status);
+        Assert.Equal("البطارية", current.Diagnosis);
+
+        await service.SendForApprovalAsync(id, "الشاشة", 125.750m, _staffId, current.Version);
+        var sent = await service.GetAsync(id);
+        Assert.Equal(RepairStatus.AwaitingApproval, sent.Status);
+        Assert.Equal("الشاشة", sent.Diagnosis);
+        Assert.Equal(125.750m, sent.EstimatedCost);
+    }
+
+    [PostgresFact]
     public async Task Receive_CreatesAReceivedRepair_WithNumberAndFirstHistory()
     {
         var service = CreateService();

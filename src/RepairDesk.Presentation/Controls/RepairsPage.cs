@@ -59,17 +59,25 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         _chip.Click += (_, _) => ClearChip();
         AddFilterRow(ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Md,
             [_chip, .._filters.Select(f => f.Button)]));
-        CreateButton.Click += (_, _) =>
-        {
-            receive();
-            RefreshList();
-        };
+        CreateButton.Click += (_, _) => receive();
         details.Click += (_, _) =>
         {
             if (Selected is not { } repair) return;
             open(repair.Id);
-            RefreshList();
         };
+    }
+
+    public override void OnReturned() => RefreshList();
+
+    protected override void ShowLoadFailure(string error)
+    {
+        _results = null;
+        foreach (var (button, _) in _filters)
+        {
+            button.Enabled = true;
+            button.Text = (string)button.Tag!;
+        }
+        base.ShowLoadFailure(error);
     }
 
     private void ClearChip()
