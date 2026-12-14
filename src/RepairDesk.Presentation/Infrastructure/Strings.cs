@@ -215,10 +215,7 @@ internal static class Strings
     public const string ReturnQuantityInvalid = "كمية الإرجاع يجب أن تكون عددًا صحيحًا بين 0 والكمية القابلة للإرجاع.";
 
     // Billing and delivery
-    public const string InvoiceTitle = "فاتورة أمر الإصلاح";
-    public const string OpenInvoice = "الفاتورة";
     public const string InvoiceNumber = "رقم الفاتورة";
-    public const string InvoiceNotIssued = "لم تصدر بعد";
     public const string Subtotal = "المجموع الفرعي";
     public const string Discount = "الخصم (د.ل)";
     public const string InvoiceTotal = "إجمالي الفاتورة";
@@ -227,16 +224,27 @@ internal static class Strings
     public const string PaymentStatusLabel = "حالة الدفع";
     public const string PaymentAmount = "مبلغ الدفعة (د.ل)";
     public const string RecordPayment = "تسجيل دفعة";
-    public const string CreateInvoice = "إصدار الفاتورة";
+    public const string CreateInvoice = "إنشاء الفاتورة";
     public const string DeliverDevice = "تسليم الجهاز";
-    public const string InvoiceLinesTitle = "بنود الفاتورة (القطع)";
-    public const string PaymentsTitle = "الدفعات";
     public const string CreateInvoiceConfirm = "إصدار الفاتورة نهائي: تُثبَّت الأسعار والخصم ولا يمكن تعديلها أو إعادة فتح الأمر. هل تريد المتابعة؟";
+    public const string BillingTab = "الفاتورة والدفع";
+    public const string InvoiceLinesTitle = "بنود الفاتورة";
+    public const string PaymentsTitle = "الدفعات";
+    public const string InvoicePreviewTitle = "معاينة الفاتورة";
+    public const string LaborLine = "أجور العمل";
+    public const string NoPaymentsYet = "لا توجد دفعات بعد.";
+    public const string RecordReapproval = "تسجيل موافقة جديدة";
+    public const string ReapprovalTitle = "موافقة جديدة من العميل";
+    public const string ReapprovalTotalLabel = "الإجمالي المطلوب الموافقة عليه";
+    public const string ReapprovalNeeded = "الإجمالي بعد الخصم يتجاوز آخر مبلغ موافق عليه ({0}). سجّل موافقة جديدة قبل إنشاء الفاتورة.";
+    public const string PaymentTitle = "تسجيل دفعة";
+    public const string DeliverBlocked = "يجب سداد المتبقي قبل التسليم";
+    public const string DiscountTooHigh = "الخصم لا يمكن أن يتجاوز الإجمالي قبل الخصم.";
+    public const string InvoiceCreated = "تم إنشاء الفاتورة.";
+    public const string PaymentRecorded = "تم تسجيل الدفعة.";
+    public const string ReapprovalRecorded = "تم تسجيل الموافقة الجديدة.";
+    public const string DeviceDelivered = "تم تسليم الجهاز.";
     public const string DeliverConfirm = "هل تريد تسليم الجهاز للعميل؟ بعد التسليم لا يمكن تعديل الأمر.";
-    public const string InvoiceNeedsCompleted = "لا تُصدر الفاتورة إلا لأمر إصلاح مكتمل.";
-    public const string ReapprovalNeededForInvoice =
-        "التكلفة بعد الخصم تتجاوز آخر مبلغ معتمد. سجّل موافقة جديدة من العميل (من تفاصيل الأمر) أو زد الخصم.";
-    public const string DeliveredAtLabel = "تاريخ التسليم: ";
 
     public static string PaymentStatusName(InvoicePaymentStatus status) => status switch
     {

@@ -16,6 +16,11 @@ public sealed record InvoicePreview(
 {
     public decimal PartsTotal => Lines.Sum(l => l.LineTotal);
     public decimal Subtotal => LaborAmount + PartsTotal;
+    public decimal TotalAfter(decimal discount) => Subtotal - discount;
+
+    /// <summary>True when the total after <paramref name="discount"/> exceeds the latest approved amount (a new approval is needed first).</summary>
+    public bool NeedsReapproval(decimal discount) => LatestApprovedAmount is { } approved && TotalAfter(discount) > approved;
+
     public decimal MinimumDiscount => LatestApprovedAmount is { } approved ? Math.Max(0m, Subtotal - approved) : 0m;
 }
 
@@ -33,4 +38,17 @@ public sealed record InvoiceDetail(
         Outstanding == 0 ? InvoicePaymentStatus.Paid
         : PaidAmount == 0 ? InvoicePaymentStatus.Unpaid
         : InvoicePaymentStatus.PartiallyPaid;
+}
+
+/// <summary>The one billing step the repair header offers next.</summary>
+public enum BillingAction { None, CreateInvoice, RecordPayment, Deliver }
+
+public static class BillingFlow
+{
+    /// <summary>Invoice creation, then payment until the balance is zero, then delivery.</summary>
+    public static BillingAction Next(RepairStatus status, InvoiceDetail? invoice) =>
+        status != RepairStatus.Completed ? BillingAction.None
+        : invoice is null ? BillingAction.CreateInvoice
+        : invoice.Outstanding > 0 ? BillingAction.RecordPayment
+        : BillingAction.Deliver;
 }

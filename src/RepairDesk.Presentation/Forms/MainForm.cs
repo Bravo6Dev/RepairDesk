@@ -97,13 +97,7 @@ internal sealed partial class MainForm : AppForm
 
         async void OpenRepair(int repairId) =>
             await PushAsync(Strings.RepairDetailsTitle, () => new RepairPage(this, repairs, technicians, devices,
-                inventory, repairId, session.StaffAccountId, OpenCustomer, OpenInvoice));
-
-        void OpenInvoice(int repairId)
-        {
-            using var dialog = new InvoiceForm(billing, repairId, session.StaffAccountId);
-            dialog.ShowDialog(this);
-        }
+                inventory, billing, repairId, session.StaffAccountId, OpenCustomer));
 
         void UpdateSidebar()
         {
