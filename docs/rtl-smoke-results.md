@@ -171,6 +171,18 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 | Keyboard | The temporary page received all six shortcuts. On Customers, Ctrl+F focused search, Delete edited text, F5 filtered and restored the seeded rows, Enter opened details and Ctrl+N opened creation. The grid deletion confirmation was not independently verified. |
 | Other displays | Not run on a physical 1366×768 display, at 125% or 150%, or across monitors. |
 
+## Redesign — startup and credentials (#17)
+
+Windows at 96 DPI (100%), running the application against a disposable PostgreSQL database. Used window messages for text, buttons and Enter.
+
+| Check | Result |
+|---|---|
+| Startup | Observed spinner and Arabic status. An unreachable port showed the inline alert. Retry repeated loading and Exit closed the process. Restoring database access before Retry reached login. |
+| First account | Empty fields showed individual errors. Mismatched passwords showed an inline error. Reveal and hide affected both entries. Enter with matching passwords created Staff and opened the shell. |
+| Login | Restart reached login. Enter with incorrect credentials kept the mixed Arabic/digit username, cleared the password and showed an Arabic inline error. Correct credentials opened the shell. |
+| Caps Lock | A temporary startup hook simulated on/off keyboard state on the UI thread and posted key-up messages. Observed the warning appear and disappear. |
+| Not run | Physical Caps Lock key, Visual Studio designer, 1366×768 laptop, 125/150% and cross-monitor scaling. |
+
 ## Redesign — technicians (#16)
 
 Windows at 96 DPI. A temporary launcher opened the real MainForm and Technicians module with disposable PostgreSQL databases. The checks used keyboard input, mouse messages and control actions. The launcher bypassed login.

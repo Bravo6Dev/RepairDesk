@@ -51,6 +51,8 @@ internal sealed class TextField : TableLayoutPanel
         Controls.Add(_error, 0, 2);
     }
 
+    public TextBox Input => _input;
+
     public string Value => _input.Text;
 
     public void SetError(string? message)
@@ -60,9 +62,9 @@ internal sealed class TextField : TableLayoutPanel
         _frame.Invalidate();
     }
 
-    public bool ValidateRequired()
+    public bool ValidateRequired(bool allowWhitespace = false)
     {
-        var missing = _required && string.IsNullOrWhiteSpace(Value);
+        var missing = _required && (allowWhitespace ? Value.Length == 0 : string.IsNullOrWhiteSpace(Value));
         SetError(missing ? "هذا الحقل مطلوب." : null);
         return !missing;
     }
