@@ -70,45 +70,8 @@ internal static class FormBuilder
         Padding = new Padding(Theme.Space.Md / 2),
     };
 
-    public static DataGridView ReadOnlyGrid() => new()
-    {
-        Dock = DockStyle.Fill,
-        ReadOnly = true,
-        AllowUserToAddRows = false,
-        AllowUserToDeleteRows = false,
-        AllowUserToResizeRows = false,
-        RowHeadersVisible = false,
-        SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-        MultiSelect = false,
-        AutoGenerateColumns = false,
-        AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-        BackgroundColor = Theme.Colors.Surface,
-        BorderStyle = BorderStyle.None,
-        RightToLeft = RightToLeft.Yes,
-        EnableHeadersVisualStyles = false,
-        GridColor = Theme.Colors.Divider,
-        ColumnHeadersHeight = Theme.Sizes.GridHeader,
-        RowTemplate = { Height = Theme.Sizes.GridRow },
-        ColumnHeadersDefaultCellStyle =
-        {
-            Font = Theme.Type.TableHeader,
-            BackColor = Theme.Colors.AppBackground,
-            ForeColor = Theme.Colors.TextPrimary,
-        },
-        DefaultCellStyle =
-        {
-            Font = Theme.Type.TableCell,
-            ForeColor = Theme.Colors.TextPrimary,
-            SelectionBackColor = Theme.Colors.Selected,
-            SelectionForeColor = Theme.Colors.TextPrimary,
-        },
-    };
+    public static DataGridView ReadOnlyGrid() => Grids.CreateBaseGrid();
 
-    public static DataGridViewTextBoxColumn Column(string name, string header, float weight = 1f) => new()
-    {
-        Name = name,
-        HeaderText = header,
-        FillWeight = weight * 100,
-        SortMode = DataGridViewColumnSortMode.NotSortable,
-    };
+    public static DataGridViewTextBoxColumn Column(string name, string header, float weight = 1f) =>
+        Grids.Column(name, header, weight);
 }

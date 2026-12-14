@@ -170,3 +170,16 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 | Pushed record | Breadcrumb activation and Esc returned to the parent. Switching modules cleared the record. Simulated writing blocked switching and closing. Stay kept the record, Save awaited completion, and Discard invoked the discard action. The success banner hid after four seconds. |
 | Keyboard | The temporary page received all six shortcuts. On Customers, Ctrl+F focused search, Delete edited text, F5 filtered and restored the seeded rows, Enter opened details and Ctrl+N opened creation. The grid deletion confirmation was not independently verified. |
 | Other displays | Not run on a physical 1366×768 display, at 125% or 150%, or across monitors. |
+
+## Redesign — technicians (#16)
+
+Windows at 96 DPI. A temporary launcher opened the real MainForm and Technicians module with disposable PostgreSQL databases. The checks used keyboard input, mouse messages and control actions. The launcher bypassed login.
+
+| Check | Result |
+|---|---|
+| List and search | Observed first use, live no-results with clear action, Ctrl+F, ×, row count and workload columns. Reducing the window to 916×519 hid specialization and kept the three workload columns. |
+| Editing | Ctrl+N opened creation. Blank submission marked all three fields. Added a mixed Arabic/Latin name. Grid Enter and double-click opened editing. Right-click selected the target and showed Edit and Delete. |
+| Delete | Delete opened the Arabic confirmation. Enter cancelled. Explicit deletion removed the disposable record. A technician with repairs showed the refusal inline. |
+| Concurrency | Two processes edited the same technician. The second save showed the Arabic conflict modal. Dismissing it restored the winning values in the list. |
+| Failed load | F5 during an exclusive lock on the disposable technicians table showed the loading overlay, then a retry action after timeout. Releasing the lock and retrying restored the rows. |
+| Not run | Physical 1366×768 laptop and 125/150% scaling, cross-monitor DPI, long-dialog scrolling and badge rendering on a status-bearing list. |
