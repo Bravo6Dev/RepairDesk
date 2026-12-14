@@ -62,7 +62,7 @@ internal sealed class BillingTab : Panel
         };
         _discount.Input.TextChanged += (_, _) =>
         {
-            Validate();
+            ShowDiscountProblem();
             ShowTotals();
             DiscountChanged?.Invoke();
         };
@@ -93,7 +93,7 @@ internal sealed class BillingTab : Panel
     public InvoiceDetail? Invoice => _invoice;
 
     /// <summary>The Discount to invoice, or null while the field is invalid or above the subtotal.</summary>
-    public decimal? Discount => Validate() ? ParsedDiscount : null;
+    public decimal? Discount => DiscountProblem() is null ? ParsedDiscount : null;
 
     private decimal ParsedDiscount =>
         decimal.TryParse(_discount.Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v) ? v : 0m;
@@ -127,7 +127,8 @@ internal sealed class BillingTab : Panel
     private void ShowTotals()
     {
         if (_invoice is not null || _data is not { } p) return;
-        var valid = Validate();
+        ShowDiscountProblem();
+        var valid = DiscountProblem() is null;
         _total.Text = Format.Total(p.TotalAfter(valid ? ParsedDiscount : 0m));
         var reapproval = valid && p.NeedsReapproval(ParsedDiscount);
         _warning.Parent!.Visible = reapproval;
@@ -164,25 +165,16 @@ internal sealed class BillingTab : Panel
         _deliverHint.Visible = i.Outstanding > 0;
     }
 
-    private bool Validate()
+    /// <summary>The message under the Discount field for the current text, or null when it is acceptable.</summary>
+    private string? DiscountProblem()
     {
-        if (_data is not { } p) return true;
-        var text = _discount.Value.Trim();
-        var parsed = decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
+        if (_data is not { } p) return null;
+        var parsed = decimal.TryParse(_discount.Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
             && value >= 0 && value < 1_000_000_000m && decimal.Round(value, 3) == value;
-        if (!parsed)
-        {
-            _discount.SetError(Strings.InvalidPrice);
-            return false;
-        }
-        if (value > p.Subtotal)
-        {
-            _discount.SetError(Strings.DiscountTooHigh);
-            return false;
-        }
-        _discount.SetError(null);
-        return true;
+        return !parsed ? Strings.InvalidPrice : value > p.Subtotal ? Strings.DiscountTooHigh : null;
     }
+
+    private void ShowDiscountProblem() => _discount.SetError(DiscountProblem());
 
     private int GridHeight(Control grid, int rows) =>
         Theme.Scale(this, Theme.Sizes.GridHeader + Math.Max(1, Math.Min(rows, 8)) * Theme.Sizes.GridRow + 2);
