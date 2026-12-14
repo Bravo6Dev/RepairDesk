@@ -14,7 +14,7 @@ internal sealed class DashboardPage : UserControl
     private readonly Label _lowStock = CardValue();
     private readonly DataGridView _statusGrid = FormBuilder.ReadOnlyGrid();
     private readonly DataGridView _trendGrid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _message = new() { Dock = DockStyle.Top, Height = 24, ForeColor = Ui.Danger, Visible = false };
+    private readonly Label _message = new() { Dock = DockStyle.Top, Height = 24, ForeColor = Theme.Colors.Error, Visible = false };
     private readonly AntdUI.Button _refresh = FormBuilder.ActionButton(Strings.Refresh, AntdUI.TTypeMini.Primary, 90);
     private int _loadSequence;
 
@@ -23,10 +23,10 @@ internal sealed class DashboardPage : UserControl
         _dashboard = dashboard;
 
         RightToLeft = RightToLeft.Yes;
-        BackColor = Ui.Surface;
-        Padding = new Padding(Ui.Gap);
+        BackColor = Theme.Colors.AppBackground;
+        Padding = new Padding(Theme.Space.Md);
 
-        var title = new Label { Text = Strings.DashboardTitle, Font = Ui.Heading, Dock = DockStyle.Fill };
+        var title = new Label { Text = Strings.DashboardTitle, Font = Theme.Type.PageTitle, Dock = DockStyle.Fill };
         var header = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -50,7 +50,7 @@ internal sealed class DashboardPage : UserControl
         cards.Controls.Add(Card(Strings.LowStockCard, _lowStock), 3, 0);
 
         _statusGrid.Columns.AddRange(FormBuilder.Column("status", Strings.Status, 2f), FormBuilder.Column("count", Strings.Count, 1f));
-        _trendGrid.Columns.AddRange(FormBuilder.Column("month", Strings.Month, 1.5f), FormBuilder.Column("revenue", Strings.Revenue, 1.5f));
+        _trendGrid.Columns.AddRange(FormBuilder.Column("month", Strings.Month, 1.5f), FormBuilder.Column("revenue", Format.MoneyHeader(Strings.Revenue), 1.5f));
 
         var grids = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RightToLeft = RightToLeft.Yes };
         grids.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
@@ -58,7 +58,7 @@ internal sealed class DashboardPage : UserControl
         grids.Controls.Add(Section(Strings.StatusDistributionTitle, _statusGrid), 0, 0);
         grids.Controls.Add(Section(Strings.MonthlyTrendTitle, _trendGrid), 1, 0);
 
-        var note = new Label { Text = Strings.DashboardNote, Dock = DockStyle.Bottom, Height = 40, ForeColor = Ui.Muted, Font = Ui.Small };
+        var note = new Label { Text = Strings.DashboardNote, Dock = DockStyle.Bottom, Height = 40, ForeColor = Theme.Colors.TextSecondary, Font = Theme.Type.Caption };
 
         Controls.Add(grids);
         Controls.Add(note);
@@ -89,21 +89,21 @@ internal sealed class DashboardPage : UserControl
         base.Dispose(disposing);
     }
 
-    private static Label CardValue() => new() { Dock = DockStyle.Fill, Font = new Font(Ui.FontFamily, 22f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter, Text = "-" };
+    private static Label CardValue() => new() { Dock = DockStyle.Fill, Font = Theme.Type.Kpi, TextAlign = ContentAlignment.MiddleCenter, Text = "-" };
 
     private static Panel Card(string caption, Label value)
     {
-        var panel = new Panel { Dock = DockStyle.Fill, BackColor = Ui.Card, Margin = new Padding(Ui.Gap / 2), Padding = new Padding(8) };
+        var panel = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Colors.Surface, Margin = new Padding(Theme.Space.Md / 2), Padding = new Padding(8) };
         panel.Controls.Add(value);
-        panel.Controls.Add(new Label { Text = caption, Dock = DockStyle.Top, Height = 26, ForeColor = Ui.Muted, TextAlign = ContentAlignment.MiddleCenter });
+        panel.Controls.Add(new Label { Text = caption, Dock = DockStyle.Top, Height = 26, ForeColor = Theme.Colors.TextSecondary, TextAlign = ContentAlignment.MiddleCenter });
         return panel;
     }
 
     private static Panel Section(string caption, DataGridView grid)
     {
-        var panel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(Ui.Gap / 2), Padding = new Padding(0, 4, 0, 0) };
+        var panel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(Theme.Space.Md / 2), Padding = new Padding(0, 4, 0, 0) };
         panel.Controls.Add(grid);
-        panel.Controls.Add(new Label { Text = caption, Dock = DockStyle.Top, Height = 28, Font = new Font(Ui.FontFamily, 10f, FontStyle.Bold) });
+        panel.Controls.Add(new Label { Text = caption, Dock = DockStyle.Top, Height = 28, Font = Theme.Type.Emphasis });
         return panel;
     }
 
@@ -128,7 +128,7 @@ internal sealed class DashboardPage : UserControl
 
         _active.Text = snapshot.ActiveRepairs.ToString();
         _completed.Text = snapshot.CompletedThisMonth.ToString();
-        _revenue.Text = ServiceSupport.Money(snapshot.CollectedRevenueThisMonth);
+        _revenue.Text = Format.Total(snapshot.CollectedRevenueThisMonth);
         _lowStock.Text = snapshot.LowStockCount.ToString();
 
         _statusGrid.Rows.Clear();
@@ -140,7 +140,7 @@ internal sealed class DashboardPage : UserControl
         _trendGrid.Rows.Clear();
         foreach (var item in snapshot.MonthlyTrend)
         {
-            _trendGrid.Rows.Add($"{item.Year}-{item.Month:00}", ServiceSupport.Money(item.Revenue));
+            _trendGrid.Rows.Add(Format.Month(new DateOnly(item.Year, item.Month, 1)), Format.Money(item.Revenue));
         }
     }
 }

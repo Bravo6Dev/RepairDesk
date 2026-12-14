@@ -17,12 +17,12 @@ internal sealed class RepairDetailsForm : AppForm
     private readonly int _repairId;
     private readonly int _staffAccountId;
     private readonly CancellationTokenSource _cts = new();
-    private readonly Label _number = new() { AutoSize = true, Font = Ui.Heading };
+    private readonly Label _number = new() { AutoSize = true, Font = Theme.Type.PageTitle };
     private readonly Label _status = new() { AutoSize = true };
     private readonly Label _customer = new() { AutoSize = true };
     private readonly Label _device = new() { AutoSize = true };
     private readonly Label _issue = new() { AutoSize = false, Height = 40, AutoEllipsis = true };
-    private readonly Label _cancelled = new() { AutoSize = true, ForeColor = Color.Firebrick };
+    private readonly Label _cancelled = new() { AutoSize = true, ForeColor = Theme.Colors.Error };
     private readonly ComboBox _technician = new() { DropDownStyle = ComboBoxStyle.DropDownList, RightToLeft = RightToLeft.Yes };
     private readonly AntdUI.Button _assign = FormBuilder.ActionButton(Strings.AssignTechnician, width: 130);
     private readonly TextBox _diagnosis = FormBuilder.TextInput(RepairOrder.MaxDiagnosisLength, multiline: true);
@@ -45,7 +45,7 @@ internal sealed class RepairDetailsForm : AppForm
     private readonly AntdUI.Button _invoice = FormBuilder.ActionButton(Strings.OpenInvoice, AntdUI.TTypeMini.Primary, 130);
     private readonly DataGridView _parts = FormBuilder.ReadOnlyGrid();
     private readonly Label _summary = new() { AutoSize = false, Height = 24, RightToLeft = RightToLeft.Yes };
-    private readonly Label _warning = new() { AutoSize = false, Height = 40, ForeColor = Ui.Danger, RightToLeft = RightToLeft.Yes };
+    private readonly Label _warning = new() { AutoSize = false, Height = 40, ForeColor = Theme.Colors.Error, RightToLeft = RightToLeft.Yes };
     private readonly DataGridView _history = FormBuilder.ReadOnlyGrid();
     private readonly DataGridView _approvals = FormBuilder.ReadOnlyGrid();
     private readonly TableLayoutPanel _approvalRows = FormBuilder.FieldTable();
@@ -104,7 +104,7 @@ internal sealed class RepairDetailsForm : AppForm
             FormBuilder.Column("by", Strings.ByStaff));
         _approvals.Columns.AddRange(
             FormBuilder.Column("at", Strings.ChangedAt, 1.3f),
-            FormBuilder.Column("amount", Strings.Amount),
+            FormBuilder.Column("amount", Format.MoneyHeader(Strings.Amount)),
             FormBuilder.Column("note", Strings.Note, 2f),
             FormBuilder.Column("by", Strings.ByStaff));
         _parts.Columns.AddRange(
@@ -125,7 +125,7 @@ internal sealed class RepairDetailsForm : AppForm
         var actions = FormBuilder.ButtonBar();
         actions.Controls.AddRange([_start, _saveDiagnosis, _send, _approve, _revise, _addPart, _returnPart, _complete, _reopen, _reapprove, _invoice, _cancelRepair, _close]);
 
-        var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Ui.Gap) };
+        var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Theme.Space.Md) };
         lower.Controls.Add(_approvals);
         lower.Controls.Add(new Label { Text = Strings.ApprovalsTitle, Dock = DockStyle.Top, Height = 24, RightToLeft = RightToLeft.Yes });
         lower.Controls.Add(_history);
@@ -227,10 +227,10 @@ internal sealed class RepairDetailsForm : AppForm
         _approvalNote.Text = string.Empty;
         _labor.Value = detail.LaborCost;
         _summary.Text =
-            $"{Strings.PartsTotal}: {detail.PartsTotal:0.000}   {Strings.ActualCost}: {detail.ActualCost:0.000}   " +
-            $"{Strings.LatestApproved}: {(detail.LatestApprovedAmount is { } latest ? ServiceSupport.Money(latest) : "-")}" +
-            (detail.CompletedAtUtc is { } completed ? $"   {Strings.CompletedAtLabel}{completed.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty) +
-            (detail.DeliveredAtUtc is { } delivered ? $"   {Strings.DeliveredAtLabel}{delivered.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty);
+            $"{Strings.PartsTotal}: {Format.Total(detail.PartsTotal)}   {Strings.ActualCost}: {Format.Total(detail.ActualCost)}   " +
+            $"{Strings.LatestApproved}: {(detail.LatestApprovedAmount is { } latest ? Format.Total(latest) : "-")}" +
+            (detail.CompletedAtUtc is { } completed ? $"   {Strings.CompletedAtLabel}{Format.Date(completed.ToLocalTime(), includeTime: true)}" : string.Empty) +
+            (detail.DeliveredAtUtc is { } delivered ? $"   {Strings.DeliveredAtLabel}{Format.Date(delivered.ToLocalTime(), includeTime: true)}" : string.Empty);
         _warning.Text = detail.RequiresReapproval && detail.Status is RepairStatus.InProgress or RepairStatus.Completed
             ? Strings.ReapprovalNeeded
             : string.Empty;
@@ -239,7 +239,7 @@ internal sealed class RepairDetailsForm : AppForm
         foreach (var part in detail.Parts)
         {
             _parts.Rows.Add(part.Name, part.Sku, part.QuantityConsumed, part.QuantityReturned, part.NetQuantity,
-                ServiceSupport.Money(part.UnitSellingPrice), ServiceSupport.Money(part.LineTotal));
+                Format.Money(part.UnitSellingPrice), Format.Money(part.LineTotal));
         }
 
         _parts.ClearSelection();
@@ -248,7 +248,7 @@ internal sealed class RepairDetailsForm : AppForm
         foreach (var h in detail.History)
         {
             _history.Rows.Add(
-                h.ChangedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
+                Format.Date(h.ChangedAtUtc.ToLocalTime(), includeTime: true),
                 h.FromStatus is { } from ? Strings.RepairStatusName(from) : "-",
                 Strings.RepairStatusName(h.ToStatus), h.Note ?? string.Empty, h.StaffUsername);
         }
@@ -256,7 +256,7 @@ internal sealed class RepairDetailsForm : AppForm
         _approvals.Rows.Clear();
         foreach (var a in detail.Approvals)
         {
-            _approvals.Rows.Add(a.ApprovedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), ServiceSupport.Money(a.Amount), a.Note ?? string.Empty, a.StaffUsername);
+            _approvals.Rows.Add(Format.Date(a.ApprovedAtUtc.ToLocalTime(), includeTime: true), Format.Money(a.Amount), a.Note ?? string.Empty, a.StaffUsername);
         }
 
         UpdateButtons();

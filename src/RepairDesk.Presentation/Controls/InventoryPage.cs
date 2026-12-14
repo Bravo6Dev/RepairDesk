@@ -14,7 +14,7 @@ internal sealed class InventoryPage : UserControl
     private readonly CheckBox _lowOnly = new() { Text = Strings.LowStockOnly, AutoSize = true, RightToLeft = RightToLeft.Yes, Anchor = AnchorStyles.Right, Margin = new Padding(3, 10, 3, 3) };
     private readonly AntdUI.Button _searchButton = FormBuilder.ActionButton(Strings.Search, AntdUI.TTypeMini.Primary, 90);
     private readonly DataGridView _grid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
+    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
     private readonly AntdUI.Button _add = FormBuilder.ActionButton(Strings.Add, AntdUI.TTypeMini.Primary);
     private readonly AntdUI.Button _edit = FormBuilder.ActionButton(Strings.Edit);
     private readonly AntdUI.Button _delete = FormBuilder.ActionButton(Strings.Delete);
@@ -30,10 +30,10 @@ internal sealed class InventoryPage : UserControl
         _staffAccountId = staffAccountId;
 
         RightToLeft = RightToLeft.Yes;
-        BackColor = Ui.Surface;
-        Padding = new Padding(Ui.Gap);
+        BackColor = Theme.Colors.AppBackground;
+        Padding = new Padding(Theme.Space.Md);
 
-        var title = new Label { Text = Strings.InventoryTitle, Font = Ui.Heading, Dock = DockStyle.Top, Height = 40 };
+        var title = new Label { Text = Strings.InventoryTitle, Font = Theme.Type.PageTitle, Dock = DockStyle.Top, Height = 40 };
 
         var searchRow = new TableLayoutPanel
         {
@@ -147,14 +147,14 @@ internal sealed class InventoryPage : UserControl
         {
             var index = _grid.Rows.Add(
                 item.Name, item.Sku, item.Category,
-                ServiceSupport.Money(item.PurchasePrice), ServiceSupport.Money(item.SellingPrice),
+                Format.Money(item.PurchasePrice), Format.Money(item.SellingPrice),
                 item.Quantity, item.MinStock, item.IsLowStock ? Strings.StockLow : Strings.StockOk);
             var row = _grid.Rows[index];
             row.Tag = item;
             if (item.IsLowStock)
             {
-                row.Cells["status"].Style.ForeColor = Ui.Danger;
-                row.Cells["quantity"].Style.ForeColor = Ui.Danger;
+                row.Cells["status"].Style.ForeColor = Theme.Colors.Error;
+                row.Cells["quantity"].Style.ForeColor = Theme.Colors.Error;
             }
 
             if (item.Id == selectedId)

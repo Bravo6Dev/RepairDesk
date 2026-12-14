@@ -30,7 +30,6 @@ namespace RepairDesk.Presentation.Forms
             //
             // navPanel (Dock.Left is the right-hand side because the form is mirrored)
             //
-            navPanel.BackColor = Color.FromArgb(31, 41, 55);
             navPanel.Controls.Add(navList);
             navPanel.Controls.Add(bottomPanel);
             navPanel.Controls.Add(appNameLabel);
@@ -40,22 +39,17 @@ namespace RepairDesk.Presentation.Forms
             //
             // appNameLabel
             //
-            appNameLabel.BackColor = Color.FromArgb(31, 41, 55);
             appNameLabel.Dock = DockStyle.Top;
-            appNameLabel.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-            appNameLabel.ForeColor = Color.White;
             appNameLabel.Height = 64;
             appNameLabel.Name = "appNameLabel";
             appNameLabel.TextAlign = ContentAlignment.MiddleCenter;
             //
             // navList
             //
-            navList.BackColor = Color.FromArgb(31, 41, 55);
             navList.BorderStyle = BorderStyle.None;
             navList.Dock = DockStyle.Fill;
             navList.DrawMode = DrawMode.OwnerDrawFixed;
             navList.IntegralHeight = false;
-            navList.ItemHeight = 44;
             navList.Name = "navList";
             navList.DrawItem += navList_DrawItem;
             navList.SelectedIndexChanged += navList_SelectedIndexChanged;
@@ -72,7 +66,6 @@ namespace RepairDesk.Presentation.Forms
             // userLabel
             //
             userLabel.Dock = DockStyle.Top;
-            userLabel.ForeColor = Color.FromArgb(209, 213, 219);
             userLabel.Height = 30;
             userLabel.Name = "userLabel";
             userLabel.TextAlign = ContentAlignment.MiddleRight;
@@ -86,7 +79,6 @@ namespace RepairDesk.Presentation.Forms
             //
             // contentPanel
             //
-            contentPanel.BackColor = Color.White;
             contentPanel.Dock = DockStyle.Fill;
             contentPanel.Name = "contentPanel";
             //

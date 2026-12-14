@@ -17,6 +17,10 @@ internal sealed partial class FirstRunSetupForm : AppForm
     public FirstRunSetupForm()
     {
         InitializeComponent();
+        titleLabel.Font = Theme.Type.PageTitle;
+        errorLabel.ForeColor = Theme.Colors.Error;
+        submitButton.Font = Theme.Type.Button;
+        introLabel.ForeColor = Theme.Colors.TextSecondary;
     }
 
     public FirstRunSetupForm(AuthService auth) : this()

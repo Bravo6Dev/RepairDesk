@@ -1,3 +1,5 @@
+global using RepairDesk.Presentation.Design;
+
 namespace RepairDesk.Presentation;
 
 internal static class Program
@@ -11,6 +13,7 @@ internal static class Program
         }
 
         ApplicationConfiguration.Initialize();
+        Theme.Initialize();
 #if DEBUG
         if (args.FirstOrDefault(a => a.StartsWith("--spike", StringComparison.Ordinal)) is { } spike)
         {

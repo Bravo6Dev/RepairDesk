@@ -23,6 +23,11 @@ internal sealed partial class MainForm : AppForm
     public MainForm()
     {
         InitializeComponent();
+        navPanel.BackColor = navList.BackColor = Theme.Colors.Sidebar;
+        appNameLabel.Font = Theme.Type.BrandMark;
+        appNameLabel.ForeColor = Theme.Colors.Surface;
+        userLabel.ForeColor = Theme.Colors.Selected;
+        logoutButton.Font = Theme.Type.Button;
     }
 
     /// <summary>Without services every module shows the empty "coming soon" page (debug previews only).</summary>
@@ -57,6 +62,7 @@ internal sealed partial class MainForm : AppForm
         logoutButton.Text = Strings.Logout;
         userLabel.Text = Strings.SignedInAs + _session?.Username;
 
+        navList.ItemHeight = Theme.Scale(navList, Theme.Sizes.NavItem);
         navList.Items.AddRange([.. Strings.Modules]);
         navList.SelectedIndex = 0;
 
@@ -107,16 +113,16 @@ internal sealed partial class MainForm : AppForm
         }
 
         var selected = (e.State & DrawItemState.Selected) != 0;
-        using var back = new SolidBrush(selected ? Ui.NavSelected : Ui.NavBack);
+        using var back = new SolidBrush(selected ? Theme.Colors.SidebarSelected : Theme.Colors.Sidebar);
         e.Graphics.FillRectangle(back, e.Bounds);
 
-        var textBounds = Rectangle.Inflate(e.Bounds, -16, 0);
+        var textBounds = Rectangle.Inflate(e.Bounds, -Theme.Scale(navList, Theme.Space.Lg), 0);
         TextRenderer.DrawText(
             e.Graphics,
             navList.Items[e.Index]?.ToString(),
             e.Font,
             textBounds,
-            Color.White,
+            Theme.Colors.Surface,
             TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.RightToLeft);
     }
 

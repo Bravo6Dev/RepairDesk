@@ -13,7 +13,7 @@ internal sealed class CustomersPage : UserControl
     private readonly TextBox _search = new() { Dock = DockStyle.Fill, RightToLeft = RightToLeft.Yes, PlaceholderText = Strings.SearchHint, Margin = new Padding(3, 8, 3, 3) };
     private readonly AntdUI.Button _searchButton = FormBuilder.ActionButton(Strings.Search, AntdUI.TTypeMini.Primary, 90);
     private readonly DataGridView _grid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
+    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
     private readonly AntdUI.Button _add = FormBuilder.ActionButton(Strings.Add, AntdUI.TTypeMini.Primary);
     private readonly AntdUI.Button _edit = FormBuilder.ActionButton(Strings.Edit);
     private readonly AntdUI.Button _delete = FormBuilder.ActionButton(Strings.Delete);
@@ -27,10 +27,10 @@ internal sealed class CustomersPage : UserControl
         _devices = devices;
 
         RightToLeft = RightToLeft.Yes;
-        BackColor = Ui.Surface;
-        Padding = new Padding(Ui.Gap);
+        BackColor = Theme.Colors.AppBackground;
+        Padding = new Padding(Theme.Space.Md);
 
-        var title = new Label { Text = Strings.CustomersTitle, Font = Ui.Heading, Dock = DockStyle.Top, Height = 40 };
+        var title = new Label { Text = Strings.CustomersTitle, Font = Theme.Type.PageTitle, Dock = DockStyle.Top, Height = 40 };
 
         var searchRow = new TableLayoutPanel
         {

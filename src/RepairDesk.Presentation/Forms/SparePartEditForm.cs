@@ -57,9 +57,9 @@ internal sealed class SparePartEditForm : AppForm
             Text = existing is null ? Strings.OpeningQuantityNote : Strings.QuantityNote,
             Dock = DockStyle.Bottom,
             Height = 40,
-            ForeColor = Ui.Muted,
+            ForeColor = Theme.Colors.TextSecondary,
             RightToLeft = RightToLeft.Yes,
-            Padding = new Padding(Ui.Gap, 0, Ui.Gap, 0),
+            Padding = new Padding(Theme.Space.Md, 0, Theme.Space.Md, 0),
         };
 
         var bar = FormBuilder.ButtonBar();

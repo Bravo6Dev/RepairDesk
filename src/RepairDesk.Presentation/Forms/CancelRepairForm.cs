@@ -48,8 +48,8 @@ internal sealed class CancelRepairForm : AppForm
 
         var hint = new Label
         {
-            Text = Strings.CancelReturnsHint, Dock = DockStyle.Top, Height = 44, ForeColor = Ui.Muted,
-            RightToLeft = RightToLeft.Yes, Padding = new Padding(Ui.Gap, 0, Ui.Gap, 0),
+            Text = Strings.CancelReturnsHint, Dock = DockStyle.Top, Height = 44, ForeColor = Theme.Colors.TextSecondary,
+            RightToLeft = RightToLeft.Yes, Padding = new Padding(Theme.Space.Md, 0, Theme.Space.Md, 0),
         };
 
         var bar = FormBuilder.ButtonBar();

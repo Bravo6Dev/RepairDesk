@@ -33,8 +33,8 @@ internal sealed class ReportsPage : UserControl
     private readonly Label _customerLabel = new() { Text = Strings.ReportPickCustomer, AutoSize = true, Anchor = AnchorStyles.Right };
     private readonly AntdUI.Button _run = FormBuilder.ActionButton(Strings.RunReport, AntdUI.TTypeMini.Primary, 130);
     private readonly DataGridView _grid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _summary = new() { Dock = DockStyle.Bottom, Height = 30, Font = new Font(Ui.FontFamily, 10f, FontStyle.Bold) };
-    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
+    private readonly Label _summary = new() { Dock = DockStyle.Bottom, Height = 30, Font = Theme.Type.Emphasis };
+    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
     private bool _busy;
 
     public ReportsPage(ReportQueries reports, RepairService repairs, CustomerService customers)
@@ -44,11 +44,11 @@ internal sealed class ReportsPage : UserControl
         _customers = customers;
 
         RightToLeft = RightToLeft.Yes;
-        BackColor = Ui.Surface;
-        Padding = new Padding(Ui.Gap);
+        BackColor = Theme.Colors.AppBackground;
+        Padding = new Padding(Theme.Space.Md);
 
-        var title = new Label { Text = Strings.ReportsTitle, Font = Ui.Heading, Dock = DockStyle.Top, Height = 40 };
-        var note = new Label { Text = Strings.ReportsPreviewNote, Dock = DockStyle.Top, Height = 24, ForeColor = Ui.Muted, Font = Ui.Small };
+        var title = new Label { Text = Strings.ReportsTitle, Font = Theme.Type.PageTitle, Dock = DockStyle.Top, Height = 40 };
+        var note = new Label { Text = Strings.ReportsPreviewNote, Dock = DockStyle.Top, Height = 24, ForeColor = Theme.Colors.TextSecondary, Font = Theme.Type.Caption };
 
         _kind.DataSource = Kinds.Select(k => k.Title).ToList();
         _grouping.DataSource = new[] { Strings.GroupByDay, Strings.GroupByMonth };
@@ -117,7 +117,7 @@ internal sealed class ReportsPage : UserControl
 
     private static ComboBox Combo() => new() { DropDownStyle = ComboBoxStyle.DropDownList, RightToLeft = RightToLeft.Yes, Width = 190, Margin = new Padding(3, 4, 3, 3) };
 
-    private static DateTimePicker DatePicker() => new() { Format = DateTimePickerFormat.Short, RightToLeft = RightToLeft.Yes, RightToLeftLayout = true, Width = 130, Margin = new Padding(3, 4, 3, 3) };
+    private static DateTimePicker DatePicker() => new() { Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy'/'MM'/'dd", RightToLeft = RightToLeft.Yes, RightToLeftLayout = true, Width = 130, Margin = new Padding(3, 4, 3, 3) };
 
     private Kind Current => Kinds[Math.Max(_kind.SelectedIndex, 0)].Kind;
 
@@ -155,7 +155,7 @@ internal sealed class ReportsPage : UserControl
         }
     }
 
-    private static string Day(DateTime utc) => ReportingCalendar.LocalDate(utc).ToString("yyyy-MM-dd");
+    private static string Day(DateTime utc) => Format.Date(ReportingCalendar.LocalDate(utc));
     private static string Day(DateTime? utc) => utc is { } v ? Day(v) : "-";
 
     private async Task RunAsync()
@@ -224,23 +224,23 @@ internal sealed class ReportsPage : UserControl
                         return;
                     }
 
-                    SetColumns((Strings.Description, 3f), (Strings.Quantity, 1f), (Strings.Amount, 1.2f), (Strings.TotalLabel, 1.2f));
+                    SetColumns((Strings.Description, 3f), (Strings.Quantity, 1f), (Format.MoneyHeader(Strings.Amount), 1.2f), (Format.MoneyHeader(Strings.TotalLabel), 1.2f));
                     _grid.Rows.Add($"{report.InvoiceNumber} / {report.RepairNumber} - {report.CustomerName} ({report.DeviceName})", "", "", "");
-                    _grid.Rows.Add(Strings.LaborLabel, "", "", ServiceSupport.Money(report.LaborAmount));
+                    _grid.Rows.Add(Strings.LaborLabel, "", "", Format.Money(report.LaborAmount));
                     foreach (var line in report.Lines)
                     {
-                        _grid.Rows.Add($"{line.PartName} ({line.Sku})", line.Quantity, ServiceSupport.Money(line.UnitPrice), ServiceSupport.Money(line.LineTotal));
+                        _grid.Rows.Add($"{line.PartName} ({line.Sku})", line.Quantity, Format.Money(line.UnitPrice), Format.Money(line.LineTotal));
                     }
 
-                    _grid.Rows.Add(Strings.SubtotalLabel, "", "", ServiceSupport.Money(report.Subtotal));
-                    _grid.Rows.Add(Strings.DiscountLabel, "", "", ServiceSupport.Money(report.Discount));
-                    _grid.Rows.Add(Strings.TotalLabel, "", "", ServiceSupport.Money(report.Total));
+                    _grid.Rows.Add(Strings.SubtotalLabel, "", "", Format.Money(report.Subtotal));
+                    _grid.Rows.Add(Strings.DiscountLabel, "", "", Format.Money(report.Discount));
+                    _grid.Rows.Add(Strings.TotalLabel, "", "", Format.Money(report.Total));
                     foreach (var payment in report.Payments)
                     {
-                        _grid.Rows.Add($"{Strings.PaymentLabel} {Day(payment.PaidAtUtc)}", "", "", ServiceSupport.Money(payment.Amount));
+                        _grid.Rows.Add($"{Strings.PaymentLabel} {Day(payment.PaidAtUtc)}", "", "", Format.Money(payment.Amount));
                     }
 
-                    _grid.Rows.Add(Strings.RemainingLabel, "", "", ServiceSupport.Money(report.Outstanding));
+                    _grid.Rows.Add(Strings.RemainingLabel, "", "", Format.Money(report.Outstanding));
                 };
             }
 
@@ -249,13 +249,13 @@ internal sealed class ReportsPage : UserControl
                 var report = await _reports.RevenueByPeriodAsync(from!.Value, to!.Value, grouping, ct);
                 return () =>
                 {
-                    SetColumns((Strings.Period, 1.5f), (Strings.PaymentsCount, 1f), (Strings.Total, 1.5f));
+                    SetColumns((Strings.Period, 1.5f), (Strings.PaymentsCount, 1f), (Format.MoneyHeader(Strings.Total), 1.5f));
                     foreach (var row in report.Rows)
                     {
-                        _grid.Rows.Add(grouping == RevenueGrouping.Month ? row.PeriodStart.ToString("yyyy-MM") : row.PeriodStart.ToString("yyyy-MM-dd"), row.PaymentCount, ServiceSupport.Money(row.Total));
+                        _grid.Rows.Add(grouping == RevenueGrouping.Month ? Format.Month(row.PeriodStart) : Format.Date(row.PeriodStart), row.PaymentCount, Format.Money(row.Total));
                     }
 
-                    _summary.Text = Strings.ReportTotalPrefix + ServiceSupport.Money(report.Total);
+                    _summary.Text = Strings.ReportTotalPrefix + Format.Total(report.Total);
                 };
             }
 
@@ -323,12 +323,12 @@ internal sealed class ReportsPage : UserControl
 
                     SetColumns(
                         (Strings.RepairNumber, 1f), (Strings.Device, 1.5f), (Strings.Status, 1f), (Strings.ReceivedOn, 1f),
-                        (Strings.CompletedOn, 1f), (Strings.DeliveredOn, 1f), (Strings.InvoiceNumberLabel, 1f), (Strings.InvoiceTotalLabel, 1f));
+                        (Strings.CompletedOn, 1f), (Strings.DeliveredOn, 1f), (Strings.InvoiceNumberLabel, 1f), (Format.MoneyHeader(Strings.InvoiceTotalLabel), 1f));
                     foreach (var row in report.Repairs)
                     {
                         _grid.Rows.Add(
                             row.RepairNumber, row.DeviceName, Strings.RepairStatusName(row.Status), Day(row.ReceivedAtUtc),
-                            Day(row.CompletedAtUtc), Day(row.DeliveredAtUtc), row.InvoiceNumber ?? "-", row.InvoiceTotal is { } t ? ServiceSupport.Money(t) : "-");
+                            Day(row.CompletedAtUtc), Day(row.DeliveredAtUtc), row.InvoiceNumber ?? "-", row.InvoiceTotal is { } t ? Format.Money(t) : "-");
                     }
 
                     _summary.Text = report.CustomerName + " - " + report.Phone;
@@ -342,14 +342,14 @@ internal sealed class ReportsPage : UserControl
                 {
                     SetColumns(
                         (Strings.InvoiceNumberLabel, 1f), (Strings.RepairNumber, 1f), (Strings.Customer, 1.5f), (Strings.IssuedOn, 1f),
-                        (Strings.TotalLabel, 1f), (Strings.PaidLabel, 1f), (Strings.RemainingLabel, 1f));
+                        (Format.MoneyHeader(Strings.TotalLabel), 1f), (Format.MoneyHeader(Strings.PaidLabel), 1f), (Format.MoneyHeader(Strings.RemainingLabel), 1f));
                     foreach (var row in report.Rows)
                     {
                         _grid.Rows.Add(
-                            row.InvoiceNumber, row.RepairNumber, row.CustomerName, Day(row.IssuedAtUtc), ServiceSupport.Money(row.Total), ServiceSupport.Money(row.PaidAmount), ServiceSupport.Money(row.Remaining));
+                            row.InvoiceNumber, row.RepairNumber, row.CustomerName, Day(row.IssuedAtUtc), Format.Money(row.Total), Format.Money(row.PaidAmount), Format.Money(row.Remaining));
                     }
 
-                    _summary.Text = Strings.ReportTotalPrefix + ServiceSupport.Money(report.TotalRemaining);
+                    _summary.Text = Strings.ReportTotalPrefix + Format.Total(report.TotalRemaining);
                 };
             }
         }

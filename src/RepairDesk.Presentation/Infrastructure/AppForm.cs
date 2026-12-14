@@ -7,7 +7,8 @@ internal class AppForm : Form
     {
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
-        Font = Ui.Body;
-        BackColor = Ui.Surface;
+        Font = Theme.Type.Body;
+        ForeColor = Theme.Colors.TextPrimary;
+        BackColor = Theme.Colors.AppBackground;
     }
 }

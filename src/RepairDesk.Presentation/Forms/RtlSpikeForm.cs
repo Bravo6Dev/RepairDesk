@@ -25,7 +25,7 @@ public sealed class RtlSpikeForm : Form
         Text = "RtlSpike (debug)";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
-        Font = new Font("Segoe UI", 10f);
+        Font = Theme.Type.Body;
         ClientSize = new Size(1100, 800);
         StartPosition = FormStartPosition.CenterScreen;
         BuildUi();
@@ -81,7 +81,7 @@ public sealed class RtlSpikeForm : Form
         AddRow(grid, 4, "خانة اختيار", antCheck, nativeCheck);
 
         // Button (+ Message / Modal triggers)
-        var antButton = new AntdUI.Button { Text = "حفظ ومتابعة", Type = AntdUI.TTypeMini.Primary, Dock = DockStyle.Fill };
+        var antButton = new AntdUI.Button { Font = Theme.Type.Button, Text = "حفظ ومتابعة", Type = AntdUI.TTypeMini.Primary, Dock = DockStyle.Fill };
         antButton.Click += (_, _) => AntdUI.Message.success(this, "تم الحفظ بنجاح: R-000123");
         var nativeButton = new Button { Text = "حفظ ومتابعة", Dock = DockStyle.Fill, RightToLeft = RightToLeft.Yes };
         nativeButton.Click += (_, _) => MessageBox.Show(this, "تم الحفظ بنجاح: R-000123", "RepairDesk", MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
@@ -163,9 +163,9 @@ public sealed class RtlSpikeForm : Form
     private static void AddHeader(TableLayoutPanel grid, int row, string antdui, string native)
     {
         grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-        grid.Controls.Add(new Label { Text = "المكوّن", AutoSize = true, Font = new Font("Segoe UI", 10f, FontStyle.Bold) }, 0, row);
-        grid.Controls.Add(new Label { Text = antdui, AutoSize = true, Font = new Font("Segoe UI", 10f, FontStyle.Bold) }, 1, row);
-        grid.Controls.Add(new Label { Text = native, AutoSize = true, Font = new Font("Segoe UI", 10f, FontStyle.Bold) }, 2, row);
+        grid.Controls.Add(new Label { Text = "المكوّن", AutoSize = true, Font = Theme.Type.Emphasis }, 0, row);
+        grid.Controls.Add(new Label { Text = antdui, AutoSize = true, Font = Theme.Type.Emphasis }, 1, row);
+        grid.Controls.Add(new Label { Text = native, AutoSize = true, Font = Theme.Type.Emphasis }, 2, row);
     }
 
     private static void AddRow(TableLayoutPanel grid, int row, string caption, Control antdui, Control native)

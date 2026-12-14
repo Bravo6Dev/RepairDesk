@@ -8,6 +8,9 @@ internal sealed partial class ComingSoonPage : UserControl
     public ComingSoonPage()
     {
         InitializeComponent();
+        moduleLabel.Font = Theme.Type.SectionTitle;
+        moduleLabel.ForeColor = detailLabel.ForeColor = Theme.Colors.TextSecondary;
+        soonLabel.Font = Theme.Type.Kpi;
     }
 
     public ComingSoonPage(string moduleTitle) : this()

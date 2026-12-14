@@ -144,3 +144,15 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 | Double-submit guard on every save/confirm button (fast double click creates one record) | Passed |
 | Full RTL pass: Arabic and mixed Arabic/Latin input, caret and selection, grid column order and scrolling, dropdowns, date pickers, right-side navigation, dialogs, resize, DPI 100/125/150% | Passed |
 | Release build (`dotnet build RepairDesk.slnx -c Release`) starts, shows no `--preview`/`--spike` entry points, and `--seed-demo` still works | Passed |
+
+## Redesign — foundation (#14)
+
+2026-12-14 on the development Windows machine, with Almarai installed. A temporary external startup hook recorded the running controls and captured the previews. No test harness ships with the application.
+
+| Check | Result |
+|---|---|
+| Debug build and Release publish | Four TTF files and OFL.txt matched source hashes in both outputs. |
+| Release startup | Startup form used Almarai, with Almarai Bold buttons. Removing ExtraBold from the publish copy produced a FailureLog trace and the startup form opened with Segoe UI. |
+| Local debug login and RTL spike | Inspected the login preview and spike. Native TextBox, ComboBox, DataGridView and labels reported Almarai. The native text box displayed the Arabic printer label and Latin HP LaserJet identifier in order. The experimental AntdUI Input still reversed Latin text. The AntdUI primary button rendered brown. |
+| Published app without installed Almarai | Not run. Windows Sandbox was unavailable. Verify native controls, labels, AntdUI buttons and mixed Arabic with HP LaserJet SN: ABC-12345 on a clean Windows machine. |
+| Interactive RTL, caret, dropdowns and 100/125/150% laptop matrix | Not run for this change. |

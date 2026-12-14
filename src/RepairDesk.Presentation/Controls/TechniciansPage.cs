@@ -12,8 +12,8 @@ internal sealed class TechniciansPage : UserControl
     private readonly TextBox _search = new() { Dock = DockStyle.Fill, RightToLeft = RightToLeft.Yes, PlaceholderText = Strings.TechnicianSearchHint, Margin = new Padding(3, 8, 3, 3) };
     private readonly AntdUI.Button _searchButton = FormBuilder.ActionButton(Strings.Search, AntdUI.TTypeMini.Primary, 90);
     private readonly DataGridView _grid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
-    private readonly Label _workload = new() { Dock = DockStyle.Bottom, Height = 110, ForeColor = Ui.Muted, RightToLeft = RightToLeft.Yes, Padding = new Padding(0, 6, 0, 0) };
+    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
+    private readonly Label _workload = new() { Dock = DockStyle.Bottom, Height = 110, ForeColor = Theme.Colors.TextSecondary, RightToLeft = RightToLeft.Yes, Padding = new Padding(0, 6, 0, 0) };
     private readonly AntdUI.Button _add = FormBuilder.ActionButton(Strings.Add, AntdUI.TTypeMini.Primary);
     private readonly AntdUI.Button _edit = FormBuilder.ActionButton(Strings.Edit);
     private readonly AntdUI.Button _delete = FormBuilder.ActionButton(Strings.Delete);
@@ -25,10 +25,10 @@ internal sealed class TechniciansPage : UserControl
         _technicians = technicians;
 
         RightToLeft = RightToLeft.Yes;
-        BackColor = Ui.Surface;
-        Padding = new Padding(Ui.Gap);
+        BackColor = Theme.Colors.AppBackground;
+        Padding = new Padding(Theme.Space.Md);
 
-        var title = new Label { Text = Strings.TechniciansTitle, Font = Ui.Heading, Dock = DockStyle.Top, Height = 40 };
+        var title = new Label { Text = Strings.TechniciansTitle, Font = Theme.Type.PageTitle, Dock = DockStyle.Top, Height = 40 };
 
         var searchRow = new TableLayoutPanel
         {

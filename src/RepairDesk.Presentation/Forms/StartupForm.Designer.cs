@@ -62,8 +62,6 @@ namespace RepairDesk.Presentation.Forms
             //
             errorTitleLabel.AutoSize = true;
             errorTitleLabel.Dock = DockStyle.Fill;
-            errorTitleLabel.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
-            errorTitleLabel.ForeColor = Color.FromArgb(207, 19, 34);
             errorTitleLabel.Name = "errorTitleLabel";
             errorTitleLabel.Padding = new Padding(0, 0, 0, 12);
             //

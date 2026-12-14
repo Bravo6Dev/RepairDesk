@@ -10,7 +10,7 @@ internal sealed class MovementsForm : AppForm
     private readonly SparePartListItem _part;
     private readonly CancellationTokenSource _cts = new();
     private readonly DataGridView _grid = FormBuilder.ReadOnlyGrid();
-    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Ui.Muted, BackColor = Ui.Card };
+    private readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary, BackColor = Theme.Colors.Surface };
     private readonly AntdUI.Button _close = FormBuilder.ActionButton(Strings.Close);
 
     public MovementsForm(InventoryService service, SparePartListItem part)
@@ -85,7 +85,7 @@ internal sealed class MovementsForm : AppForm
         {
             var delta = item.QuantityDelta > 0 ? $"+{item.QuantityDelta}" : item.QuantityDelta.ToString();
             _grid.Rows.Add(
-                item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
+                Format.Date(item.CreatedAtUtc.ToLocalTime(), includeTime: true),
                 Strings.MovementTypeName(item.Type),
                 delta,
                 item.Reason ?? string.Empty,
