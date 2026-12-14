@@ -1,5 +1,7 @@
 # Manual RTL smoke results
 
+> Historical findings. The experimental RTL form and debug switches were removed in #15. The [redesign](ui-redesign-spec.md) supersedes the provisional control choices. See [redesign checks](rtl-smoke-results.md#redesign--shell-15) for the current shell.
+
 Recorded 2026-12-12: the project owner ran the manual RTL checks on Windows and reported them all good ("RTL is good"). Rows are marked Passed on that blanket report; no per-row notes or fallbacks were reported.
 
 ## Slice 1: Customers and devices
@@ -156,3 +158,15 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 | Local debug login and RTL spike | Inspected the login preview and spike. Native TextBox, ComboBox, DataGridView and labels reported Almarai. The native text box displayed the Arabic printer label and Latin HP LaserJet identifier in order. The experimental AntdUI Input still reversed Latin text. The AntdUI primary button rendered brown. |
 | Published app without installed Almarai | Not run. Windows Sandbox was unavailable. Verify native controls, labels, AntdUI buttons and mixed Arabic with HP LaserJet SN: ABC-12345 on a clean Windows machine. |
 | Interactive RTL, caret, dropdowns and 100/125/150% laptop matrix | Not run for this change. |
+
+## Redesign — shell (#15)
+
+2026-12-14, Windows at 96 DPI (1920×1080). A temporary external launcher exercised the application with isolated PostgreSQL demo data and supplied a disposable record page for navigation checks. Screenshots were captured at 100% scaling.
+
+| Check | Result |
+|---|---|
+| Login and logout | Login opened the maximized dashboard. Logout returned to login. The restored minimum was 916×519 including the frame. |
+| Sidebar | All six modules opened in order. The sidebar collapsed and expanded. Hovering on the rail showed the Arabic repair orders tooltip. |
+| Pushed record | Breadcrumb activation and Esc returned to the parent. Switching modules cleared the record. Simulated writing blocked switching and closing. Stay kept the record, Save awaited completion, and Discard invoked the discard action. The success banner hid after four seconds. |
+| Keyboard | The temporary page received all six shortcuts. On Customers, Ctrl+F focused search, Delete edited text, F5 filtered and restored the seeded rows, Enter opened details and Ctrl+N opened creation. The grid deletion confirmation was not independently verified. |
+| Other displays | Not run on a physical 1366×768 display, at 125% or 150%, or across monitors. |

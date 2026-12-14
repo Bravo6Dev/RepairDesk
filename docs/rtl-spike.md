@@ -1,5 +1,7 @@
 # AntdUI RTL spike (slice 0)
 
+> Historical findings. The experimental RTL form and debug switches were removed in #15. The [redesign](ui-redesign-spec.md) supersedes the provisional control choices. See [redesign checks](rtl-smoke-results.md#redesign--shell-15) for the current shell.
+
 Status: first pass. Only what was seen in screenshots is recorded; nothing here was tested by a human typing or clicking. Every decision below is **provisional** until the human checks at the end are done. The screenshots were not committed, so these observations cannot be re-checked from the repository; re-run `RepairDesk.Presentation.exe --spike` (Debug build) to reproduce them.
 
 Update 2026-12-12: the project owner reported the manual RTL checks (Arabic typing, caret, DPI, real login flow) as good. Provisional decisions above are confirmed on that blanket report; no per-item notes were given.

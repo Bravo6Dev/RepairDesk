@@ -5,7 +5,7 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Controls;
 
 /// <summary>Repair list with search and active-only filter; reception and the details form open from here.</summary>
-internal sealed class RepairsPage : UserControl
+internal sealed class RepairsPage : ShellPage
 {
     private readonly RepairService _repairs;
     private readonly CustomerService _customers;
@@ -25,6 +25,7 @@ internal sealed class RepairsPage : UserControl
 
     public RepairsPage(RepairService repairs, CustomerService customers, TechnicianService technicians, InventoryService inventory, BillingService billing, int staffAccountId)
     {
+        BindListShortcuts(_search, _grid, _searchButton, _receive, _open);
         _repairs = repairs;
         _customers = customers;
         _technicians = technicians;

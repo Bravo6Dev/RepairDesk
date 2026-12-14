@@ -4,7 +4,7 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Controls;
 
 /// <summary>Dashboard: four headline figures, the repair status distribution and the twelve-month revenue trend. Read-only.</summary>
-internal sealed class DashboardPage : UserControl
+internal sealed class DashboardPage : ShellPage
 {
     private readonly DashboardService _dashboard;
     private readonly CancellationTokenSource _cts = new();
@@ -20,6 +20,7 @@ internal sealed class DashboardPage : UserControl
 
     public DashboardPage(DashboardService dashboard)
     {
+        Bind(Keys.F5, _refresh);
         _dashboard = dashboard;
 
         RightToLeft = RightToLeft.Yes;

@@ -5,7 +5,7 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Controls;
 
 /// <summary>Spare parts list with search, low-stock filter, add/edit/delete, stock in, adjustment and movements.</summary>
-internal sealed class InventoryPage : UserControl
+internal sealed class InventoryPage : ShellPage
 {
     private readonly InventoryService _inventory;
     private readonly int _staffAccountId;
@@ -23,9 +23,11 @@ internal sealed class InventoryPage : UserControl
     private readonly AntdUI.Button _movements = FormBuilder.ActionButton(Strings.Movements);
     private int _loadSequence;
     private bool _busy;
+    public override bool IsWriting => _busy;
 
     public InventoryPage(InventoryService inventory, int staffAccountId)
     {
+        BindListShortcuts(_search, _grid, _searchButton, _add, _edit, _delete);
         _inventory = inventory;
         _staffAccountId = staffAccountId;
 

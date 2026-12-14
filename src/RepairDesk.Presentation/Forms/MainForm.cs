@@ -4,130 +4,240 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
 
-/// <summary>
-/// Application shell: navigation on the right (the form is mirrored, so a Left-docked panel appears on the right)
-/// and the selected module page in the content area. Closes with <see cref="DialogResult.Retry"/> on logout.
-/// </summary>
 internal sealed partial class MainForm : AppForm
 {
-    private readonly StaffSession? _session;
-    private readonly CustomerService? _customers;
-    private readonly DeviceService? _devices;
-    private readonly TechnicianService? _technicians;
-    private readonly InventoryService? _inventory;
-    private readonly RepairService? _repairs;
-    private readonly BillingService? _billing;
-    private readonly DashboardService? _dashboard;
-    private readonly ReportQueries? _reportQueries;
+    private readonly Stack<(string Title, ShellPage Page)> _history = new();
+    private readonly LinkLabel _back = new()
+    {
+        Dock = DockStyle.Top, TextAlign = ContentAlignment.MiddleLeft,
+        LinkColor = Theme.Colors.Primary, ActiveLinkColor = Theme.Colors.PrimaryHover,
+        Font = Theme.Type.Emphasis, Visible = false, UseMnemonic = false,
+    };
+    private readonly Label _success = new()
+    {
+        Dock = DockStyle.Top, Visible = false, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false,
+        ForeColor = Theme.Colors.Success, BackColor = Theme.Colors.SuccessTint, Font = Theme.Type.Emphasis,
+    };
+    private readonly System.Windows.Forms.Timer _hideSuccess = new() { Interval = 4000 };
+    private bool _leaving;
+    private bool _closeApproved;
+    private SidebarButton? _selected;
+    private Rectangle _workingArea;
+    private bool _collapsed;
 
-    public MainForm()
+    public MainForm(StaffSession session, CustomerService customers, DeviceService devices,
+        TechnicianService technicians, InventoryService inventory, RepairService repairs,
+        BillingService billing, DashboardService dashboard, ReportQueries reportQueries)
     {
         InitializeComponent();
-        navPanel.BackColor = navList.BackColor = Theme.Colors.Sidebar;
-        appNameLabel.Font = Theme.Type.BrandMark;
-        appNameLabel.ForeColor = Theme.Colors.Surface;
-        userLabel.ForeColor = Theme.Colors.Selected;
-        logoutButton.Font = Theme.Type.Button;
-    }
-
-    /// <summary>Without services every module shows the empty "coming soon" page (debug previews only).</summary>
-    public MainForm(StaffSession session) : this()
-    {
-        _session = session;
-    }
-
-    public MainForm(StaffSession session, CustomerService customers, DeviceService devices, TechnicianService technicians, InventoryService inventory, RepairService repairs, BillingService billing, DashboardService dashboard, ReportQueries reportQueries)
-        : this(session)
-    {
-        _customers = customers;
-        _devices = devices;
-        _technicians = technicians;
-        _inventory = inventory;
-        _repairs = repairs;
-        _billing = billing;
-        _dashboard = dashboard;
-        _reportQueries = reportQueries;
-    }
-
-    protected override void OnLoad(EventArgs e)
-    {
-        base.OnLoad(e);
-        if (DesignMode)
-        {
-            return;
-        }
-
         Text = Strings.AppTitle;
-        appNameLabel.Text = Strings.AppName;
-        logoutButton.Text = Strings.Logout;
-        userLabel.Text = Strings.SignedInAs + _session?.Username;
-
-        navList.ItemHeight = Theme.Scale(navList, Theme.Sizes.NavItem);
-        navList.Items.AddRange([.. Strings.Modules]);
-        navList.SelectedIndex = 0;
-
-#if DEBUG
-        var spikeButton = new Button { Text = Strings.RtlSpike, Dock = DockStyle.Bottom, Height = 32 };
-        spikeButton.Click += (_, _) => new RtlSpikeForm().Show(this);
-        navPanel.Controls.Add(spikeButton);
-#endif
-    }
-
-    private void navList_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (navList.SelectedItem is not string title)
+        _hideSuccess.Tick += (_, _) =>
         {
-            return;
-        }
-
-        var previous = contentPanel.Controls.Cast<Control>().ToList();
-        Control page = title switch
-        {
-            Strings.Dashboard when _dashboard is not null =>
-                new DashboardPage(_dashboard) { Dock = DockStyle.Fill },
-            Strings.Reports when _reportQueries is not null && _repairs is not null && _customers is not null =>
-                new ReportsPage(_reportQueries, _repairs, _customers) { Dock = DockStyle.Fill },
-            Strings.Customers when _customers is not null && _devices is not null =>
-                new CustomersPage(_customers, _devices) { Dock = DockStyle.Fill },
-            Strings.Technicians when _technicians is not null =>
-                new TechniciansPage(_technicians) { Dock = DockStyle.Fill },
-            Strings.Inventory when _inventory is not null && _session is not null =>
-                new InventoryPage(_inventory, _session.StaffAccountId) { Dock = DockStyle.Fill },
-            Strings.Repairs when _repairs is not null && _customers is not null && _technicians is not null && _inventory is not null && _billing is not null && _session is not null =>
-                new RepairsPage(_repairs, _customers, _technicians, _inventory, _billing, _session.StaffAccountId) { Dock = DockStyle.Fill },
-            _ => new ComingSoonPage(title) { Dock = DockStyle.Fill },
+            _hideSuccess.Stop();
+            _success.Hide();
         };
-        contentPanel.Controls.Add(page);
-        foreach (var control in previous)
+        _back.LinkClicked += async (_, _) => await BackAsync();
+        contentPanel.Controls.Add(_back);
+        contentPanel.Controls.Add(_success);
+        var toggle = new SidebarButton(Strings.AppName, "MenuOutlined")
         {
-            contentPanel.Controls.Remove(control);
-            control.Dispose();
+            Font = Theme.Type.SectionTitle,
+        };
+        navPanel.Controls.Add(toggle);
+        var home = AddModule(Strings.Dashboard, "DashboardOutlined", () => new DashboardPage(dashboard));
+        AddModule(Strings.Repairs, "ToolOutlined",
+            () => new RepairsPage(repairs, customers, technicians, inventory, billing, session.StaffAccountId));
+        AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, devices));
+        AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(inventory, session.StaffAccountId));
+        AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
+        AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
+
+        var logout = new SidebarButton(Strings.Logout, "LogoutOutlined")
+        {
+            Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100, TabIndex = navPanel.Controls.Count,
+        };
+        logout.Click += (_, _) => DialogResult = DialogResult.Retry;
+        navPanel.Controls.Add(logout);
+        var user = new Label
+        {
+            Text = session.Username, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
+            TextAlign = ContentAlignment.MiddleCenter,
+            AutoEllipsis = true, UseMnemonic = false,
+        };
+        navPanel.Controls.Add(user);
+        user.BringToFront();
+        toggle.Click += (_, _) =>
+        {
+            _collapsed = !_collapsed;
+            UpdateSidebar();
+        };
+        Load += (_, _) =>
+        {
+            UpdateSidebar();
+            home.PerformClick();
+        };
+        DpiChanged += (_, _) => BeginInvoke(UpdateSidebar);
+
+        void UpdateSidebar()
+        {
+            var inset = Theme.Scale(this, Theme.Space.Lg);
+            _back.Padding = _success.Padding = new Padding(inset, 0, inset, 0);
+            navPanel.Width = Theme.Scale(this, _collapsed ? Theme.Sizes.Rail : Theme.Sizes.Sidebar);
+            toggle.Height = Theme.Scale(this, Theme.Sizes.Rail);
+            user.Height = Theme.Scale(this, Theme.Sizes.ControlHeight);
+            _back.Height = Theme.Scale(this, Theme.Sizes.ControlHeight);
+            _success.Height = Theme.Scale(this, Theme.Sizes.NavItem);
+            toggle.AccessibleName = _collapsed ? Strings.Expand : Strings.Collapse;
+            foreach (var button in navPanel.Controls.OfType<SidebarButton>())
+            {
+                if (button != toggle) button.Height = Theme.Scale(this, Theme.Sizes.NavItem);
+                tips.SetToolTip(button, button == toggle ? toggle.AccessibleName : _collapsed ? button.Text : null);
+            }
         }
     }
 
-    private void navList_DrawItem(object? sender, DrawItemEventArgs e)
+    private SidebarButton AddModule(string title, string icon, Func<ShellPage> create)
     {
-        if (e.Index < 0)
+        var button = new SidebarButton(title, icon) { Font = Theme.Type.Emphasis, TabIndex = navPanel.Controls.Count };
+        navPanel.Controls.Add(button);
+        button.BringToFront();
+        button.Click += async (_, _) =>
         {
+            if (button == _selected && _history.Count == 1) return;
+            if (!await CanLeaveAsync()) return;
+
+            var next = create();
+            while (_history.TryPop(out var entry)) entry.Page.Dispose();
+            ShowPage(title, next);
+            _selected?.SetSelected(false);
+            _selected = button;
+            button.SetSelected(true);
+        };
+        return button;
+    }
+
+    public void ShowSuccess(string message)
+    {
+        _hideSuccess.Stop();
+        _success.Text = message;
+        _success.Show();
+        _hideSuccess.Start();
+    }
+
+    public async Task PushAsync(string title, Func<ShellPage> create)
+    {
+        if (!await CanLeaveAsync()) return;
+        var next = create();
+        _history.Peek().Page.Hide();
+        ShowPage(title, next);
+    }
+
+    private void ShowPage(string title, ShellPage page)
+    {
+        page.Dock = DockStyle.Fill;
+        contentPanel.Controls.Add(page);
+        page.BringToFront();
+        _history.Push((title, page));
+        UpdateBreadcrumb();
+        page.Select();
+    }
+
+    private async Task BackAsync()
+    {
+        if (_history.Count < 2 || !await CanLeaveAsync()) return;
+        _history.Pop().Page.Dispose();
+        UpdateBreadcrumb();
+        var previous = _history.Peek().Page;
+        previous.Show();
+        previous.Select();
+    }
+
+    private void UpdateBreadcrumb()
+    {
+        _back.Visible = _history.Count > 1;
+        if (!_back.Visible) return;
+
+        var parent = _history.ElementAt(1).Title;
+        _back.Text = $"{parent}  ›  {_history.Peek().Title}";
+        _back.LinkArea = new LinkArea(0, parent.Length);
+    }
+
+    private async Task<bool> CanLeaveAsync()
+    {
+        if (_leaving) return false;
+        _leaving = true;
+        try
+        {
+            return !_history.TryPeek(out var current) || await current.Page.CanLeaveAsync();
+        }
+        finally
+        {
+            _leaving = false;
+        }
+    }
+
+    protected override async void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if (_closeApproved || e.Cancel) return;
+
+        var leave = CanLeaveAsync();
+        if (leave.IsCompletedSuccessfully)
+        {
+            e.Cancel = !leave.Result;
             return;
         }
 
-        var selected = (e.State & DrawItemState.Selected) != 0;
-        using var back = new SolidBrush(selected ? Theme.Colors.SidebarSelected : Theme.Colors.Sidebar);
-        e.Graphics.FillRectangle(back, e.Bounds);
-
-        var textBounds = Rectangle.Inflate(e.Bounds, -Theme.Scale(navList, Theme.Space.Lg), 0);
-        TextRenderer.DrawText(
-            e.Graphics,
-            navList.Items[e.Index]?.ToString(),
-            e.Font,
-            textBounds,
-            Theme.Colors.Surface,
-            TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.RightToLeft);
+        // The modal loop resets DialogResult when closing is cancelled. Preserve logout across an async save.
+        var result = DialogResult;
+        e.Cancel = true;
+        if (await leave && !IsDisposed)
+        {
+            _closeApproved = true;
+            DialogResult = result;
+            Close();
+        }
     }
 
-    private void logoutButton_Click(object? sender, EventArgs e)
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        DialogResult = DialogResult.Retry;
+        if (keyData is (Keys.Control | Keys.F) or (Keys.Control | Keys.N) or Keys.Enter or Keys.Delete or Keys.Escape or Keys.F5
+            && _history.TryPeek(out var current) && current.Page.HandleShortcut(keyData))
+        {
+            return true;
+        }
+
+        if (keyData == Keys.Escape && _history.Count > 1)
+        {
+            _ = BackAsync();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    protected override void OnLocationChanged(EventArgs e)
+    {
+        base.OnLocationChanged(e);
+        if (IsHandleCreated && Screen.FromControl(this).WorkingArea != _workingArea)
+            UpdateMinimumSize();
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        UpdateMinimumSize();
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        UpdateMinimumSize();
+    }
+
+    private void UpdateMinimumSize()
+    {
+        _workingArea = Screen.FromControl(this).WorkingArea;
+        var desired = SizeFromClientSize(LogicalToDeviceUnits(new Size(900, 480)));
+        MinimumSize = new Size(Math.Min(desired.Width, _workingArea.Width), Math.Min(desired.Height, _workingArea.Height));
     }
 }

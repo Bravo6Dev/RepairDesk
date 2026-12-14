@@ -5,7 +5,7 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Controls;
 
 /// <summary>Technician list with search, add, edit, delete and the live workload of the selected technician.</summary>
-internal sealed class TechniciansPage : UserControl
+internal sealed class TechniciansPage : ShellPage
 {
     private readonly TechnicianService _technicians;
     private readonly CancellationTokenSource _cts = new();
@@ -19,9 +19,11 @@ internal sealed class TechniciansPage : UserControl
     private readonly AntdUI.Button _delete = FormBuilder.ActionButton(Strings.Delete);
     private int _loadSequence;
     private bool _busy;
+    public override bool IsWriting => _busy;
 
     public TechniciansPage(TechnicianService technicians)
     {
+        BindListShortcuts(_search, _grid, _searchButton, _add, _edit, _delete);
         _technicians = technicians;
 
         RightToLeft = RightToLeft.Yes;
