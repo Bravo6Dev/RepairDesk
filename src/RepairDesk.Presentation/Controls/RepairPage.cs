@@ -53,6 +53,7 @@ internal sealed class RepairPage : ShellPage
     private readonly DataGridView _approvals = Grids.Create();
     private readonly Label _empty = Caption(Strings.NoApprovals);
     private RepairDetail? _detail;
+    private RepairStatus? _shownStatus;
     private bool _busy;
     private bool _reading;
 
@@ -172,6 +173,8 @@ internal sealed class RepairPage : ShellPage
         _empty.Height = Theme.Sizes.ControlHeight;
         _historyPanel.Controls.Add(Stack(Title(Strings.StatusHistoryTitle), _history,
             Title(Strings.ApprovalsTitle), _approvals, _empty));
+        _stepSummary.Dock = DockStyle.Top;
+        _stepSummary.Height = Theme.Sizes.NavItem;
         _content.Controls.AddRange([_diagnosisPanel, _historyPanel, _error, tabs, _steps, _stepSummary, _cancelled, context, actions]);
         _loading.Visible = false;
         _loading.TextAlign = ContentAlignment.MiddleCenter;
@@ -248,6 +251,7 @@ internal sealed class RepairPage : ShellPage
         var shown = _detail is { Status: not RepairStatus.Cancelled };
         _steps.Visible = shown && !_compact;
         _stepSummary.Visible = shown && _compact;
+        if (_stepSummary.Visible) _stepSummary.Height = Theme.Scale(this, Theme.Sizes.NavItem);
         if (_detail is { } d)
             _stepSummary.Text = Strings.StepSummary(Strings.RepairSteps[(int)d.Status], (int)d.Status + 1, Strings.RepairSteps.Length);
     }
@@ -304,7 +308,10 @@ internal sealed class RepairPage : ShellPage
         };
         _primary.Visible = d.Status != RepairStatus.Cancelled;
         // Until the parts and billing tabs arrive, show the approval trail for later stages.
-        SelectHistory(d.Status is RepairStatus.InProgress or RepairStatus.Completed or RepairStatus.Cancelled or RepairStatus.Delivered);
+        // Pick the tab on first load or a status change only, so a reload keeps the user's choice.
+        if (_shownStatus != d.Status)
+            SelectHistory(d.Status is RepairStatus.InProgress or RepairStatus.Completed or RepairStatus.Cancelled or RepairStatus.Delivered);
+        _shownStatus = d.Status;
         FitHeader();
     }
 
