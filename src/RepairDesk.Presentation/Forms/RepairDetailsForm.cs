@@ -27,7 +27,6 @@ internal sealed class RepairDetailsForm : AppForm
     private readonly AntdUI.Button _assign = FormBuilder.ActionButton(Strings.AssignTechnician, width: 130);
     private readonly TextBox _diagnosis = FormBuilder.TextInput(RepairOrder.MaxDiagnosisLength, multiline: true);
     private readonly NumericUpDown _estimate = FormBuilder.MoneyInput(999_999_999.999m);
-    private readonly NumericUpDown _approved = FormBuilder.MoneyInput(999_999_999.999m);
     private readonly TextBox _approvalNote = FormBuilder.TextInput(RepairApproval.MaxNoteLength);
     private readonly AntdUI.Button _start = FormBuilder.ActionButton(Strings.StartDiagnosis, AntdUI.TTypeMini.Primary, 130);
     private readonly AntdUI.Button _saveDiagnosis = FormBuilder.ActionButton(Strings.SaveDiagnosis, width: 130);
@@ -95,7 +94,6 @@ internal sealed class RepairDetailsForm : AppForm
         FormBuilder.AddRow(info, string.Empty, _warning);
         FormBuilder.AddRow(info, string.Empty, _cancelled);
 
-        FormBuilder.AddRow(_approvalRows, Strings.ApprovedAmount, _approved);
         FormBuilder.AddRow(_approvalRows, Strings.ApprovalNote, _approvalNote);
 
         _history.Columns.AddRange(
@@ -146,7 +144,7 @@ internal sealed class RepairDetailsForm : AppForm
         _start.Click += async (_, _) => await RunAsync(d => _repairs.StartDiagnosisAsync(d.Id, _staffAccountId, d.Version, _cts.Token));
         _saveDiagnosis.Click += async (_, _) => await RunAsync(d => _repairs.RecordDiagnosisAsync(d.Id, _diagnosis.Text, _estimate.Value, d.Version, _cts.Token));
         _send.Click += async (_, _) => await SendAsync();
-        _approve.Click += async (_, _) => await RunAsync(d => _repairs.ApproveAsync(d.Id, _approved.Value, _approvalNote.Text, _staffAccountId, d.Version, _cts.Token));
+        _approve.Click += async (_, _) => await RunAsync(d => _repairs.ApproveAsync(d.Id, _approvalNote.Text, _staffAccountId, d.Version, _cts.Token));
         _revise.Click += async (_, _) => await WithReasonAsync(Strings.ReviseReasonTitle, (d, reason) => _repairs.ReviseAsync(d.Id, reason, _staffAccountId, d.Version, _cts.Token));
         _cancelRepair.Click += async (_, _) => await CancelAsync();
         _saveLabor.Click += async (_, _) => await RunAsync(d => _repairs.SetLaborCostAsync(d.Id, _labor.Value, d.Version, _cts.Token));
@@ -226,7 +224,6 @@ internal sealed class RepairDetailsForm : AppForm
 
         _diagnosis.Text = detail.Diagnosis ?? string.Empty;
         _estimate.Value = detail.EstimatedCost ?? 0m;
-        _approved.Value = detail.EstimatedCost ?? 0m;
         _approvalNote.Text = string.Empty;
         _labor.Value = detail.LaborCost;
         _summary.Text =

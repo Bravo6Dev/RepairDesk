@@ -95,7 +95,7 @@ public class TechnicianServiceTests(PostgresFixture fixture) : IAsyncLifetime
                 repair.StartDiagnosis(staff, received);
                 repair.RecordDiagnosis("عطل", 100m, received);
                 repair.SendForApproval(staff, received);
-                repair.ApproveEstimate(100m, null, staff, received);
+                repair.ApproveEstimate(null, staff, received);
                 repair.Complete(staff, received.AddHours(hours));
                 context.RepairOrders.Add(repair);
                 await context.SaveChangesAsync();

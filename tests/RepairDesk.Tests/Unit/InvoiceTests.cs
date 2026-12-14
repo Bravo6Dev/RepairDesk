@@ -22,7 +22,7 @@ public class InvoiceTests
         repair.StartDiagnosis(Staff, At(2));
         repair.RecordDiagnosis("اللوحة الأم تالفة", approved, At(3));
         repair.SendForApproval(Staff, At(4));
-        repair.ApproveEstimate(approved, null, Staff, At(5));
+        repair.ApproveEstimate(null, Staff, At(5));
         repair.ConsumePart(NewPart("SSD-1", 150m), 2, Staff, At(6));
         repair.SetLaborCost(labor, At(7));
         repair.Complete(Staff, At(8));
@@ -211,7 +211,7 @@ public class InvoiceTests
         repair.StartDiagnosis(Staff, At(2));
         repair.RecordDiagnosis("لا عطل", 0m, At(3));
         repair.SendForApproval(Staff, At(4));
-        repair.ApproveEstimate(0m, null, Staff, At(5));
+        repair.ApproveEstimate(null, Staff, At(5));
         repair.Complete(Staff, At(6));
         return repair;
     }

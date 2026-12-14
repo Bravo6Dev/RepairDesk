@@ -16,7 +16,7 @@ public class RepairOrderPartsTests
         repair.StartDiagnosis(Staff, At(2));
         repair.RecordDiagnosis("اللوحة الأم تالفة", 450m, At(3));
         repair.SendForApproval(Staff, At(4));
-        repair.ApproveEstimate(450m, null, Staff, At(5));
+        repair.ApproveEstimate(null, Staff, At(5));
         return repair;
     }
 
