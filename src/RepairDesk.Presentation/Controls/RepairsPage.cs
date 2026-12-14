@@ -71,8 +71,13 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         RefreshList();
     }
 
-    protected override Action? ResetFilter => _selected == _month ? ClearMonth
-        : _selected != _all && _results.Count > 0 ? () => SelectFilter(_all) : null;
+    protected override bool ShowFilteredEmpty(EmptyState empty)
+    {
+        if (_selected != _month && _results.Count == 0) return false;
+        empty.Display(Strings.NoSearchResults, Strings.ClearFilter,
+            _selected == _month ? ClearMonth : () => SelectFilter(_all));
+        return true;
+    }
 
     protected override Task<IReadOnlyList<RepairListItem>> LoadItemsAsync(string term, CancellationToken token)
     {

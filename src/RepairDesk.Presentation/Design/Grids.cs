@@ -49,7 +49,7 @@ internal readonly record struct StatusBadge(string Text, Color Ink, Color Tint, 
 
     public override string ToString() => Text;
 
-    public void Paint(DataGridView grid, Graphics graphics, Rectangle cell)
+    public void Paint(Control grid, Graphics graphics, Rectangle cell)
     {
         var font = Theme.Type.Emphasis;
         var width = Math.Min(cell.Width, TextRenderer.MeasureText(Text, font).Width + Theme.Scale(grid, Theme.Space.Lg));

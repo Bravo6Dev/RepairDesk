@@ -49,7 +49,7 @@ internal sealed partial class MainForm : AppForm
             () => new RepairsPage(repairs, OpenRepair, () => Receive()));
         AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, item =>
             PushAsync(item.FullName, () => new CustomerPage(this, customers, devices, item.Id, OpenRepair, Receive))));
-        AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(inventory, session.StaffAccountId));
+        AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, session.StaffAccountId));
         AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
         AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
 
@@ -157,7 +157,7 @@ internal sealed partial class MainForm : AppForm
 
     public void UpdateTitle(ShellPage page, string title)
     {
-        if (_history.Peek().Page != page) return;
+        if (_history.Count < 2 || _history.Peek().Page != page) return;
         _history.Pop();
         _history.Push((title, page));
         UpdateBreadcrumb();

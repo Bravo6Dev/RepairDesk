@@ -1,3 +1,4 @@
+using RepairDesk.Business;
 using RepairDesk.Presentation.Infrastructure;
 using Button = AntdUI.Button;
 
@@ -85,6 +86,7 @@ internal abstract class AppDialog : AppForm
     }
 
     protected virtual bool ValidateInput() => true;
+    protected virtual TextField? ErrorField(BusinessRuleCode code) => null;
     protected abstract Task ExecuteAsync();
 
     private async Task SubmitAsync()
@@ -99,10 +101,16 @@ internal abstract class AppDialog : AppForm
         _busy = true;
         _body.Enabled = _primary.Enabled = _cancel.Enabled = false;
         _primary.Loading = true;
+        TextField? invalid = null;
         var outcome = await Dialogs.RunAsync(this, ExecuteAsync, message =>
         {
             _alert.Text = message;
             _alert.Show();
+        }, error =>
+        {
+            invalid = ErrorField(error.Code);
+            invalid?.SetError(error.Message);
+            return invalid != null;
         });
         _primary.Loading = false;
         _body.Enabled = _primary.Enabled = _cancel.Enabled = true;
@@ -112,7 +120,7 @@ internal abstract class AppDialog : AppForm
         else
         {
             Fit();
-            _scroll.ScrollControlIntoView(_alert);
+            _scroll.ScrollControlIntoView((Control?)invalid ?? _alert);
         }
     }
 

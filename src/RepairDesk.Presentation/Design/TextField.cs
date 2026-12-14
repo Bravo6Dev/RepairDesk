@@ -57,6 +57,15 @@ internal sealed class TextField : TableLayoutPanel
 
     public string Value => _input.Text;
 
+    public static TextField Number(string label, string? value)
+    {
+        // Keep a leading sign on the left. Validate the full input instead of truncating pasted numbers.
+        var field = new TextField(label, value, int.MaxValue);
+        field._input.RightToLeft = RightToLeft.No;
+        field._input.TextAlign = HorizontalAlignment.Right;
+        return field;
+    }
+
     public void SetError(string? message)
     {
         _error.Text = message;

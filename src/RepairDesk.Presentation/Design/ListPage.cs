@@ -25,10 +25,10 @@ internal abstract class ListPage<T> : ShellPage where T : class
     private readonly Button[] _actions;
     private int _sequence;
     private bool _loading;
+
     protected void AddFilterRow(Control row)
     {
         Controls.Add(row);
-        row.BringToFront();
         Controls.SetChildIndex(row, 1); // below the toolbar, before the fill card
     }
 
@@ -37,6 +37,9 @@ internal abstract class ListPage<T> : ShellPage where T : class
     protected T? Selected => Grid.CurrentRow?.Tag as T;
 
     protected ListPage(string title, string hint, string create, string firstUse, params Button[] actions)
+        : this(title, hint, create, firstUse, null, actions) { }
+
+    protected ListPage(string title, string hint, string create, string firstUse, Control? filter, Button[] actions)
     {
         _firstUse = firstUse;
         _actions = actions;
@@ -50,7 +53,8 @@ internal abstract class ListPage<T> : ShellPage where T : class
         var header = ListControls.Row(Theme.Sizes.PageHeader, heading, _count, CreateButton);
         _search.PlaceholderText = hint;
         var search = ListControls.SearchBox(_search, RefreshList);
-        var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg, [search, ..actions]);
+        var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg,
+            filter == null ? [search, ..actions] : [search, filter, ..actions]);
         header.TabIndex = 0;
         toolbar.TabIndex = 1;
         var card = new Card { TabIndex = 2 };
@@ -111,9 +115,9 @@ internal abstract class ListPage<T> : ShellPage where T : class
     }
 
     protected abstract Task<IReadOnlyList<T>> LoadItemsAsync(string term, CancellationToken token);
-    protected virtual Action? ResetFilter => null;
     protected abstract int Id(T item);
     protected abstract object[] Cells(T item);
+    protected virtual bool ShowFilteredEmpty(EmptyState empty) => false;
 
     private void UpdateActions()
     {
@@ -163,10 +167,11 @@ internal abstract class ListPage<T> : ShellPage where T : class
         var selectedId = Selected is { } current ? Id(current) : (int?)null;
         Grid.Rows.Clear();
         _count.Text = $"({items.Count})";
-        if (items.Count == 0 && ResetFilter is { } reset)
-            _empty.Display(Strings.NoSearchResults, Strings.ClearFilter, reset);
-        else if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
-            _empty.Display(_firstUse, CreateButton.Text!, CreateButton.PerformClick);
+        if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
+        {
+            if (!ShowFilteredEmpty(_empty))
+                _empty.Display(_firstUse, CreateButton.Text!, CreateButton.PerformClick);
+        }
         else if (items.Count == 0)
             _empty.Display($"لا نتائج مطابقة لـ «{term}»", "مسح البحث", _search.Clear);
         else
