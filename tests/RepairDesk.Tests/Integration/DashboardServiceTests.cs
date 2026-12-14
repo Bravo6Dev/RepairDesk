@@ -74,7 +74,7 @@ public class DashboardServiceTests(PostgresFixture fixture) : IAsyncLifetime
             return id;
         }
 
-        await repairs.ApproveAsync(id, approved, null, _staffId, await VersionAsync(repairs, id));
+        await repairs.ApproveAsync(id, null, _staffId, await VersionAsync(repairs, id));
         if (upTo == RepairStatus.InProgress)
         {
             return id;

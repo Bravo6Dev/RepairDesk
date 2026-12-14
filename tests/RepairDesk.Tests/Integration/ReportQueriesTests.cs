@@ -72,7 +72,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         await repairs.StartDiagnosisAsync(id, _staffId, await VersionAsync(repairs, id));
         await repairs.RecordDiagnosisAsync(id, "عطل", approved, await VersionAsync(repairs, id));
         await repairs.SendForApprovalAsync(id, _staffId, await VersionAsync(repairs, id));
-        await repairs.ApproveAsync(id, approved, null, _staffId, await VersionAsync(repairs, id));
+        await repairs.ApproveAsync(id, null, _staffId, await VersionAsync(repairs, id));
         return id;
     }
 

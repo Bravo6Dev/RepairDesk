@@ -134,7 +134,7 @@ public class DemoSeeder(
         await repairs.StartDiagnosisAsync(id, staff, await VersionAsync(id, cancellationToken), cancellationToken);
         await repairs.RecordDiagnosisAsync(id, diagnosis, estimate, await VersionAsync(id, cancellationToken), cancellationToken);
         await repairs.SendForApprovalAsync(id, staff, await VersionAsync(id, cancellationToken), cancellationToken);
-        await repairs.ApproveAsync(id, estimate, null, staff, await VersionAsync(id, cancellationToken), cancellationToken);
+        await repairs.ApproveAsync(id, null, staff, await VersionAsync(id, cancellationToken), cancellationToken);
         return id;
     }
 }
