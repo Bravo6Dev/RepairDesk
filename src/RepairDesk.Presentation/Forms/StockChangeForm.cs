@@ -1,134 +1,58 @@
+using System.Globalization;
 using RepairDesk.Business;
 using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
 
-/// <summary>
-/// Stock In (positive quantity, optional reason) or Adjustment (signed delta, mandatory reason) for one part.
-/// Closes with OK on success, Retry when the data went stale (caller reloads).
-/// </summary>
-internal sealed class StockChangeForm : AppForm
+internal sealed class StockChangeForm : AppDialog
 {
     private readonly InventoryService _service;
     private readonly int _staffAccountId;
-    private readonly SparePartDetail _part;
+    private readonly int _partId;
     private readonly bool _isAdjustment;
-    private readonly CancellationTokenSource _cts = new();
-    private readonly NumericUpDown _amount;
-    private readonly TextBox _reason = FormBuilder.TextInput(StockMovement.MaxReasonLength, multiline: true);
-    private readonly AntdUI.Button _save = FormBuilder.ActionButton(Strings.Save, AntdUI.TTypeMini.Primary);
-    private readonly AntdUI.Button _cancel = FormBuilder.ActionButton(Strings.Cancel);
-    private bool _busy;
+    private readonly TextField _amount;
+    private readonly TextField _reason;
+    private int _delta;
 
     public StockChangeForm(InventoryService service, int staffAccountId, SparePartDetail part, bool isAdjustment)
+        : base(isAdjustment ? Strings.StockAdjustTitle : Strings.StockInTitle, Strings.Save, Theme.Sizes.DialogSmall)
     {
         _service = service;
         _staffAccountId = staffAccountId;
-        _part = part;
+        _partId = part.Id;
         _isAdjustment = isAdjustment;
-        _amount = isAdjustment
-            ? FormBuilder.WholeNumberInput(-SparePart.MaxQuantity, SparePart.MaxQuantity)
-            : FormBuilder.WholeNumberInput(1, SparePart.MaxQuantity);
-
-        Text = isAdjustment ? Strings.StockAdjustTitle : Strings.StockInTitle;
-        ClientSize = new Size(480, isAdjustment ? 330 : 310);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        StartPosition = FormStartPosition.CenterParent;
-
-        var current = new Label { Text = $"{part.Name} ({part.Sku})", AutoSize = true };
-        var currentQuantity = new Label { Text = part.Quantity.ToString(), AutoSize = true };
-
-        var table = FormBuilder.FieldTable();
-        FormBuilder.AddRow(table, Strings.PartName, current);
-        FormBuilder.AddRow(table, Strings.CurrentQuantity, currentQuantity);
-        FormBuilder.AddRow(table, isAdjustment ? Strings.AdjustDelta : Strings.QuantityToAdd, _amount);
-        FormBuilder.AddRow(table, isAdjustment ? Strings.Reason : Strings.ReasonOptional, _reason);
-
-        var hint = new Label
+        AddContent(new Label
         {
-            Text = isAdjustment ? Strings.AdjustHint : string.Empty,
-            Dock = DockStyle.Bottom,
-            Height = 30,
-            ForeColor = Theme.Colors.TextSecondary,
-            RightToLeft = RightToLeft.Yes,
-            Padding = new Padding(Theme.Space.Md, 0, Theme.Space.Md, 0),
-        };
-
-        var bar = FormBuilder.ButtonBar();
-        bar.Controls.Add(_save);
-        bar.Controls.Add(_cancel);
-        Controls.Add(table);
-        Controls.Add(hint);
-        Controls.Add(bar);
-
-        CancelButton = _cancel;
-        _save.Click += async (_, _) => await SaveAsync();
-        _cancel.Click += (_, _) => Close();
+            Text = $"{part.Name} ({part.Sku})\n{Strings.CurrentQuantity}: {part.Quantity}",
+            UseMnemonic = false, AutoSize = true, Dock = DockStyle.Fill, Font = Theme.Type.Emphasis,
+            Margin = new Padding(0, 0, 0, Theme.Space.Lg),
+        });
+        _amount = TextField.Number(isAdjustment ? Strings.AdjustDelta : Strings.QuantityToAdd, isAdjustment ? null : "1");
+        _reason = new(isAdjustment ? Strings.Reason : Strings.ReasonOptional, null, StockMovement.MaxReasonLength, isAdjustment);
+        AddContent(_amount);
+        AddContent(_reason);
+        if (isAdjustment)
+            AddContent(new Label
+            {
+                AutoSize = true, Dock = DockStyle.Fill, Text = Strings.AdjustHint, ForeColor = Theme.Colors.TextSecondary,
+            });
     }
 
-    protected override void OnFormClosing(FormClosingEventArgs e)
+    protected override TextField? ErrorField(BusinessRuleCode code)
+        => code == BusinessRuleCode.InsufficientStock ? _amount : null;
+
+    protected override bool ValidateInput()
     {
-        if (_busy)
-        {
-            e.Cancel = true; // never abandon a write in flight
-            return;
-        }
-
-        _cts.Cancel();
-        base.OnFormClosing(e);
+        var valid = int.TryParse(_amount.Value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _delta)
+            && _delta is >= -SparePart.MaxQuantity and <= SparePart.MaxQuantity
+            && (_isAdjustment ? _delta != 0 : _delta > 0);
+        _amount.SetError(valid ? null : string.Format(
+            _isAdjustment ? Strings.InvalidAdjustment : Strings.InvalidStockIn, SparePart.MaxQuantity));
+        return _reason.ValidateRequired() && valid;
     }
 
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _cts.Dispose();
-        }
-
-        base.Dispose(disposing);
-    }
-
-    private async Task SaveAsync()
-    {
-        if (_busy)
-        {
-            return;
-        }
-
-        var amount = (int)_amount.Value;
-        var reason = _reason.Text;
-        SetBusy(true);
-        var outcome = await Dialogs.RunAsync(this, () => _isAdjustment
-            ? _service.AdjustAsync(_part.Id, amount, reason, _staffAccountId, _cts.Token)
-            : _service.StockInAsync(_part.Id, amount, reason, _staffAccountId, _cts.Token));
-        if (IsDisposed)
-        {
-            return;
-        }
-
-        SetBusy(false);
-        switch (outcome)
-        {
-            case ActionOutcome.Succeeded:
-                DialogResult = DialogResult.OK;
-                break;
-            case ActionOutcome.Stale:
-                DialogResult = DialogResult.Retry;
-                break;
-        }
-    }
-
-    private void SetBusy(bool busy)
-    {
-        _busy = busy;
-        ControlBox = !busy;
-        _amount.Enabled = !busy;
-        _reason.Enabled = !busy;
-        _save.Enabled = !busy;
-        _cancel.Enabled = !busy;
-        _save.Loading = busy;
-    }
+    protected override Task ExecuteAsync() => _isAdjustment
+        ? _service.AdjustAsync(_partId, _delta, _reason.Value, _staffAccountId)
+        : _service.StockInAsync(_partId, _delta, _reason.Value, _staffAccountId);
 }

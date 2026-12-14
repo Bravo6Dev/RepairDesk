@@ -33,7 +33,8 @@ internal static class Dialogs
     /// Runs a service call, showing Arabic feedback for business and database failures. Never retries blindly.
     /// Cancellation is reported as <see cref="ActionOutcome.Rejected"/> without a message.
     /// </summary>
-    public static async Task<ActionOutcome> RunAsync(IWin32Window owner, Func<Task> action, Action<string>? inlineError = null)
+    public static async Task<ActionOutcome> RunAsync(IWin32Window owner, Func<Task> action,
+        Action<string>? inlineError = null, Func<BusinessRuleException, bool>? fieldError = null)
     {
         void Reject(string message)
         {
@@ -57,7 +58,7 @@ internal static class Dialogs
                 if (owner is not Control { IsDisposed: true }) Error(owner, ex.Message);
                 return ActionOutcome.Stale;
             }
-            Reject(ex.Message);
+            if (fieldError?.Invoke(ex) != true) Reject(ex.Message);
             return ActionOutcome.Rejected;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
