@@ -10,10 +10,12 @@ namespace RepairDesk.Presentation.Controls;
 internal sealed class RepairPage : ShellPage
 {
     private readonly MainForm _shell;
-    private enum View { Diagnosis, Parts, History }
+    private enum View { Diagnosis, Parts, Billing, History }
 
     private readonly RepairService _repairs;
     private readonly InventoryService _inventory;
+    private readonly BillingService _billing;
+    private readonly BillingTab _billingTab = new();
     private readonly int _id;
     private readonly int _staff;
     private readonly Panel _content = new() { Dock = DockStyle.Fill, Visible = false };
@@ -47,6 +49,7 @@ internal sealed class RepairPage : ShellPage
     };
     private readonly Button _diagnosisTab = Tab(Strings.Diagnosis);
     private readonly Button _partsTab = Tab(Strings.PartsTab);
+    private readonly Button _billingTabButton = Tab(Strings.BillingTab);
     private readonly Button _historyTab = Tab(Strings.HistoryTab);
     private readonly Panel _diagnosisPanel = ScrollPanel();
     private readonly Panel _partsPanel = ScrollPanel();
@@ -66,17 +69,20 @@ internal sealed class RepairPage : ShellPage
     private readonly DataGridView _approvals = Grids.Create();
     private readonly Label _empty = Caption(Strings.NoApprovals);
     private RepairDetail? _detail;
+    private InvoicePreview? _invoicePreview;
+    private InvoiceDetail? _invoice;
     private RepairStatus? _shownStatus;
     private View _view = View.Diagnosis;
     private bool _busy;
     private bool _reading;
 
     public RepairPage(MainForm shell, RepairService repairs, TechnicianService technicians, DeviceService devices,
-        InventoryService inventory, int id, int staff, Func<int, string, Task> openCustomer, Action<int> openInvoice)
+        InventoryService inventory, BillingService billing, int id, int staff, Func<int, string, Task> openCustomer)
     {
         _shell = shell;
         _repairs = repairs;
         _inventory = inventory;
+        _billing = billing;
         _id = id;
         _staff = staff;
         BuildLayout();
@@ -89,6 +95,10 @@ internal sealed class RepairPage : ShellPage
             else if (result == ActionOutcome.Succeeded && device != null) await openCustomer(device.CustomerId, d.CustomerName);
         };
         _historyTab.Click += async (_, _) => await SwitchTabAsync(View.History);
+        _billingTabButton.Click += async (_, _) => await SwitchTabAsync(View.Billing);
+        _billingTab.DiscountChanged += () => { if (_detail != null) UpdatePrimary(_detail); };
+        _billingTab.ReapproveRequested += async () => await ReapproveAsync();
+        _billingTab.DeliverRequested += async () => await DeliverAsync();
         _partsTab.Click += async (_, _) => await SwitchTabAsync(View.Parts);
         _diagnosisTab.Click += async (_, _) => await SwitchTabAsync(View.Diagnosis);
         _diagnosis.Input.TextChanged += (_, _) => UpdateMarker();
@@ -165,8 +175,7 @@ internal sealed class RepairPage : ShellPage
                 await CompleteAsync();
                 return;
             }
-            openInvoice(_id);
-            await ReloadAsync();
+            await BillingActionAsync(d);
         };
         Resize += (_, _) => FitHeader();
         Load += async (_, _) => await ReloadAsync();
@@ -193,7 +202,7 @@ internal sealed class RepairPage : ShellPage
         _error.Hide();
         var actions = ListControls.Row(Theme.Sizes.NavItem, _number, _badge, _cancel, _revise, _reopen, _primary);
         var context = ListControls.Row(Theme.Sizes.NavItem, _customer, _device, _technician, _change);
-        var tabs = ListControls.Row(Theme.Sizes.NavItem, _diagnosisTab, _partsTab, _historyTab, _hint);
+        var tabs = ListControls.Row(Theme.Sizes.NavItem, _diagnosisTab, _partsTab, _billingTabButton, _historyTab, _hint);
 
         _issue.Input.ReadOnly = true;
         _diagnosisPanel.Controls.Add(Stack(_issue, _diagnosis, _estimate, _save));
@@ -218,7 +227,7 @@ internal sealed class RepairPage : ShellPage
             Title(Strings.ApprovalsTitle), _approvals, _empty));
         _stepSummary.Dock = DockStyle.Top;
         _stepSummary.Height = Theme.Sizes.NavItem;
-        _content.Controls.AddRange([_diagnosisPanel, _partsPanel, _historyPanel, _error, tabs, _steps, _stepSummary, _cancelled, context, actions]);
+        _content.Controls.AddRange([_diagnosisPanel, _partsPanel, _billingTab, _historyPanel, _error, tabs, _steps, _stepSummary, _cancelled, context, actions]);
         _loading.Visible = false;
         _loading.TextAlign = ContentAlignment.MiddleCenter;
         Controls.AddRange([_content, _failure, _loading]);
@@ -279,8 +288,9 @@ internal sealed class RepairPage : ShellPage
         _view = view;
         _diagnosisPanel.Visible = view == View.Diagnosis;
         _partsPanel.Visible = view == View.Parts;
+        _billingTab.Visible = view == View.Billing;
         _historyPanel.Visible = view == View.History;
-        foreach (var (tab, owner) in new[] { (_diagnosisTab, View.Diagnosis), (_partsTab, View.Parts), (_historyTab, View.History) })
+        foreach (var (tab, owner) in new[] { (_diagnosisTab, View.Diagnosis), (_partsTab, View.Parts), (_billingTabButton, View.Billing), (_historyTab, View.History) })
         {
             tab.BorderWidth = view == owner ? 2 : 0;
             tab.ForeColor = view == owner ? Theme.Colors.Primary : Theme.Colors.TextSecondary;
@@ -308,9 +318,11 @@ internal sealed class RepairPage : ShellPage
             _stepSummary.Text = Strings.StepSummary(Strings.RepairSteps[(int)d.Status], (int)d.Status + 1, Strings.RepairSteps.Length);
     }
 
-    private void Display(RepairDetail d)
+    private void Display(RepairDetail d, InvoicePreview? preview, InvoiceDetail? invoice)
     {
         _detail = d;
+        _invoicePreview = preview;
+        _invoice = invoice;
         _shell.UpdateTitle(this, d.RepairNumber);
         _number.Text = d.RepairNumber;
         _badge.AccessibleName = Strings.RepairStatusName(d.Status);
@@ -352,26 +364,82 @@ internal sealed class RepairPage : ShellPage
         DisplayParts(d);
         var needsTechnician = d.Status == RepairStatus.AwaitingApproval && d.TechnicianId == null;
         _hint.Visible = needsTechnician;
+        _billingTabButton.Visible = preview != null;
+        if (preview != null) _billingTab.Show(preview, invoice);
+        UpdatePrimary(d);
+        // Pick the tab on first load or a status change only, so a reload keeps the user's choice.
+        if (_shownStatus != d.Status)
+            SelectTab(d.Status switch
+            {
+                RepairStatus.InProgress => View.Parts,
+                RepairStatus.Completed or RepairStatus.Delivered => View.Billing,
+                RepairStatus.Cancelled => View.History,
+                _ => View.Diagnosis,
+            });
+        _shownStatus = d.Status;
+        FitHeader();
+    }
+
+    private void UpdatePrimary(RepairDetail d)
+    {
+        var needsTechnician = d.Status == RepairStatus.AwaitingApproval && d.TechnicianId == null;
         _primary.Enabled = !needsTechnician;
+        var billing = BillingFlow.Next(d.Status, _invoice);
         _primary.Text = d.Status switch
         {
             RepairStatus.Received => Strings.StartDiagnosis,
             RepairStatus.Diagnosing => Strings.SendForApproval,
             RepairStatus.AwaitingApproval => Strings.ApproveEstimate,
             RepairStatus.InProgress => Strings.CompleteRepair,
-            _ => Strings.OpenInvoice,
-        };
-        _primary.Visible = d.Status != RepairStatus.Cancelled;
-        // Pick the tab on first load or a status change only, so a reload keeps the user's choice.
-        if (_shownStatus != d.Status)
-            SelectTab(d.Status switch
+            _ => billing switch
             {
-                RepairStatus.InProgress or RepairStatus.Completed or RepairStatus.Delivered => View.Parts,
-                RepairStatus.Cancelled => View.History,
-                _ => View.Diagnosis,
-            });
-        _shownStatus = d.Status;
-        FitHeader();
+                BillingAction.CreateInvoice => Strings.CreateInvoice,
+                BillingAction.RecordPayment => Strings.RecordPayment,
+                _ => Strings.DeliverDevice,
+            },
+        };
+        if (billing == BillingAction.CreateInvoice)
+            _primary.Enabled = _billingTab.Discount != null && !_billingTab.NeedsReapproval;
+        _primary.Visible = d.Status is not (RepairStatus.Cancelled or RepairStatus.Delivered);
+    }
+
+    private async Task BillingActionAsync(RepairDetail d)
+    {
+        switch (BillingFlow.Next(d.Status, _invoice))
+        {
+            case BillingAction.CreateInvoice: await CreateInvoiceAsync(); break;
+            case BillingAction.RecordPayment: await PayAsync(); break;
+            case BillingAction.Deliver: await DeliverAsync(); break;
+        }
+    }
+
+    private async Task CreateInvoiceAsync()
+    {
+        if (_invoicePreview is not { } preview || _billingTab.Discount is not { } discount || _billingTab.NeedsReapproval) return;
+        SelectTab(View.Billing);
+        await ShowActionAsync(new ConfirmDialog(Strings.CreateInvoice, Strings.CreateInvoiceConfirm, Strings.CreateInvoice,
+            () => _billing.CreateInvoiceAsync(_id, discount, preview.RepairVersion)), Strings.InvoiceCreated);
+    }
+
+    private async Task ReapproveAsync()
+    {
+        if (_detail is not { } d || _invoicePreview is not { } preview || _billingTab.Discount is not { } discount) return;
+        await ShowActionAsync(new ReapprovalDialog(_repairs, _id, preview.TotalAfter(discount), _staff, d.Version),
+            Strings.ReapprovalRecorded);
+    }
+
+    private async Task PayAsync()
+    {
+        if (_invoice is not { } invoice) return;
+        SelectTab(View.Billing);
+        await ShowActionAsync(new PaymentDialog(_billing, invoice, _staff), Strings.PaymentRecorded);
+    }
+
+    private async Task DeliverAsync()
+    {
+        if (_invoicePreview is not { } preview || _invoice is not { Outstanding: 0 }) return;
+        await ShowActionAsync(new ConfirmDialog(Strings.DeliverDevice, Strings.DeliverConfirm, Strings.DeliverDevice,
+            () => _billing.DeliverAsync(_id, _staff, preview.RepairVersion)), Strings.DeviceDelivered);
     }
 
     private string EstimateText => _detail?.EstimatedCost is not decimal amount ? "" :
@@ -573,9 +641,19 @@ internal sealed class RepairPage : ShellPage
         _failure.Hide();
         _delay.Start();
         RepairDetail? detail = null;
+        InvoicePreview? preview = null;
+        InvoiceDetail? invoice = null;
         var error = Strings.DatabaseError;
         _content.Enabled = false;
-        await Dialogs.RunAsync(this, async () => detail = await _repairs.GetAsync(_id), message => error = message);
+        await Dialogs.RunAsync(this, async () =>
+        {
+            detail = await _repairs.GetAsync(_id);
+            if (detail.Status is RepairStatus.Completed or RepairStatus.Delivered)
+            {
+                preview = await _billing.PreviewAsync(_id);
+                invoice = await _billing.GetByRepairAsync(_id);
+            }
+        }, message => error = message);
         if (IsDisposed) return;
         _reading = false;
         _delay.Stop();
@@ -588,7 +666,7 @@ internal sealed class RepairPage : ShellPage
             _failure.Display(error, Strings.StartupRetry, async () => await ReloadAsync());
             return;
         }
-        Display(detail);
+        Display(detail, preview, invoice);
         _content.Show();
     }
 

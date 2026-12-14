@@ -47,6 +47,17 @@ internal readonly record struct StatusBadge(string Text, Color Ink, Color Tint, 
         };
     }
 
+    public static StatusBadge Payment(InvoicePaymentStatus status)
+    {
+        var text = Strings.PaymentStatusName(status);
+        return status switch
+        {
+            InvoicePaymentStatus.Unpaid => new(text, Theme.Colors.Error, Theme.Colors.ErrorTint),
+            InvoicePaymentStatus.PartiallyPaid => new(text, Theme.Colors.Warning, Theme.Colors.WarningTint),
+            _ => new(text, Theme.Colors.Success, Theme.Colors.SuccessTint),
+        };
+    }
+
     public override string ToString() => Text;
 
     public void Paint(Control grid, Graphics graphics, Rectangle cell)
