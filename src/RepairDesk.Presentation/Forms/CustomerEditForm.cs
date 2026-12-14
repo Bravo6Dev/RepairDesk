@@ -5,122 +5,68 @@ using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Forms;
 
 /// <summary>Add or edit a customer. Closes with OK on success, Retry when the data went stale (caller reloads).</summary>
-internal sealed class CustomerEditForm : AppForm
+internal sealed class CustomerEditForm : AppDialog
 {
+    public static ConfirmDialog ConfirmDelete(CustomerService service, int id, string name, uint version) =>
+        new(Strings.CustomerDelete, string.Format(Strings.CustomerDeleteConfirm, name), Strings.Delete,
+            () => service.DeleteAsync(id, version), danger: true);
+
     private readonly CustomerService _service;
     private readonly CustomerDetail? _existing;
-    private readonly CancellationTokenSource _cts = new();
-    private readonly TextBox _name = FormBuilder.TextInput(Customer.MaxFullNameLength);
-    private readonly TextBox _phone = FormBuilder.TextInput(Customer.MaxPhoneLength);
-    private readonly TextBox _email = FormBuilder.TextInput(Customer.MaxEmailLength);
-    private readonly TextBox _address = FormBuilder.TextInput(Customer.MaxAddressLength);
-    private readonly TextBox _notes = FormBuilder.TextInput(Customer.MaxNotesLength, multiline: true);
-    private readonly AntdUI.Button _save = FormBuilder.ActionButton(Strings.Save, AntdUI.TTypeMini.Primary);
-    private readonly AntdUI.Button _cancel = FormBuilder.ActionButton(Strings.Cancel);
-    private bool _busy;
+    private readonly TextField _name;
+    private readonly TextField _phone;
+    private readonly TextField _email;
+    private readonly TextField _address;
+    private readonly TextField _notes;
+
+    public int? CreatedId { get; private set; }
 
     public CustomerEditForm(CustomerService service, CustomerDetail? existing = null)
+        : base(existing == null ? Strings.CustomerNew : Strings.CustomerEdit, Strings.Save)
     {
         _service = service;
         _existing = existing;
+        _name = new(Strings.FullName, existing?.FullName, Customer.MaxFullNameLength);
+        _phone = new(Strings.Phone, existing?.Phone, Customer.MaxPhoneLength);
+        _email = new(Strings.Email, existing?.Email, Customer.MaxEmailLength, required: false);
+        _address = new(Strings.Address, existing?.Address, Customer.MaxAddressLength, required: false);
+        _notes = new(Strings.Notes, existing?.Notes, Customer.MaxNotesLength, required: false, multiline: true);
 
-        Text = existing is null ? Strings.CustomerNew : Strings.CustomerEdit;
-        ClientSize = new Size(480, 360);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        StartPosition = FormStartPosition.CenterParent;
-
-        var table = FormBuilder.FieldTable();
-        FormBuilder.AddRow(table, Strings.FullName, _name);
-        FormBuilder.AddRow(table, Strings.Phone, _phone);
-        FormBuilder.AddRow(table, Strings.Email, _email);
-        FormBuilder.AddRow(table, Strings.Address, _address);
-        FormBuilder.AddRow(table, Strings.Notes, _notes);
-
-        var bar = FormBuilder.ButtonBar();
-        bar.Controls.Add(_save);
-        bar.Controls.Add(_cancel);
-        Controls.Add(table);
-        Controls.Add(bar);
-
-        if (existing is not null)
+        var fields = new TableLayoutPanel
         {
-            _name.Text = existing.FullName;
-            _phone.Text = existing.Phone;
-            _email.Text = existing.Email;
-            _address.Text = existing.Address;
-            _notes.Text = existing.Notes;
-        }
-
-        AcceptButton = _save;
-        CancelButton = _cancel;
-        _save.Click += async (_, _) => await SaveAsync();
-        _cancel.Click += (_, _) => Close();
+            AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty, ColumnCount = 3,
+            ColumnStyles =
+            {
+                new ColumnStyle(SizeType.Percent, 50),
+                new ColumnStyle(SizeType.Absolute, Theme.Sizes.FieldGap),
+                new ColumnStyle(SizeType.Percent, 50),
+            },
+        };
+        fields.Controls.Add(_name, 0, 0);
+        fields.Controls.Add(_phone, 2, 0);
+        fields.Controls.Add(_email, 0, 1);
+        fields.Controls.Add(_address, 2, 1);
+        AddContent(fields);
+        AddContent(_notes);
     }
 
-    protected override void OnFormClosing(FormClosingEventArgs e)
+    protected override bool ValidateInput()
     {
-        if (_busy)
-        {
-            e.Cancel = true; // never abandon a write in flight
-            return;
-        }
+        var valid = _name.ValidateRequired() & _phone.ValidateRequired();
+        var email = _email.Value.Trim();
+        if (email.Length == 0 || (System.Net.Mail.MailAddress.TryCreate(email, out var parsed) && parsed.Address == email))
+            return valid;
 
-        _cts.Cancel();
-        base.OnFormClosing(e);
+        _email.SetError(Strings.InvalidEmail);
+        return false;
     }
 
-    protected override void Dispose(bool disposing)
+    protected override async Task ExecuteAsync()
     {
-        if (disposing)
-        {
-            _cts.Dispose();
-        }
-
-        base.Dispose(disposing);
-    }
-
-    private async Task SaveAsync()
-    {
-        if (_busy)
-        {
-            return;
-        }
-
-        var input = new CustomerInput(_name.Text, _phone.Text, _email.Text, _address.Text, _notes.Text);
-        SetBusy(true);
-        var outcome = await Dialogs.RunAsync(this, () => _existing is null
-            ? _service.CreateAsync(input, _cts.Token)
-            : _service.UpdateAsync(_existing.Id, input, _existing.Version, _cts.Token));
-        if (IsDisposed)
-        {
-            return;
-        }
-
-        SetBusy(false);
-        switch (outcome)
-        {
-            case ActionOutcome.Succeeded:
-                DialogResult = DialogResult.OK;
-                break;
-            case ActionOutcome.Stale:
-                DialogResult = DialogResult.Retry;
-                break;
-        }
-    }
-
-    private void SetBusy(bool busy)
-    {
-        _busy = busy;
-        ControlBox = !busy;
-        foreach (var box in new[] { _name, _phone, _email, _address, _notes })
-        {
-            box.Enabled = !busy;
-        }
-
-        _save.Enabled = !busy;
-        _cancel.Enabled = !busy;
-        _save.Loading = busy;
+        var input = new CustomerInput(_name.Value, _phone.Value, _email.Value, _address.Value, _notes.Value);
+        if (_existing == null)
+            CreatedId = await _service.CreateAsync(input);
+        else
+            await _service.UpdateAsync(_existing.Id, input, _existing.Version);
     }
 }

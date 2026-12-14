@@ -47,7 +47,8 @@ internal sealed partial class MainForm : AppForm
         var home = AddModule(Strings.Dashboard, "DashboardOutlined", () => new DashboardPage(dashboard));
         AddModule(Strings.Repairs, "ToolOutlined",
             () => new RepairsPage(repairs, customers, technicians, inventory, billing, session.StaffAccountId));
-        AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, devices));
+        AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, item =>
+            PushAsync(item.FullName, () => new CustomerPage(this, customers, devices, item.Id, OpenRepair))));
         AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(inventory, session.StaffAccountId));
         AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
         AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
@@ -77,6 +78,12 @@ internal sealed partial class MainForm : AppForm
             home.PerformClick();
         };
         DpiChanged += (_, _) => BeginInvoke(UpdateSidebar);
+
+        void OpenRepair(int repairId)
+        {
+            using var dialog = new RepairDetailsForm(repairs, technicians, inventory, billing, repairId, session.StaffAccountId);
+            dialog.ShowDialog(this);
+        }
 
         void UpdateSidebar()
         {
@@ -142,7 +149,15 @@ internal sealed partial class MainForm : AppForm
         page.Select();
     }
 
-    private async Task BackAsync()
+    public void UpdateTitle(ShellPage page, string title)
+    {
+        if (_history.Peek().Page != page) return;
+        _history.Pop();
+        _history.Push((title, page));
+        UpdateBreadcrumb();
+    }
+
+    public async Task BackAsync()
     {
         if (_history.Count < 2 || !await CanLeaveAsync()) return;
         _history.Pop().Page.Dispose();

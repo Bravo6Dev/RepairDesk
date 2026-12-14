@@ -82,14 +82,16 @@ internal static class Strings
     public const string SelectRowFirst = "اختر سجلًا من القائمة أولًا.";
 
     public const string CustomersTitle = "العملاء";
-    public const string NoCustomers = "لا يوجد عملاء. أضف أول عميل من زر \"إضافة\".";
+    public const string NoCustomers = "لا يوجد عملاء.";
+    public const string CustomerDelete = "حذف العميل";
     public const string NoSearchResults = "لا توجد نتائج مطابقة للبحث.";
     public const string CustomerNew = "عميل جديد";
     public const string CustomerEdit = "تعديل بيانات العميل";
-    public const string CustomerDetails = "بيانات العميل";
+    public const string DeviceDelete = "حذف الجهاز";
     public const string CustomerDeleteConfirm = "هل تريد حذف العميل \"{0}\"؟ لا يمكن التراجع.";
     public const string FullName = "الاسم الكامل";
     public const string Phone = "رقم الهاتف";
+    public const string InvalidEmail = "أدخل بريدًا إلكترونيًا صحيحًا.";
     public const string Email = "البريد الإلكتروني";
     public const string Address = "العنوان";
     public const string Notes = "ملاحظات";
