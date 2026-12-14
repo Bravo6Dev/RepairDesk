@@ -10,18 +10,22 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
     private readonly RepairService _repairs;
     private readonly Button _active = Buttons.Default(Strings.ActiveFilter);
     private readonly Button _all = Buttons.Default(Strings.AllFilter);
-    private readonly Button _month = Buttons.Default(Strings.MonthChip, 184);
+    private readonly Button _chip = Buttons.Default(Strings.MonthChip, 184);
     private readonly (Button Button, RepairStatus? Status)[] _filters;
+    private readonly DateOnly? _completedMonth;
+    private readonly RepairStatus? _chipStatus;
     private Button _selected;
     private IReadOnlyList<RepairListItem>? _results;
 
-    public RepairsPage(RepairService repairs, Action<int> open, Action receive, bool completedThisMonth = false)
-        : this(repairs, open, receive, completedThisMonth, Buttons.Default(Strings.OpenRepair)) { }
+    public RepairsPage(RepairService repairs, Action<int> open, Action receive, DateOnly? completedMonth = null, RepairStatus? status = null)
+        : this(repairs, open, receive, completedMonth, status, Buttons.Default(Strings.OpenRepair)) { }
 
-    private RepairsPage(RepairService repairs, Action<int> open, Action receive, bool completedThisMonth, Button details)
+    private RepairsPage(RepairService repairs, Action<int> open, Action receive, DateOnly? completedMonth, RepairStatus? initialStatus, Button details)
         : base(Strings.RepairsTitle, Strings.RepairSearchHint, Strings.ReceiveDevice, Strings.NoRepairsYet, details)
     {
         _repairs = repairs;
+        _completedMonth = completedMonth;
+        _chipStatus = initialStatus;
         Grid.Columns.AddRange(
             Grids.Column("number", Strings.RepairNumber, 1.35f),
             Grids.Column("status", Strings.Status, 1.6f),
@@ -39,17 +43,22 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
             (Buttons.Default(Strings.CompletedCount, 112), RepairStatus.Completed),
             (_all, null),
         ];
-        _selected = completedThisMonth ? _month : _active;
+        _selected = completedMonth.HasValue ? _chip : _active;
+        if (initialStatus is { } status)
+        {
+            _selected = _filters.FirstOrDefault(f => f.Status == status).Button ?? _chip;
+            _chip.Text = Strings.StatusChip(status);
+        }
         foreach (var (button, _) in _filters)
         {
             button.Tag = button.Text;
-            button.Visible = !completedThisMonth;
+            button.Visible = _selected != _chip;
             button.Click += (_, _) => SelectFilter(button);
         }
-        _month.Visible = completedThisMonth;
-        _month.Click += (_, _) => ClearMonth();
+        _chip.Visible = _selected == _chip;
+        _chip.Click += (_, _) => ClearChip();
         AddFilterRow(ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Md,
-            [_month, .._filters.Select(f => f.Button)]));
+            [_chip, .._filters.Select(f => f.Button)]));
         CreateButton.Click += (_, _) => receive();
         details.Click += (_, _) =>
         {
@@ -71,9 +80,9 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         base.ShowLoadFailure(error);
     }
 
-    private void ClearMonth()
+    private void ClearChip()
     {
-        _month.Hide();
+        _chip.Hide();
         _selected = _active;
         foreach (var (button, _) in _filters) button.Show();
         RefreshList();
@@ -81,24 +90,25 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
 
     protected override bool ShowFilteredEmpty(EmptyState empty)
     {
-        if (_selected != _month && _results is { Count: 0 }) return false;
+        if (_selected != _chip && _results is { Count: 0 }) return false;
         empty.Display(Strings.NoSearchResults, Strings.ClearFilter,
-            _selected == _month ? ClearMonth : () => SelectFilter(_all));
+            _selected == _chip ? ClearChip : () => SelectFilter(_all));
         return true;
     }
 
     protected override Task<IReadOnlyList<RepairListItem>> LoadItemsAsync(string term, CancellationToken token)
     {
-        foreach (var (button, _) in _filters) button.Enabled = false;
+        _results = null;
         // One snapshot supplies the All count and the active subset for this search.
         return _repairs.ListAsync(term, activeOnly: false, token,
-            completedWithin: _selected == _month ? ReportingCalendar.MonthRange(DateTime.UtcNow) : null);
+            completedWithin: _selected == _chip && _completedMonth is { } month ? ReportingCalendar.MonthRange(month.Year, month.Month) : null);
     }
 
     protected override void DisplayItems(IReadOnlyList<RepairListItem> items)
     {
         _results = items;
-        if (_selected == _month) base.DisplayItems(items);
+        if (_selected == _chip)
+            base.DisplayItems(_chipStatus is { } status ? items.Where(r => r.Status == status).ToList() : items);
         else SelectFilter(_selected);
     }
 
@@ -114,7 +124,6 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         foreach (var (button, status) in _filters)
         {
             var rows = button == _all ? _results : status == null ? active : active.Where(r => r.Status == status).ToList();
-            button.Enabled = true;
             button.Type = button == selected ? AntdUI.TTypeMini.Primary : AntdUI.TTypeMini.Default;
             button.Text = $"{button.Tag}  ·  {rows.Count}";
             if (button == selected) base.DisplayItems(rows);

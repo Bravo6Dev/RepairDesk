@@ -33,6 +33,8 @@ internal sealed class RepairPage : ShellPage
     private readonly Label _hint = Caption(Strings.AssignFirst);
     private readonly Label _error = Caption("");
     private readonly TableLayoutPanel _steps = ListControls.Row(Theme.Sizes.PageHeader, Strings.RepairSteps.Select(Caption).ToArray());
+    private bool _compact;
+    private readonly Label _stepSummary = Caption("");
     private readonly TextBox _cancelled = new()
     {
         Dock = DockStyle.Top, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
@@ -170,7 +172,7 @@ internal sealed class RepairPage : ShellPage
         _empty.Height = Theme.Sizes.ControlHeight;
         _historyPanel.Controls.Add(Stack(Title(Strings.StatusHistoryTitle), _history,
             Title(Strings.ApprovalsTitle), _approvals, _empty));
-        _content.Controls.AddRange([_diagnosisPanel, _historyPanel, _error, tabs, _steps, _cancelled, context, actions]);
+        _content.Controls.AddRange([_diagnosisPanel, _historyPanel, _error, tabs, _steps, _stepSummary, _cancelled, context, actions]);
         _loading.Visible = false;
         _loading.TextAlign = ContentAlignment.MiddleCenter;
         Controls.AddRange([_content, _failure, _loading]);
@@ -235,8 +237,19 @@ internal sealed class RepairPage : ShellPage
         var inset = Theme.Scale(this, Width < Theme.Scale(this, Theme.Sizes.NarrowWidth)
             ? Theme.Sizes.NarrowPagePadding : Theme.Sizes.PagePadding);
         Padding = new Padding(inset, 0, inset, Theme.Scale(this, Theme.Space.Sm));
-        _steps.Height = Theme.Scale(this, Height < Theme.Scale(this, 560)
-            ? Theme.Sizes.CompactButtonHeight : Theme.Sizes.PageHeader);
+        _compact = Height < Theme.Scale(this, 560);
+        _steps.Height = Theme.Scale(this, Theme.Sizes.PageHeader);
+        ShowStepper();
+    }
+
+    // Below 560px the six-step row collapses to one line: current step and "n of 6".
+    private void ShowStepper()
+    {
+        var shown = _detail is { Status: not RepairStatus.Cancelled };
+        _steps.Visible = shown && !_compact;
+        _stepSummary.Visible = shown && _compact;
+        if (_detail is { } d)
+            _stepSummary.Text = Strings.StepSummary(Strings.RepairSteps[(int)d.Status], (int)d.Status + 1, Strings.RepairSteps.Length);
     }
 
     private void Display(RepairDetail d)
@@ -249,7 +262,6 @@ internal sealed class RepairPage : ShellPage
         _customer.Text = d.CustomerName;
         _device.Text = d.DeviceName;
         _technician.Text = $"{Strings.Technician} · {d.TechnicianName ?? Strings.NoTechnicianAssigned}";
-        _steps.Visible = d.Status != RepairStatus.Cancelled;
         _cancelled.Visible = d.Status == RepairStatus.Cancelled;
         _cancelled.Text = Strings.CancelledReason + d.CancellationReason;
         for (int i = 0; i < _steps.Controls.Count; i++)

@@ -44,14 +44,16 @@ internal sealed partial class MainForm : AppForm
             Font = Theme.Type.SectionTitle,
         };
         navPanel.Controls.Add(toggle);
-        var home = AddModule(Strings.Dashboard, "DashboardOutlined", () => new DashboardPage(dashboard));
-        AddModule(Strings.Repairs, "ToolOutlined",
+        var home = AddModule(Strings.Dashboard, "DashboardOutlined");
+        var repairNav = AddModule(Strings.Repairs, "ToolOutlined",
             () => new RepairsPage(repairs, OpenRepair, () => Receive()));
         AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, item =>
             OpenCustomer(item.Id, item.FullName)));
-        AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, session.StaffAccountId));
+        var stockNav = AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, session.StaffAccountId));
         AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
-        AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
+        var reportNav = AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
+
+        home.Click += async (_, _) => await SwitchModuleAsync(home, CreateDashboard);
 
         var logout = new SidebarButton(Strings.Logout, "LogoutOutlined")
         {
@@ -78,6 +80,11 @@ internal sealed partial class MainForm : AppForm
             home.PerformClick();
         };
         DpiChanged += (_, _) => BeginInvoke(UpdateSidebar);
+
+        ShellPage CreateDashboard() => new DashboardPage(dashboard,
+            (month, status) => SwitchModuleAsync(repairNav, () => new RepairsPage(repairs, OpenRepair, () => Receive(), month, status)),
+            period => SwitchModuleAsync(reportNav, () => new ReportsPage(reportQueries, repairs, customers, ReportsPage.Kind.Revenue, period)),
+            () => SwitchModuleAsync(stockNav, () => new InventoryPage(this, inventory, session.StaffAccountId, lowOnly: true)));
 
         void Receive(CustomerDetail? customer = null, DeviceSummary? device = null)
         {
@@ -116,24 +123,26 @@ internal sealed partial class MainForm : AppForm
         }
     }
 
-    private SidebarButton AddModule(string title, string icon, Func<ShellPage> create)
+    private SidebarButton AddModule(string title, string icon, Func<ShellPage>? create = null)
     {
         var button = new SidebarButton(title, icon) { Font = Theme.Type.Emphasis, TabIndex = navPanel.Controls.Count };
         navPanel.Controls.Add(button);
         button.BringToFront();
-        button.Click += async (_, _) =>
-        {
-            if (button == _selected && _history.Count == 1) return;
-            if (!await CanLeaveAsync()) return;
-
-            var next = create();
-            while (_history.TryPop(out var entry)) entry.Page.Dispose();
-            ShowPage(title, next);
-            _selected?.SetSelected(false);
-            _selected = button;
-            button.SetSelected(true);
-        };
+        if (create != null) button.Click += async (_, _) => await SwitchModuleAsync(button, create);
         return button;
+    }
+
+    private async Task SwitchModuleAsync(SidebarButton button, Func<ShellPage> create)
+    {
+        if (button == _selected && _history.Count == 1) return;
+        if (!await CanLeaveAsync()) return;
+
+        var next = create();
+        while (_history.TryPop(out var entry)) entry.Page.Dispose();
+        ShowPage(button.Text, next);
+        _selected?.SetSelected(false);
+        _selected = button;
+        button.SetSelected(true);
     }
 
     public void ShowSuccess(string message)

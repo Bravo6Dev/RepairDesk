@@ -239,3 +239,12 @@ Windows at 96 DPI, using a temporary launcher that opens MainForm with a test se
 - With no technician, approval was disabled with a hint. Revised the quote and found the reason in History. Assigned a technician, confirmed the read-only 140.250 LYD estimate with a note and checked the matching approval in History. Repeated with 125.750 and no note.
 - Two processes opened the same diagnosis. Sending the stale edit showed an Arabic conflict message and reloaded the winning estimate. Cancellation without parts rejected a missing reason and then showed the entered reason in the banner and history.
 - Not run on physical 1366×768 hardware, at 125% or 150%, across monitors, or through login.
+
+## Redesign — Dashboard (#25)
+
+Windows at 96 DPI with a disposable PostgreSQL demo database. A temporary launcher opened MainForm with a test session. Exercised the running controls programmatically.
+
+- Active showed 6 repairs. Completed this month showed 3, including one delivered. Revenue opened the Tripoli month with 2 payments totaling 620.000 LYD. Low stock showed 1 part.
+- The seven status buttons showed 1 received, 1 diagnosing, 1 awaiting approval, 1 in progress, 2 completed, 1 delivered and 1 cancelled. Removing the delivered or month chip returned to Active.
+- Checked RTL chart order, 12 monthly labels and amounts, resizing and scrolling at dashboard widths of 1166 and 700 pixels. F5 under a database lock showed the delayed loading message. A forced query failure showed the Arabic error and retry restored the dashboard. After a repairs load failure, All reloaded 8 records.
+- Not run at actual 125% or 150% scaling, across monitors or on a physical 1366×768 laptop.
