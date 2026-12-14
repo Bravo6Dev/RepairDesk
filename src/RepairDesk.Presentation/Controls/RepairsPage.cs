@@ -13,7 +13,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
     private readonly Button _month = Buttons.Default(Strings.MonthChip, 184);
     private readonly (Button Button, RepairStatus? Status)[] _filters;
     private Button _selected;
-    private IReadOnlyList<RepairListItem> _results = [];
+    private IReadOnlyList<RepairListItem>? _results;
 
     public RepairsPage(RepairService repairs, Action<int> open, Action receive, bool completedThisMonth = false)
         : this(repairs, open, receive, completedThisMonth, Buttons.Default(Strings.OpenRepair)) { }
@@ -50,17 +50,25 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         _month.Click += (_, _) => ClearMonth();
         AddFilterRow(ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Md,
             [_month, .._filters.Select(f => f.Button)]));
-        CreateButton.Click += (_, _) =>
-        {
-            receive();
-            RefreshList();
-        };
+        CreateButton.Click += (_, _) => receive();
         details.Click += (_, _) =>
         {
             if (Selected is not { } repair) return;
             open(repair.Id);
-            RefreshList();
         };
+    }
+
+    public override void OnReturned() => RefreshList();
+
+    protected override void ShowLoadFailure(string error)
+    {
+        _results = null;
+        foreach (var (button, _) in _filters)
+        {
+            button.Enabled = true;
+            button.Text = (string)button.Tag!;
+        }
+        base.ShowLoadFailure(error);
     }
 
     private void ClearMonth()
@@ -73,7 +81,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
 
     protected override bool ShowFilteredEmpty(EmptyState empty)
     {
-        if (_selected != _month && _results.Count == 0) return false;
+        if (_selected != _month && _results is { Count: 0 }) return false;
         empty.Display(Strings.NoSearchResults, Strings.ClearFilter,
             _selected == _month ? ClearMonth : () => SelectFilter(_all));
         return true;
@@ -97,6 +105,11 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
     private void SelectFilter(Button selected)
     {
         _selected = selected;
+        if (_results == null)
+        {
+            RefreshList();
+            return;
+        }
         var active = _results.Where(r => r.Status is not (RepairStatus.Delivered or RepairStatus.Cancelled)).ToList();
         foreach (var (button, status) in _filters)
         {

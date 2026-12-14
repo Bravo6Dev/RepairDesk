@@ -55,7 +55,7 @@ internal sealed class SparePartEditForm : AppDialog
     protected override bool ValidateInput() =>
         _name.ValidateRequired() & _sku.ValidateRequired() & _category.ValidateRequired()
         & ValidateQuantity(_minimum, out _minStock)
-        & ValidatePrice(_purchase, out _purchasePrice) & ValidatePrice(_selling, out _sellingPrice)
+        & _purchase.ValidateMoney(out _purchasePrice) & _selling.ValidateMoney(out _sellingPrice)
         & (_opening == null || ValidateQuantity(_opening, out _openingQuantity));
 
     private static bool ValidateQuantity(TextField field, out int quantity)
@@ -63,14 +63,6 @@ internal sealed class SparePartEditForm : AppDialog
         var valid = int.TryParse(field.Value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out quantity)
             && quantity <= SparePart.MaxQuantity;
         field.SetError(valid ? null : string.Format(Strings.InvalidQuantity, SparePart.MaxQuantity));
-        return valid;
-    }
-
-    private static bool ValidatePrice(TextField field, out decimal price)
-    {
-        var valid = decimal.TryParse(field.Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out price)
-            && price < 1_000_000_000m && decimal.Round(price, 3) == price;
-        field.SetError(valid ? null : Strings.InvalidPrice);
         return valid;
     }
 

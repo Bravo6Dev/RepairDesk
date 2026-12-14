@@ -124,7 +124,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
         foreach (var button in _actions) button.Enabled = !_loading && Selected != null;
     }
 
-    protected void ShowLoadFailure(string error)
+    protected virtual void ShowLoadFailure(string error)
     {
         Grid.Rows.Clear();
         Grid.Hide();

@@ -48,7 +48,7 @@ internal sealed partial class MainForm : AppForm
         AddModule(Strings.Repairs, "ToolOutlined",
             () => new RepairsPage(repairs, OpenRepair, () => Receive()));
         AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, item =>
-            PushAsync(item.FullName, () => new CustomerPage(this, customers, devices, item.Id, OpenRepair, Receive))));
+            OpenCustomer(item.Id, item.FullName)));
         AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, session.StaffAccountId));
         AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
         AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
@@ -85,7 +85,14 @@ internal sealed partial class MainForm : AppForm
             if (dialog.ShowDialog(this) == DialogResult.OK) OpenRepair(dialog.CreatedId);
         }
 
-        void OpenRepair(int repairId)
+        Task OpenCustomer(int id, string name) =>
+            PushAsync(name, () => new CustomerPage(this, customers, devices, id, OpenRepair, Receive));
+
+        async void OpenRepair(int repairId) =>
+            await PushAsync(Strings.RepairDetailsTitle, () => new RepairPage(this, repairs, technicians, devices,
+                repairId, session.StaffAccountId, OpenCustomer, OpenLaterStages));
+
+        void OpenLaterStages(int repairId)
         {
             using var dialog = new RepairDetailsForm(repairs, technicians, inventory, billing, repairId, session.StaffAccountId);
             dialog.ShowDialog(this);
@@ -171,6 +178,7 @@ internal sealed partial class MainForm : AppForm
         var previous = _history.Peek().Page;
         previous.Show();
         previous.Select();
+        previous.OnReturned();
     }
 
     private void UpdateBreadcrumb()

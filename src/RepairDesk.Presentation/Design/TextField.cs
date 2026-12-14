@@ -1,3 +1,6 @@
+using System.Globalization;
+using RepairDesk.Presentation.Infrastructure;
+
 namespace RepairDesk.Presentation.Design;
 
 internal sealed class TextField : TableLayoutPanel
@@ -64,6 +67,14 @@ internal sealed class TextField : TableLayoutPanel
         field._input.RightToLeft = RightToLeft.No;
         field._input.TextAlign = HorizontalAlignment.Right;
         return field;
+    }
+
+    public bool ValidateMoney(out decimal amount)
+    {
+        var valid = decimal.TryParse(Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount)
+            && amount < 1_000_000_000m && decimal.Round(amount, 3) == amount;
+        SetError(valid ? null : Strings.InvalidPrice);
+        return valid;
     }
 
     public void SetError(string? message)

@@ -229,3 +229,13 @@ Windows at 96 DPI, disposable PostgreSQL demo data and a temporary launcher open
 - Ctrl+N opened reception. Checked blank-field errors, new customer/new device, existing customer/new device, customer search by phone and serial, and picking an existing device. The Customer page opened the selected device pre-filled. Success opened the new repair. A second reception for an active device showed the Arabic business refusal inline.
 - Forced device insertion to fail after customer creation, then repair insertion to fail after device creation. Retried in the same dialog. Both saved selections and the issue persisted. Counts changed from 4/8/8 to 5/9/9 customers/devices/repairs.
 - Not run on a physical 1366×768 laptop, at 125/150%, across monitors or via a dashboard click. The dashboard link is a later issue.
+
+## Redesign — Repair Order through approval (#21)
+
+Windows at 96 DPI, using a temporary launcher that opens MainForm with a test session and a disposable PostgreSQL demo database.
+
+- Opened repairs from the list with Enter, after reception, and from the linked customer's device history. Esc returned to the customer. At 900×480 client size the compact stepper and header stayed visible while the diagnosis section scrolled.
+- Started diagnosis, checked required validation, edited mixed Arabic and Latin text, saved explicitly and sent a changed estimate. Checked the unsaved marker and the tab and Esc prompts with Stay, Discard and Save. Esc during a database-blocked save kept the repair open.
+- With no technician, approval was disabled with a hint. Revised the quote and found the reason in History. Assigned a technician, confirmed the read-only 140.250 LYD estimate with a note and checked the matching approval in History. Repeated with 125.750 and no note.
+- Two processes opened the same diagnosis. Sending the stale edit showed an Arabic conflict message and reloaded the winning estimate. Cancellation without parts rejected a missing reason and then showed the entered reason in the banner and history.
+- Not run on physical 1366×768 hardware, at 125% or 150%, across monitors, or through login.
