@@ -243,7 +243,8 @@ internal static class Strings
     public const string Revenue = "الإيراد";
 
     public const string ReportsTitle = "التقارير";
-    public const string ReportKind = "التقرير";
+    public const string ReportFinancial = "مالية";
+    public const string ReportOperational = "تشغيلية";
     public const string DateFrom = "من تاريخ";
     public const string DateTo = "إلى تاريخ";
     public const string Grouping = "التجميع";
@@ -256,15 +257,14 @@ internal static class Strings
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
     public const string ReportTotalPrefix = "الإجمالي: ";
-    public const string ReportsPreviewNote = "عرض أولي في جدول. الطباعة والتصدير مؤجلان لحين تأكيد المشرف.";
 
     public const string ReportRepairInvoice = "فاتورة إصلاح";
-    public const string ReportRevenue = "الإيراد حسب الفترة";
+    public const string ReportRevenue = "الإيرادات";
     public const string ReportTechnicians = "أداء الفنيين";
-    public const string ReportByStatus = "الأوامر حسب الحالة";
-    public const string ReportMostUsedParts = "القطع الأكثر استخدامًا";
-    public const string ReportLowStock = "المخزون المنخفض";
-    public const string ReportCustomerHistory = "سجل صيانة عميل";
+    public const string ReportByStatus = "حسب الحالة";
+    public const string ReportMostUsedParts = "الأكثر استخداماً";
+    public const string ReportLowStock = "منخفض المخزون";
+    public const string ReportCustomerHistory = "سجل العميل";
     public const string ReportOutstanding = "الفواتير غير المسددة";
 
     public const string Period = "الفترة";
