@@ -41,8 +41,8 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task SendForApprovalAsync(int id, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.SendForApproval(staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    public Task ApproveAsync(int id, decimal amount, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
-        MutateAsync(id, version, repair => repair.ApproveEstimate(amount, note, staffAccountId, timeProvider.UtcNow()), cancellationToken);
+    public Task ApproveAsync(int id, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair => repair.ApproveEstimate(note, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
     public Task ReviseAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Revise(reason, staffAccountId, timeProvider.UtcNow()), cancellationToken);

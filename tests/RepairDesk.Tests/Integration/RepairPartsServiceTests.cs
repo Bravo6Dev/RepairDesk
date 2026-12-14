@@ -66,7 +66,7 @@ public class RepairPartsServiceTests(PostgresFixture fixture) : IAsyncLifetime
         await service.StartDiagnosisAsync(id, _staffId, await VersionAsync(service, id));
         await service.RecordDiagnosisAsync(id, "اللوحة الأم", approved, await VersionAsync(service, id));
         await service.SendForApprovalAsync(id, _staffId, await VersionAsync(service, id));
-        await service.ApproveAsync(id, approved, null, _staffId, await VersionAsync(service, id));
+        await service.ApproveAsync(id, null, _staffId, await VersionAsync(service, id));
         return id;
     }
 
