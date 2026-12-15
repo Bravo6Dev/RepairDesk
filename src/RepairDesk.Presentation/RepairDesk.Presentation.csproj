@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>RepairDesk.Presentation</RootNamespace>
@@ -11,6 +12,10 @@
     <StartupObject>RepairDesk.Presentation.Program</StartupObject>
     <UserSecretsId>d385f07d-08c8-4a3e-8697-d91f198bb342</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\RepairDesk.Business\RepairDesk.Business.csproj" />

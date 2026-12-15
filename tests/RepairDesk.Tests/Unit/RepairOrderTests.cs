@@ -34,7 +34,7 @@ public class RepairOrderTests
     private static RepairOrder InProgress()
     {
         var repair = AwaitingApproval();
-        repair.ApproveEstimate(450m, "وافق العميل هاتفيًا", Staff, At(5));
+        repair.ApproveEstimate("وافق العميل هاتفيًا", Staff, At(5));
         return repair;
     }
 
@@ -160,6 +160,19 @@ public class RepairOrderTests
     }
 
     [Fact]
+    public void ApproveEstimate_RecordsTheExactEstimateAfterRevision()
+    {
+        var repair = AwaitingApproval();
+        repair.Revise("تعديل التقدير", Staff, At(5));
+        repair.RecordDiagnosis("تشخيص محدّث", 312.875m, At(6));
+        repair.SendForApproval(Staff, At(7));
+
+        repair.ApproveEstimate(null, Staff, At(8));
+
+        Assert.Equal(312.875m, Assert.Single(repair.Approvals).Amount);
+    }
+
+    [Fact]
     public void ApproveEstimate_RecordsAnApproval_AndMovesToInProgress()
     {
         var repair = InProgress();
@@ -178,16 +191,27 @@ public class RepairOrderTests
     {
         var repair = AwaitingApproval(withTechnician: false);
 
-        AssertRule(RepairRule.TechnicianRequired, () => repair.ApproveEstimate(450m, null, Staff, At(5)));
+        AssertRule(RepairRule.TechnicianRequired, () => repair.ApproveEstimate(null, Staff, At(5)));
         Assert.Equal(RepairStatus.AwaitingApproval, repair.Status);
         Assert.Empty(repair.Approvals);
     }
 
     [Fact]
-    public void ApproveEstimate_IsRefused_FromOtherStatuses_AndForBadAmounts()
+    public void ApproveEstimate_WithoutAnEstimate_IsRefusedAsABusinessRule()
     {
-        AssertRule(RepairRule.InvalidTransition, () => Diagnosing().ApproveEstimate(1m, null, Staff, At(5)));
-        Assert.Throws<ArgumentException>(() => AwaitingApproval().ApproveEstimate(-1m, null, Staff, At(5)));
+        var repair = AwaitingApproval();
+        // Unreachable through the public API (SendForApproval requires an estimate); a corrupted row must still not NRE.
+        typeof(RepairOrder).GetProperty(nameof(RepairOrder.EstimatedCost))!.SetValue(repair, null);
+
+        AssertRule(RepairRule.DiagnosisRequired, () => repair.ApproveEstimate(null, Staff, At(5)));
+        Assert.Equal(RepairStatus.AwaitingApproval, repair.Status);
+        Assert.Empty(repair.Approvals);
+    }
+
+    [Fact]
+    public void ApproveEstimate_IsRefused_FromOtherStatuses()
+    {
+        AssertRule(RepairRule.InvalidTransition, () => Diagnosing().ApproveEstimate(null, Staff, At(5)));
     }
 
     [Fact]
@@ -218,7 +242,7 @@ public class RepairOrderTests
         repair.Revise("تعديل", Staff, At(5));
         repair.RecordDiagnosis("تشخيص محدّث", 300m, At(6));
         repair.SendForApproval(Staff, At(7));
-        repair.ApproveEstimate(300m, null, Staff, At(8));
+        repair.ApproveEstimate(null, Staff, At(8));
 
         Assert.Equal(RepairStatus.InProgress, repair.Status);
         Assert.Equal(300m, Assert.Single(repair.Approvals).Amount);

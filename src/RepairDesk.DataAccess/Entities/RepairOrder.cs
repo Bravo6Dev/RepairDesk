@@ -126,11 +126,10 @@ public class RepairOrder
         ChangeStatus(RepairStatus.AwaitingApproval, null, staffAccountId, atUtc);
     }
 
-    /// <summary>Records the customer's acceptance of <paramref name="amount"/> and starts the work.</summary>
-    public void ApproveEstimate(decimal amount, string? note, int staffAccountId, DateTime atUtc)
+    /// <summary>Records the customer's acceptance of the estimate and starts the work.</summary>
+    public void ApproveEstimate(string? note, int staffAccountId, DateTime atUtc)
     {
         RequireUtc(atUtc, nameof(atUtc));
-        var validAmount = Field.Money(amount, nameof(amount));
         var validNote = Field.Optional(note, RepairApproval.MaxNoteLength, nameof(note));
         RequireStatus(RepairStatus.InProgress, RepairStatus.AwaitingApproval);
         if (TechnicianId is null)
@@ -138,7 +137,12 @@ public class RepairOrder
             throw new RepairRuleException(RepairRule.TechnicianRequired, "A technician must be assigned first.");
         }
 
-        _approvals.Add(RepairApproval.Create(validAmount, validNote, staffAccountId, atUtc));
+        if (EstimatedCost is not { } estimate)
+        {
+            throw new RepairRuleException(RepairRule.DiagnosisRequired, "An estimate is required before approval.");
+        }
+
+        _approvals.Add(RepairApproval.Create(estimate, validNote, staffAccountId, atUtc));
         ChangeStatus(RepairStatus.InProgress, null, staffAccountId, atUtc);
     }
 

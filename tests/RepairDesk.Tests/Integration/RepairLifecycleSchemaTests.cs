@@ -54,7 +54,7 @@ public class RepairLifecycleSchemaTests(PostgresFixture fixture) : IAsyncLifetim
             repair.StartDiagnosis(staffId, Now.AddHours(1));
             repair.RecordDiagnosis("اللوحة الأم", 450.125m, Now.AddHours(2));
             repair.SendForApproval(staffId, Now.AddHours(3));
-            repair.ApproveEstimate(450.125m, "هاتفيًا", staffId, Now.AddHours(4));
+            repair.ApproveEstimate("هاتفيًا", staffId, Now.AddHours(4));
             context.RepairOrders.Add(repair);
             await context.SaveChangesAsync();
             id = repair.Id;

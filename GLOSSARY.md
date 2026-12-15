@@ -26,11 +26,11 @@ The overall quoted cost put to the customer for approval. Not an invoice line.
 _Avoid_: Quote amount, offer
 
 **Approval**:
-Staff's recorded confirmation that the customer accepts a stated amount. Approvals accumulate as history; the latest one governs billing.
+Staff's recorded confirmation that the customer accepts a stated amount. Approvals accumulate as history; the latest one governs billing. The first Approval is always for exactly the Estimate.
 _Avoid_: Consent, sign-off
 
 **Reapproval**:
-A new Approval recorded because the Actual Cost exceeds the latest approved amount.
+A new Approval recorded because the Invoice total (after Discount) would exceed the latest approved amount. Required before the Invoice is created, not before Completion.
 
 **Reopening**:
 Moving a Completed Repair Order back to InProgress, with a reason, before any Invoice exists.

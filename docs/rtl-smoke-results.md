@@ -1,5 +1,7 @@
 # Manual RTL smoke results
 
+> Historical findings. The experimental RTL form and debug switches were removed in #15. The [redesign](ui-redesign-spec.md) supersedes the provisional control choices. See [redesign checks](rtl-smoke-results.md#redesign--shell-15) for the current shell.
+
 Recorded 2026-12-12: the project owner ran the manual RTL checks on Windows and reported them all good ("RTL is good"). Rows are marked Passed on that blanket report; no per-row notes or fallbacks were reported.
 
 ## Slice 1: Customers and devices
@@ -144,3 +146,122 @@ Changes: `--seed-demo` console command (no UI), reports page default date range 
 | Double-submit guard on every save/confirm button (fast double click creates one record) | Passed |
 | Full RTL pass: Arabic and mixed Arabic/Latin input, caret and selection, grid column order and scrolling, dropdowns, date pickers, right-side navigation, dialogs, resize, DPI 100/125/150% | Passed |
 | Release build (`dotnet build RepairDesk.slnx -c Release`) starts, shows no `--preview`/`--spike` entry points, and `--seed-demo` still works | Passed |
+
+## Redesign — foundation (#14)
+
+2026-12-14 on the development Windows machine, with Almarai installed. A temporary external startup hook recorded the running controls and captured the previews. No test harness ships with the application.
+
+| Check | Result |
+|---|---|
+| Debug build and Release publish | Four TTF files and OFL.txt matched source hashes in both outputs. |
+| Release startup | Startup form used Almarai, with Almarai Bold buttons. Removing ExtraBold from the publish copy produced a FailureLog trace and the startup form opened with Segoe UI. |
+| Local debug login and RTL spike | Inspected the login preview and spike. Native TextBox, ComboBox, DataGridView and labels reported Almarai. The native text box displayed the Arabic printer label and Latin HP LaserJet identifier in order. The experimental AntdUI Input still reversed Latin text. The AntdUI primary button rendered brown. |
+| Published app without installed Almarai | Not run. Windows Sandbox was unavailable. Verify native controls, labels, AntdUI buttons and mixed Arabic with HP LaserJet SN: ABC-12345 on a clean Windows machine. |
+| Interactive RTL, caret, dropdowns and 100/125/150% laptop matrix | Not run for this change. |
+
+## Redesign — shell (#15)
+
+2026-12-14, Windows at 96 DPI (1920×1080). A temporary external launcher exercised the application with isolated PostgreSQL demo data and supplied a disposable record page for navigation checks. Screenshots were captured at 100% scaling.
+
+| Check | Result |
+|---|---|
+| Login and logout | Login opened the maximized dashboard. Logout returned to login. The restored minimum was 916×519 including the frame. |
+| Sidebar | All six modules opened in order. The sidebar collapsed and expanded. Hovering on the rail showed the Arabic repair orders tooltip. |
+| Pushed record | Breadcrumb activation and Esc returned to the parent. Switching modules cleared the record. Simulated writing blocked switching and closing. Stay kept the record, Save awaited completion, and Discard invoked the discard action. The success banner hid after four seconds. |
+| Keyboard | The temporary page received all six shortcuts. On Customers, Ctrl+F focused search, Delete edited text, F5 filtered and restored the seeded rows, Enter opened details and Ctrl+N opened creation. The grid deletion confirmation was not independently verified. |
+| Other displays | Not run on a physical 1366×768 display, at 125% or 150%, or across monitors. |
+
+## Redesign — inventory (#19)
+
+Windows at 96 DPI with an isolated PostgreSQL database. A temporary launcher opened MainForm directly, bypassing login. Checks used WinForms control actions and keyboard messages.
+
+| Check | Result |
+|---|---|
+| List | Three parts showed available, low and out badges. Low-only retained 3 of 3 minimum and 0 of 2 minimum, excluding 2 of 1 minimum. Live SKU search narrowed the filtered set. At 916×519 the list hid category and minimum. |
+| Part | Created قرص SSD with opening stock 3 and saw a +3 Stock In row. Duplicate SKU and malformed values showed field errors. Editing a second part updated its breadcrumb and selling price. |
+| Movements | Stock In raised 3 to 5. Adjustment −6 showed insufficient stock under quantity. Correcting to −2 left 3 with a new movement. Verified the leading minus sign, zero-stock badge, success banners and list refresh via breadcrumb after restocking. Esc also returned to the list. |
+| Delete | Confirming deletion of a part with movements showed the refusal inline. Deleting a part without movements returned to the filtered list. |
+| Not run | Physical 1366×768 display, 125/150% DPI, concurrent UI edits, repair consumption and return badges. |
+
+## Redesign — startup and credentials (#17)
+
+Windows at 96 DPI (100%), running the application against a disposable PostgreSQL database. Used window messages for text, buttons and Enter.
+
+| Check | Result |
+|---|---|
+| Startup | Observed spinner and Arabic status. An unreachable port showed the inline alert. Retry repeated loading and Exit closed the process. Restoring database access before Retry reached login. |
+| First account | Empty fields showed individual errors. Mismatched passwords showed an inline error. Reveal and hide affected both entries. Enter with matching passwords created Staff and opened the shell. |
+| Login | Restart reached login. Enter with incorrect credentials kept the mixed Arabic/digit username, cleared the password and showed an Arabic inline error. Correct credentials opened the shell. |
+| Caps Lock | A temporary startup hook simulated on/off keyboard state on the UI thread and posted key-up messages. Observed the warning appear and disappear. |
+| Not run | Physical Caps Lock key, Visual Studio designer, 1366×768 laptop, 125/150% and cross-monitor scaling. |
+
+## Redesign — customers (#18)
+
+On Windows at 96 DPI, an external launcher opened MainForm with isolated PostgreSQL demo data and bypassed login. Checks used control actions, keyboard and mouse messages.
+
+| Check | Result |
+|---|---|
+| List | Live search filtered and cleared. Right-click selected the target and showed Details, Edit and Delete. Enter and double-click opened the page. Email hid at 916×519. |
+| Customer | Created, edited and deleted from both list and page. Required fields and invalid email showed inline errors. Renaming updated the breadcrumb. Esc restored the selected customer. |
+| Devices | Added, edited and deleted a device. Verified required brand and model errors and mixed Arabic and Latin data. Delete on a device with repairs displayed the business refusal inline. |
+| History | Switching from laptop to printer changed R-000001 to R-000004. Enter opened the printer repair. Closing it restored the selected printer. |
+| Recovery | A database lock during list edit produced an inline failure. Retrying after release restored the list. |
+| Not run | Physical 1366×768 laptop, 125/150% scaling, cross-monitor changes, long-dialog scrolling, concurrent edits and full RTL caret and dropdown checks. |
+
+## Redesign — technicians (#16)
+
+Windows at 96 DPI. A temporary launcher opened the real MainForm and Technicians module with disposable PostgreSQL databases. The checks used keyboard input, mouse messages and control actions. The launcher bypassed login.
+
+| Check | Result |
+|---|---|
+| List and search | Observed first use, live no-results with clear action, Ctrl+F, ×, row count and workload columns. Reducing the window to 916×519 hid specialization and kept the three workload columns. |
+| Editing | Ctrl+N opened creation. Blank submission marked all three fields. Added a mixed Arabic/Latin name. Grid Enter and double-click opened editing. Right-click selected the target and showed Edit and Delete. |
+| Delete | Delete opened the Arabic confirmation. Enter cancelled. Explicit deletion removed the disposable record. A technician with repairs showed the refusal inline. |
+| Concurrency | Two processes edited the same technician. The second save showed the Arabic conflict modal. Dismissing it restored the winning values in the list. |
+| Failed load | F5 during an exclusive lock on the disposable technicians table showed the loading overlay, then a retry action after timeout. Releasing the lock and retrying restored the rows. |
+| Not run | Physical 1366×768 laptop and 125/150% scaling, cross-monitor DPI, long-dialog scrolling and badge rendering on a status-bearing list. |
+
+## Redesign — Repairs and reception (#20)
+
+Windows at 96 DPI, disposable PostgreSQL demo data and a temporary launcher opening MainForm with a test session.
+
+- The five filters showed 6 active, 1 awaiting approval, 1 in progress, 2 completed and 8 total. All included delivered and cancelled orders. The programmatic Tripoli month chip showed the dashboard's 3 completions including a delivered order. Removed the chip and returned to Active. Searched by number and opened the selected row with Enter.
+- Ctrl+N opened reception. Checked blank-field errors, new customer/new device, existing customer/new device, customer search by phone and serial, and picking an existing device. The Customer page opened the selected device pre-filled. Success opened the new repair. A second reception for an active device showed the Arabic business refusal inline.
+- Forced device insertion to fail after customer creation, then repair insertion to fail after device creation. Retried in the same dialog. Both saved selections and the issue persisted. Counts changed from 4/8/8 to 5/9/9 customers/devices/repairs.
+- Not run on a physical 1366×768 laptop, at 125/150%, across monitors or via a dashboard click. The dashboard link is a later issue.
+
+## Redesign — Repair Order through approval (#21)
+
+Windows at 96 DPI, using a temporary launcher that opens MainForm with a test session and a disposable PostgreSQL demo database.
+
+- Opened repairs from the list with Enter, after reception, and from the linked customer's device history. Esc returned to the customer. At 900×480 client size the compact stepper and header stayed visible while the diagnosis section scrolled.
+- Started diagnosis, checked required validation, edited mixed Arabic and Latin text, saved explicitly and sent a changed estimate. Checked the unsaved marker and the tab and Esc prompts with Stay, Discard and Save. Esc during a database-blocked save kept the repair open.
+- With no technician, approval was disabled with a hint. Revised the quote and found the reason in History. Assigned a technician, confirmed the read-only 140.250 LYD estimate with a note and checked the matching approval in History. Repeated with 125.750 and no note.
+- Two processes opened the same diagnosis. Sending the stale edit showed an Arabic conflict message and reloaded the winning estimate. Cancellation without parts rejected a missing reason and then showed the entered reason in the banner and history.
+- Not run on physical 1366×768 hardware, at 125% or 150%, across monitors, or through login.
+
+## Redesign — Dashboard (#25)
+
+Windows at 96 DPI with a disposable PostgreSQL demo database. A temporary launcher opened MainForm with a test session. Exercised the running controls programmatically.
+
+- Active showed 6 repairs. Completed this month showed 3, including one delivered. Revenue opened the Tripoli month with 2 payments totaling 620.000 LYD. Low stock showed 1 part.
+- The seven status buttons showed 1 received, 1 diagnosing, 1 awaiting approval, 1 in progress, 2 completed, 1 delivered and 1 cancelled. Removing the delivered or month chip returned to Active.
+- Checked RTL chart order, 12 monthly labels and amounts, resizing and scrolling at dashboard widths of 1166 and 700 pixels. F5 under a database lock showed the delayed loading message. A forced query failure showed the Arabic error and retry restored the dashboard. After a repairs load failure, All reloaded 8 records.
+- Not run at actual 125% or 150% scaling, across monitors or on a physical 1366×768 laptop.
+
+## Redesign — final verification (#26)
+
+2026-12-15 on the development Windows machine (single 1920×1080 display at 96 DPI). Only the automated suite and a source scan were run for this issue; per-page interactive checks recorded above were done in their own issues.
+
+| Check | Result |
+|---|---|
+| `dotnet build RepairDesk.slnx` | Passed, 0 warnings, 0 errors. |
+| `dotnet test` against real PostgreSQL (`REPAIRDESK_TEST_CONNECTION` set) | Passed: 380 passed, 0 skipped. |
+| Dead code scan of Presentation | Every type is referenced. Seven unused `Strings` constants (FieldsRequired, SetupSaving, LoginChecking, Saving, SelectRowFirst, Ok, PaymentStatusLabel) were removed. No superseded forms or styling helpers remain. Done by text search; Roslyn tooling was not used. |
+| Pages and dialogs at 100/125/150% on 1366×768 with screenshots | Not run. Only a 1920×1080 display at 96 DPI was available. |
+| Laptop acceptance (nothing clipped, minimum size fits the working area) | Not run on a 1366×768 working area. Earlier phases only checked a 916×519 window and a 900×480 client size at 96 DPI. |
+| Published output in Windows Sandbox (no Almarai) | Not run. `WindowsSandbox.exe` is not present on this machine. Still needs another laptop or VM. |
+| Physical keyboard and mouse, caret, dropdowns, dates, tab order across all workflows | Not run. |
+| #24 Reports and #25 Dashboard | Merged into `feat/ui-redesign` (ab81e2f, 252e233) before this record. Their own interaction results are recorded above; the DPI and laptop checks listed here as Not run apply to them too. |
+
+The older "Passed" rows above rest on the owner's blanket report of 2026-12-12 and predate the redesign; they do not cover the redesigned pages.

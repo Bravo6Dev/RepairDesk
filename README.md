@@ -85,7 +85,7 @@ $env:REPAIRDESK_TEST_CONNECTION = "Host=127.0.0.1;Port=5436;Database=postgres;Us
 dotnet test
 ```
 
-Walkthrough of the acceptance scenarios and the tests behind them: `docs/acceptance-walkthrough.md`. Manual Arabic/RTL results (all "Not run" until a person runs them): `docs/rtl-smoke-results.md`.
+Walkthrough of the acceptance scenarios and the tests behind them: `docs/acceptance-walkthrough.md`. Manual Arabic/RTL results, including what has not been run (DPI matrix, clean-machine font check): `docs/rtl-smoke-results.md`.
 
 Run the app: `dotnet run --project src/RepairDesk.Presentation` (needs the connection string from step 2 and a reachable database).
 
@@ -101,12 +101,7 @@ dotnet run --project src/RepairDesk.Presentation -- --seed-demo
 
 It applies pending migrations first, prints the created counts and exits with code 0. It refuses (exit code 1) when there is no staff account yet or when customers, technicians, spare parts or repairs already exist; it never deletes anything and never runs implicitly. Its output goes to the console it was started from. It is also available in Release builds. A mid-way failure can leave partial demo data: drop and recreate the database to start over.
 
-Debug builds only (`dotnet run` builds Debug by default):
-
-- `--preview=main|login|setup|startup` shows that form without a database and **without authentication** (used for screenshots).
-- `--spike` opens the AntdUI RTL spike; `--spike=message|select|date|modal` also triggers that control automatically after load (used for screenshots). The spike is also reachable from the shell's navigation panel.
-
-**Release builds contain none of these switches** (`#if DEBUG`); build Release once before a demo or hand-in to confirm: `dotnet build RepairDesk.slnx -c Release`. Spike findings: `docs/rtl-spike.md`.
+After login, the maximized window opens on the dashboard. Select the RepairDesk menu button to switch between the full sidebar and the icon rail. Hover over an icon for its module name. On lists, Ctrl+F focuses search, Ctrl+N creates a record, Enter opens the selected row, Delete asks for confirmation where supported, and F5 refreshes. Esc returns from a pushed record page.
 
 ## Package versions
 

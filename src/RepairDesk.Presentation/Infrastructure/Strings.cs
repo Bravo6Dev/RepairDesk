@@ -6,10 +6,12 @@ namespace RepairDesk.Presentation.Infrastructure;
 internal static class Strings
 {
     public const string AppName = "RepairDesk";
-    public const string AppTitle = "RepairDesk - إدارة مركز الصيانة";
+    public const string AppSubtitle = "إدارة مركز الصيانة";
+    public const string AppTitle = AppName + " - " + AppSubtitle;
 
     // Startup
-    public const string StartupLoading = "جارٍ تحضير قاعدة البيانات...";
+    public const string StartupTitle = "بدء التشغيل";
+    public const string StartupLoading = "جارٍ الاتصال بقاعدة البيانات…";
     public const string StartupErrorTitle = "تعذر تشغيل التطبيق";
     public const string StartupRetry = "إعادة المحاولة";
     public const string StartupExit = "إغلاق";
@@ -32,7 +34,8 @@ internal static class Strings
     // Shared
     public const string Username = "اسم المستخدم";
     public const string Password = "كلمة المرور";
-    public const string FieldsRequired = "يرجى تعبئة جميع الحقول.";
+    public const string CapsLockWarning = "مفتاح الأحرف الكبيرة (Caps Lock) مفعّل";
+    public const string ShowPassword = "إظهار كلمة المرور";
     public const string UnexpectedError = "حدث خطأ غير متوقع. حاول مرة أخرى.";
     public const string DatabaseError = "تعذر الاتصال بقاعدة البيانات. تحقق من تشغيل الخادم ثم حاول مرة أخرى.";
 
@@ -41,31 +44,25 @@ internal static class Strings
     public const string SetupIntro = "لا يوجد أي حساب بعد. أنشئ حساب الموظف الأول للبدء.";
     public const string ConfirmPassword = "تأكيد كلمة المرور";
     public const string SetupSubmit = "إنشاء الحساب";
-    public const string SetupSaving = "جارٍ إنشاء الحساب...";
 
     // Login
     public const string LoginTitle = "تسجيل الدخول";
     public const string LoginSubmit = "دخول";
-    public const string LoginChecking = "جارٍ التحقق...";
 
     // Main shell
+    public const string UnsavedChanges = "هل تريد حفظ التغييرات قبل المغادرة؟";
+    public const string Discard = "تجاهل التغييرات";
+    public const string Stay = "البقاء";
     public const string Logout = "تسجيل الخروج";
-    public const string SignedInAs = "المستخدم: ";
-    public const string ComingSoon = "قريباً";
-    public const string ComingSoonDetail = "هذه الصفحة قيد التطوير وستتوفر في إصدار قادم.";
-    public const string RtlSpike = "اختبار RTL (للتطوير)";
+    public const string Collapse = "طي القائمة";
+    public const string Expand = "توسيع القائمة";
 
     public const string Dashboard = "لوحة المعلومات";
     public const string Customers = "العملاء";
-    public const string Devices = "الأجهزة";
     public const string Technicians = "الفنيون";
     public const string Inventory = "المخزون";
     public const string Repairs = "أوامر الإصلاح";
-    public const string Invoices = "الفواتير";
     public const string Reports = "التقارير";
-
-    public static IReadOnlyList<string> Modules { get; } =
-        [Dashboard, Customers, Devices, Technicians, Inventory, Repairs, Invoices, Reports];
 
     // Customers and devices
     public const string Search = "بحث";
@@ -78,18 +75,18 @@ internal static class Strings
     public const string Cancel = "إلغاء";
     public const string Close = "إغلاق";
     public const string Loading = "جارٍ التحميل...";
-    public const string Saving = "جارٍ الحفظ...";
-    public const string SelectRowFirst = "اختر سجلًا من القائمة أولًا.";
 
     public const string CustomersTitle = "العملاء";
-    public const string NoCustomers = "لا يوجد عملاء. أضف أول عميل من زر \"إضافة\".";
+    public const string NoCustomers = "لا يوجد عملاء.";
+    public const string CustomerDelete = "حذف العميل";
     public const string NoSearchResults = "لا توجد نتائج مطابقة للبحث.";
     public const string CustomerNew = "عميل جديد";
     public const string CustomerEdit = "تعديل بيانات العميل";
-    public const string CustomerDetails = "بيانات العميل";
+    public const string DeviceDelete = "حذف الجهاز";
     public const string CustomerDeleteConfirm = "هل تريد حذف العميل \"{0}\"؟ لا يمكن التراجع.";
     public const string FullName = "الاسم الكامل";
     public const string Phone = "رقم الهاتف";
+    public const string InvalidEmail = "أدخل بريدًا إلكترونيًا صحيحًا.";
     public const string Email = "البريد الإلكتروني";
     public const string Address = "العنوان";
     public const string Notes = "ملاحظات";
@@ -116,23 +113,25 @@ internal static class Strings
     // Technicians
     public const string TechniciansTitle = "الفنيون";
     public const string TechnicianSearchHint = "ابحث بالاسم أو الهاتف أو التخصص";
-    public const string NoTechnicians = "لا يوجد فنيون. أضف أول فني من زر \"إضافة\".";
+    public const string NoTechnicians = "لا يوجد فنيون بعد.";
     public const string TechnicianNew = "فني جديد";
     public const string TechnicianEdit = "تعديل بيانات الفني";
     public const string TechnicianDeleteConfirm = "هل تريد حذف الفني \"{0}\"؟ لا يمكن التراجع.";
     public const string Specialization = "التخصص";
-    public const string AssignedRepairs = "الإصلاحات المسندة";
-    public const string WorkloadTitle = "عبء العمل للفني المحدد";
-    public const string WorkloadAssigned = "إجمالي الإصلاحات المسندة: ";
-    public const string WorkloadActive = "الإصلاحات الجارية: ";
-    public const string WorkloadCompleted = "الإصلاحات المكتملة: ";
-    public const string WorkloadAverage = "متوسط مدة الإصلاح: ";
-    public const string WorkloadSelectHint = "اختر فنيًا من القائمة لعرض عبء عمله.";
+    public const string ActiveCount = "الجارية";
+    public const string DeleteTechnicianTitle = "حذف الفني";
+    public const string ClearSearch = "مسح البحث";
+    public const string FieldRequired = "هذا الحقل مطلوب.";
+    public static string NoMatchingResults(string term) => $"لا نتائج مطابقة لـ «{term}»";
 
     // Repairs
     public const string RepairsTitle = "أوامر الإصلاح";
     public const string RepairSearchHint = "ابحث برقم الإصلاح أو العميل أو الهاتف أو الجهاز أو المشكلة";
-    public const string ActiveOnly = "النشطة فقط";
+    public const string ActiveFilter = "النشطة";
+    public const string AllFilter = "الكل";
+    public static string StatusChip(RepairStatus status) => $"{RepairStatusName(status)}  ×";
+    public const string MonthChip = "أُكملت هذا الشهر  ×";
+    public const string ClearFilter = "مسح التصفية";
     public const string NoRepairsYet = "لا توجد أوامر إصلاح. استلم أول جهاز من زر \"استلام جهاز\".";
     public const string ReceiveDevice = "استلام جهاز";
     public const string ReceiveTitle = "استلام جهاز للصيانة";
@@ -140,23 +139,31 @@ internal static class Strings
     public const string Customer = "العميل";
     public const string Device = "الجهاز";
     public const string Technician = "الفني";
-    public const string CustomerSearchHint = "ابحث عن عميل بالاسم أو الهاتف ثم اضغط بحث";
+    public const string ReceiveForRepair = "استلام للإصلاح";
     public const string PickCustomerAndDevice = "اختر العميل والجهاز أولًا.";
-    public const string CustomerHasNoDevices = "لا توجد أجهزة لهذا العميل. أضف جهازًا من صفحة العملاء.";
     public const string NoTechnicianAssigned = "غير معيّن";
     public const string RepairDetailsTitle = "أمر الإصلاح";
+    public const string HistoryTab = "السجل";
+    public const string Change = "تغيير";
+    public const string AssignFirst = "عيّن فنياً أولاً";
+    public const string Unsaved = "غير محفوظ";
+    public const string RepairCancelled = "تم إلغاء الإصلاح.";
+    public const string ApprovalPrompt = "هل وافق العميل على التقدير البالغ {0}؟";
+    public const string NoApprovals = "لم تُسجّل موافقات بعد.";
+    public const string PartsTab = "القطع والتكلفة";
+    public static readonly string[] RepairSteps = ["استلام", "تشخيص", "موافقة", "إصلاح", "مكتمل", "تسليم"];
+    public static string StepSummary(string step, int number, int total) => $"{step} · {number} من {total}";
     public const string Diagnosis = "التشخيص";
     public const string EstimatedCost = "التكلفة التقديرية (د.ل)";
     public const string AssignTechnician = "تعيين الفني";
     public const string StartDiagnosis = "بدء التشخيص";
     public const string SaveDiagnosis = "حفظ التشخيص";
     public const string SendForApproval = "إرسال للموافقة";
-    public const string ApproveEstimate = "اعتماد التقدير";
-    public const string ReviseEstimate = "إعادة للتشخيص";
-    public const string CancelRepair = "إلغاء الأمر";
+    public const string ApproveEstimate = "تسجيل الموافقة";
+    public const string ReviseEstimate = "تعديل التقدير";
+    public const string CancelRepair = "إلغاء الإصلاح";
     public const string ApprovedAmount = "المبلغ المعتمد (د.ل)";
     public const string ApprovalNote = "ملاحظة الموافقة (اختياري)";
-    public const string ReasonRequired = "السبب (إلزامي)";
     public const string ReviseReasonTitle = "سبب إعادة الأمر للتشخيص";
     public const string CancelReasonTitle = "سبب إلغاء أمر الإصلاح";
     public const string CancelRepairConfirm = "هل تريد إلغاء أمر الإصلاح؟ لا يمكن التراجع.";
@@ -169,7 +176,6 @@ internal static class Strings
     public const string ByStaff = "بواسطة";
     public const string Amount = "المبلغ";
     public const string CancelledReason = "سبب الإلغاء: ";
-    public const string Ok = "موافق";
 
     // Parts, labor and completion
     public const string UsedPartsTitle = "القطع المستخدمة";
@@ -185,50 +191,58 @@ internal static class Strings
     public const string ReturnPartTitle = "إرجاع قطعة إلى المخزون";
     public const string PickPart = "القطعة";
     public const string PickPartFirst = "اختر قطعة أولًا.";
+    public const string SearchParts = "بحث بالاسم أو الرمز";
+    public const string NoMatchingParts = "لا توجد قطع مطابقة.";
+    public const string PartChoice = "{0} ({1}) · المتوفر {2}";
+    public const string InvalidPartQuantity = "أدخل عددًا صحيحًا بين 1 و{0}.";
+    public const string CancelWithReturnsConfirm = "سيُلغى أمر الإصلاح. القطع المستهلكة التي لا تُرجَع تبقى مستهلكة.";
     public const string NoPartsInStock = "لا توجد قطع متوفرة في المخزون.";
-    public const string AvailableQuantity = "المتوفر في المخزون";
     public const string ReturnableQuantity = "الأقصى القابل للإرجاع";
-    public const string LaborCost = "تكلفة العمالة (د.ل)";
+    public const string LaborCost = "أجور العمل (د.ل)";
     public const string SaveLabor = "حفظ العمالة";
     public const string CompleteRepair = "إكمال الإصلاح";
     public const string ReopenRepair = "إعادة فتح";
     public const string ReopenReasonTitle = "سبب إعادة فتح أمر الإصلاح";
     public const string ReopenConfirm = "هل تريد إعادة الأمر إلى قيد الإصلاح؟ يُمسح تاريخ الإكمال.";
-    public const string Reapprove = "موافقة جديدة";
-    public const string ReapprovalTitle = "موافقة جديدة على التكلفة";
-    public const string PartsTotal = "إجمالي القطع";
-    public const string ActualCost = "التكلفة الفعلية";
-    public const string LatestApproved = "آخر مبلغ معتمد";
-    public const string ReapprovalNeeded = "التكلفة الفعلية تتجاوز آخر مبلغ معتمد. سجّل موافقة جديدة من العميل قبل إصدار الفاتورة.";
-    public const string CompletedAtLabel = "تاريخ الإكمال: ";
+    public const string PartsTotal = "تكلفة القطع";
+    public const string LaborSummary = "أجور العمل";
+    public const string PreDiscountTotal = "الإجمالي قبل الخصم";
+    public const string LatestApproved = "آخر مبلغ موافق عليه";
     public const string CancelWithReturnsTitle = "إلغاء أمر الإصلاح وإرجاع القطع";
     public const string ReturnQuantityColumn = "الكمية المُرجعة";
     public const string CancelReturnsHint = "حدّد الكمية المُرجعة فعليًا إلى المخزون لكل قطعة. ما لا يُرجَع يبقى مستهلكًا ولا يُفوتَر.";
     public const string ReturnQuantityInvalid = "كمية الإرجاع يجب أن تكون عددًا صحيحًا بين 0 والكمية القابلة للإرجاع.";
 
     // Billing and delivery
-    public const string InvoiceTitle = "فاتورة أمر الإصلاح";
-    public const string OpenInvoice = "الفاتورة";
     public const string InvoiceNumber = "رقم الفاتورة";
-    public const string InvoiceNotIssued = "لم تصدر بعد";
-    public const string Subtotal = "المجموع الفرعي (د.ل)";
+    public const string Subtotal = "المجموع الفرعي";
     public const string Discount = "الخصم (د.ل)";
-    public const string InvoiceTotal = "إجمالي الفاتورة (د.ل)";
-    public const string PaidAmount = "المدفوع (د.ل)";
-    public const string OutstandingAmount = "المتبقي (د.ل)";
-    public const string PaymentStatusLabel = "حالة الدفع";
+    public const string InvoiceTotal = "إجمالي الفاتورة";
+    public const string PaidAmount = "المدفوع";
+    public const string OutstandingAmount = "المتبقي";
     public const string PaymentAmount = "مبلغ الدفعة (د.ل)";
     public const string RecordPayment = "تسجيل دفعة";
-    public const string CreateInvoice = "إصدار الفاتورة";
+    public const string CreateInvoice = "إنشاء الفاتورة";
     public const string DeliverDevice = "تسليم الجهاز";
-    public const string InvoiceLinesTitle = "بنود الفاتورة (القطع)";
-    public const string PaymentsTitle = "الدفعات";
     public const string CreateInvoiceConfirm = "إصدار الفاتورة نهائي: تُثبَّت الأسعار والخصم ولا يمكن تعديلها أو إعادة فتح الأمر. هل تريد المتابعة؟";
+    public const string BillingTab = "الفاتورة والدفع";
+    public const string InvoiceLinesTitle = "بنود الفاتورة";
+    public const string PaymentsTitle = "الدفعات";
+    public const string InvoicePreviewTitle = "معاينة الفاتورة";
+    public const string LaborLine = "أجور العمل";
+    public const string NoPaymentsYet = "لا توجد دفعات بعد.";
+    public const string RecordReapproval = "تسجيل موافقة جديدة";
+    public const string ReapprovalTitle = "موافقة جديدة من العميل";
+    public const string ReapprovalTotalLabel = "الإجمالي المطلوب الموافقة عليه";
+    public const string ReapprovalNeeded = "الإجمالي بعد الخصم يتجاوز آخر مبلغ موافق عليه ({0}). سجّل موافقة جديدة قبل إنشاء الفاتورة.";
+    public const string PaymentTitle = "تسجيل دفعة";
+    public const string DeliverBlocked = "يجب سداد المتبقي قبل التسليم";
+    public const string DiscountTooHigh = "الخصم لا يمكن أن يتجاوز الإجمالي قبل الخصم.";
+    public const string InvoiceCreated = "تم إنشاء الفاتورة.";
+    public const string PaymentRecorded = "تم تسجيل الدفعة.";
+    public const string ReapprovalRecorded = "تم تسجيل الموافقة الجديدة.";
+    public const string DeviceDelivered = "تم تسليم الجهاز.";
     public const string DeliverConfirm = "هل تريد تسليم الجهاز للعميل؟ بعد التسليم لا يمكن تعديل الأمر.";
-    public const string InvoiceNeedsCompleted = "لا تُصدر الفاتورة إلا لأمر إصلاح مكتمل.";
-    public const string ReapprovalNeededForInvoice =
-        "التكلفة بعد الخصم تتجاوز آخر مبلغ معتمد. سجّل موافقة جديدة من العميل (من تفاصيل الأمر) أو زد الخصم.";
-    public const string DeliveredAtLabel = "تاريخ التسليم: ";
 
     public static string PaymentStatusName(InvoicePaymentStatus status) => status switch
     {
@@ -242,17 +256,17 @@ internal static class Strings
     public const string Refresh = "تحديث";
     public const string ActiveRepairsCard = "الأوامر النشطة";
     public const string CompletedThisMonthCard = "المكتملة هذا الشهر";
-    public const string RevenueThisMonthCard = "الإيراد المحصّل هذا الشهر (د.ل)";
+    public const string RevenueThisMonthCard = "إيرادات هذا الشهر";
     public const string LowStockCard = "قطع منخفضة المخزون";
     public const string StatusDistributionTitle = "توزيع الأوامر حسب الحالة";
     public const string MonthlyTrendTitle = "الإيراد المحصّل خلال آخر 12 شهرًا";
-    public const string DashboardNote = "الشهر بتوقيت طرابلس. الإيراد هو الدفعات المحصّلة فعلًا لا الفواتير الصادرة. \"المكتملة\" تعدّ تاريخ اكتمال العمل وليس التسليم.";
+    public const string CollectedRevenueCaption = "الإيرادات المحصلة فعلياً";
     public const string Count = "العدد";
-    public const string Month = "الشهر";
     public const string Revenue = "الإيراد";
 
     public const string ReportsTitle = "التقارير";
-    public const string ReportKind = "التقرير";
+    public const string ReportFinancial = "مالية";
+    public const string ReportOperational = "تشغيلية";
     public const string DateFrom = "من تاريخ";
     public const string DateTo = "إلى تاريخ";
     public const string Grouping = "التجميع";
@@ -265,15 +279,14 @@ internal static class Strings
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
     public const string ReportTotalPrefix = "الإجمالي: ";
-    public const string ReportsPreviewNote = "عرض أولي في جدول. الطباعة والتصدير مؤجلان لحين تأكيد المشرف.";
 
     public const string ReportRepairInvoice = "فاتورة إصلاح";
-    public const string ReportRevenue = "الإيراد حسب الفترة";
+    public const string ReportRevenue = "الإيرادات";
     public const string ReportTechnicians = "أداء الفنيين";
-    public const string ReportByStatus = "الأوامر حسب الحالة";
-    public const string ReportMostUsedParts = "القطع الأكثر استخدامًا";
-    public const string ReportLowStock = "المخزون المنخفض";
-    public const string ReportCustomerHistory = "سجل صيانة عميل";
+    public const string ReportByStatus = "حسب الحالة";
+    public const string ReportMostUsedParts = "الأكثر استخداماً";
+    public const string ReportLowStock = "منخفض المخزون";
+    public const string ReportCustomerHistory = "سجل العميل";
     public const string ReportOutstanding = "الفواتير غير المسددة";
 
     public const string Period = "الفترة";
@@ -306,9 +319,15 @@ internal static class Strings
     // Inventory
     public const string InventoryTitle = "المخزون";
     public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";
-    public const string NoSpareParts = "لا توجد قطع. أضف أول قطعة من زر \"إضافة\".";
+    public const string NoSpareParts = "لا توجد قطع في المخزون بعد.";
     public const string NoLowStock = "لا توجد قطع منخفضة المخزون.";
-    public const string LowStockOnly = "المنخفضة فقط";
+    public const string LowStockOnly = "منخفض المخزون فقط";
+    public const string AllSpareParts = "عرض كل القطع";
+    public const string OpenPart = "فتح";
+    public const string DeletePart = "حذف القطعة";
+    public const string StockOut = "نفد";
+    public const string InvalidPrice = "أدخل مبلغًا غير سالب بأقصى حد 999999999.999 وبثلاث منازل عشرية على الأكثر.";
+    public const string InvalidQuantity = "أدخل عددًا صحيحًا بين 0 و{0}.";
     public const string SparePartNew = "قطعة جديدة";
     public const string SparePartEdit = "تعديل بيانات القطعة";
     public const string SparePartDeleteConfirm = "هل تريد حذف القطعة \"{0}\"؟ لا يمكن التراجع.";
@@ -324,6 +343,10 @@ internal static class Strings
     public const string StockLow = "منخفض";
     public const string StockOk = "متوفر";
     public const string StockIn = "إدخال مخزون";
+    public const string StockReceived = "تم إدخال المخزون.";
+    public const string StockAdjusted = "تمت تسوية المخزون.";
+    public const string InvalidStockIn = "أدخل عددًا صحيحًا موجبًا لا يتجاوز {0}.";
+    public const string InvalidAdjustment = "أدخل عددًا صحيحًا غير صفري بين ‎-{0} و{0}.";
     public const string StockAdjust = "تسوية";
     public const string Movements = "الحركات";
     public const string StockInTitle = "إدخال مخزون";

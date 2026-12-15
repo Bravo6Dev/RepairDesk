@@ -141,20 +141,12 @@ internal sealed class AppFlow : ApplicationContext
             cancellationToken.ThrowIfCancellationRequested();
             _startup.Hide();
 
-            if (!hasAccount)
+            using var credentials = new CredentialsForm(auth, setup: !hasAccount);
+            var result = credentials.ShowDialog(_startup);
+            if (result != DialogResult.Retry)
             {
-                using var setup = new FirstRunSetupForm(auth);
-                var result = setup.ShowDialog(_startup);
-                if (result == DialogResult.Retry)
-                {
-                    continue;
-                }
-
-                return result == DialogResult.OK ? setup.Session : null;
+                return result == DialogResult.OK ? credentials.Session : null;
             }
-
-            using var login = new LoginForm(auth);
-            return login.ShowDialog(_startup) == DialogResult.OK ? login.Session : null;
         }
     }
 }

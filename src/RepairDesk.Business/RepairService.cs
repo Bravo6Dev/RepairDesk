@@ -38,11 +38,21 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task RecordDiagnosisAsync(int id, string diagnosis, decimal estimatedCost, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.RecordDiagnosis(diagnosis, estimatedCost, timeProvider.UtcNow()), cancellationToken);
 
+    // Save and send under the same version so another writer cannot replace the displayed quote between steps.
+    public Task SendForApprovalAsync(int id, string diagnosis, decimal estimatedCost, int staffAccountId, uint version,
+        CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair =>
+        {
+            var now = timeProvider.UtcNow();
+            repair.RecordDiagnosis(diagnosis, estimatedCost, now);
+            repair.SendForApproval(staffAccountId, now);
+        }, cancellationToken);
+
     public Task SendForApprovalAsync(int id, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.SendForApproval(staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    public Task ApproveAsync(int id, decimal amount, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
-        MutateAsync(id, version, repair => repair.ApproveEstimate(amount, note, staffAccountId, timeProvider.UtcNow()), cancellationToken);
+    public Task ApproveAsync(int id, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair => repair.ApproveEstimate(note, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
     public Task ReviseAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Revise(reason, staffAccountId, timeProvider.UtcNow()), cancellationToken);
@@ -83,6 +93,15 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task CompleteAsync(int id, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Complete(staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
+    // Labor and completion under the same version, so a concurrent change to the displayed repair is a conflict.
+    public Task CompleteAsync(int id, decimal laborCost, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair =>
+        {
+            var now = timeProvider.UtcNow();
+            repair.SetLaborCost(laborCost, now);
+            repair.Complete(staffAccountId, now);
+        }, cancellationToken);
+
     public Task ReopenAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Reopen(reason, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
@@ -90,13 +109,22 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task ReapproveAsync(int id, decimal amount, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.RecordReapproval(amount, note, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    /// <summary>Newest first. Matches repair number, customer, phone, device or issue; blank returns everything.</summary>
-    public async Task<IReadOnlyList<RepairListItem>> ListAsync(string? term, bool activeOnly, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Newest first. Matches repair number, customer, phone, device or issue.
+    /// A completion period [StartUtc, EndUtc) overrides activeOnly so delivered repairs are included.
+    /// </summary>
+    public async Task<IReadOnlyList<RepairListItem>> ListAsync(
+        string? term, bool activeOnly, CancellationToken cancellationToken = default,
+        (DateTime StartUtc, DateTime EndUtc)? completedWithin = null)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = context.RepairOrders.AsNoTracking();
 
-        if (activeOnly)
+        if (completedWithin is { } period)
+        {
+            query = query.CompletedWithin(period);
+        }
+        else if (activeOnly)
         {
             query = query.Where(r => r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled);
         }
