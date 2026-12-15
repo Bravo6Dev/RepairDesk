@@ -36,7 +36,6 @@ internal static class Strings
     public const string Password = "كلمة المرور";
     public const string CapsLockWarning = "مفتاح الأحرف الكبيرة (Caps Lock) مفعّل";
     public const string ShowPassword = "إظهار كلمة المرور";
-    public const string FieldsRequired = "يرجى تعبئة جميع الحقول.";
     public const string UnexpectedError = "حدث خطأ غير متوقع. حاول مرة أخرى.";
     public const string DatabaseError = "تعذر الاتصال بقاعدة البيانات. تحقق من تشغيل الخادم ثم حاول مرة أخرى.";
 
@@ -45,12 +44,10 @@ internal static class Strings
     public const string SetupIntro = "لا يوجد أي حساب بعد. أنشئ حساب الموظف الأول للبدء.";
     public const string ConfirmPassword = "تأكيد كلمة المرور";
     public const string SetupSubmit = "إنشاء الحساب";
-    public const string SetupSaving = "جارٍ إنشاء الحساب...";
 
     // Login
     public const string LoginTitle = "تسجيل الدخول";
     public const string LoginSubmit = "دخول";
-    public const string LoginChecking = "جارٍ التحقق...";
 
     // Main shell
     public const string UnsavedChanges = "هل تريد حفظ التغييرات قبل المغادرة؟";
@@ -78,8 +75,6 @@ internal static class Strings
     public const string Cancel = "إلغاء";
     public const string Close = "إغلاق";
     public const string Loading = "جارٍ التحميل...";
-    public const string Saving = "جارٍ الحفظ...";
-    public const string SelectRowFirst = "اختر سجلًا من القائمة أولًا.";
 
     public const string CustomersTitle = "العملاء";
     public const string NoCustomers = "لا يوجد عملاء.";
@@ -176,7 +171,6 @@ internal static class Strings
     public const string ByStaff = "بواسطة";
     public const string Amount = "المبلغ";
     public const string CancelledReason = "سبب الإلغاء: ";
-    public const string Ok = "موافق";
 
     // Parts, labor and completion
     public const string UsedPartsTitle = "القطع المستخدمة";
@@ -221,7 +215,6 @@ internal static class Strings
     public const string InvoiceTotal = "إجمالي الفاتورة";
     public const string PaidAmount = "المدفوع";
     public const string OutstandingAmount = "المتبقي";
-    public const string PaymentStatusLabel = "حالة الدفع";
     public const string PaymentAmount = "مبلغ الدفعة (د.ل)";
     public const string RecordPayment = "تسجيل دفعة";
     public const string CreateInvoice = "إنشاء الفاتورة";
