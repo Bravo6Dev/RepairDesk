@@ -248,3 +248,20 @@ Windows at 96 DPI with a disposable PostgreSQL demo database. A temporary launch
 - The seven status buttons showed 1 received, 1 diagnosing, 1 awaiting approval, 1 in progress, 2 completed, 1 delivered and 1 cancelled. Removing the delivered or month chip returned to Active.
 - Checked RTL chart order, 12 monthly labels and amounts, resizing and scrolling at dashboard widths of 1166 and 700 pixels. F5 under a database lock showed the delayed loading message. A forced query failure showed the Arabic error and retry restored the dashboard. After a repairs load failure, All reloaded 8 records.
 - Not run at actual 125% or 150% scaling, across monitors or on a physical 1366×768 laptop.
+
+## Redesign — final verification (#26)
+
+2026-12-15 on the development Windows machine (single 1920×1080 display at 96 DPI). Only the automated suite and a source scan were run for this issue; per-page interactive checks recorded above were done in their own issues.
+
+| Check | Result |
+|---|---|
+| `dotnet build RepairDesk.slnx` | Passed, 0 warnings, 0 errors. |
+| `dotnet test` against real PostgreSQL (`REPAIRDESK_TEST_CONNECTION` set) | Passed: 380 passed, 0 skipped. |
+| Dead code scan of Presentation | Every type is referenced. Seven unused `Strings` constants (FieldsRequired, SetupSaving, LoginChecking, Saving, SelectRowFirst, Ok, PaymentStatusLabel) were removed. No superseded forms or styling helpers remain. Done by text search; Roslyn tooling was not used. |
+| Pages and dialogs at 100/125/150% on 1366×768 with screenshots | Not run. Only a 1920×1080 display at 96 DPI was available. |
+| Laptop acceptance (nothing clipped, minimum size fits the working area) | Not run on a 1366×768 working area. Earlier phases only checked a 916×519 window and a 900×480 client size at 96 DPI. |
+| Published output in Windows Sandbox (no Almarai) | Not run. `WindowsSandbox.exe` is not present on this machine. Still needs another laptop or VM. |
+| Physical keyboard and mouse, caret, dropdowns, dates, tab order across all workflows | Not run. |
+| #24 Reports and #25 Dashboard | Not part of this branch's base (`feat/ui-redesign` had not merged them); their results are recorded above from their own branches. |
+
+The older "Passed" rows above rest on the owner's blanket report of 2026-12-12 and predate the redesign; they do not cover the redesigned pages.

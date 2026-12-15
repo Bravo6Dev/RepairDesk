@@ -85,7 +85,7 @@ $env:REPAIRDESK_TEST_CONNECTION = "Host=127.0.0.1;Port=5436;Database=postgres;Us
 dotnet test
 ```
 
-Walkthrough of the acceptance scenarios and the tests behind them: `docs/acceptance-walkthrough.md`. Manual Arabic/RTL results: `docs/rtl-smoke-results.md`.
+Walkthrough of the acceptance scenarios and the tests behind them: `docs/acceptance-walkthrough.md`. Manual Arabic/RTL results, including what has not been run (DPI matrix, clean-machine font check): `docs/rtl-smoke-results.md`.
 
 Run the app: `dotnet run --project src/RepairDesk.Presentation` (needs the connection string from step 2 and a reachable database).
 
