@@ -262,6 +262,6 @@ Windows at 96 DPI with a disposable PostgreSQL demo database. A temporary launch
 | Laptop acceptance (nothing clipped, minimum size fits the working area) | Not run on a 1366×768 working area. Earlier phases only checked a 916×519 window and a 900×480 client size at 96 DPI. |
 | Published output in Windows Sandbox (no Almarai) | Not run. `WindowsSandbox.exe` is not present on this machine. Still needs another laptop or VM. |
 | Physical keyboard and mouse, caret, dropdowns, dates, tab order across all workflows | Not run. |
-| #24 Reports and #25 Dashboard | Not part of this branch's base (`feat/ui-redesign` had not merged them); their results are recorded above from their own branches. |
+| #24 Reports and #25 Dashboard | Merged into `feat/ui-redesign` (ab81e2f, 252e233) before this record. Their own interaction results are recorded above; the DPI and laptop checks listed here as Not run apply to them too. |
 
 The older "Passed" rows above rest on the owner's blanket report of 2026-12-12 and predate the redesign; they do not cover the redesigned pages.
