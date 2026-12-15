@@ -1,4 +1,3 @@
-using System.Globalization;
 using RepairDesk.Business;
 using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Infrastructure;
@@ -17,17 +16,13 @@ internal sealed class BillingTab : Panel
     private readonly Label _labor = Figure();
     private readonly Label _parts = Figure();
     private readonly Label _total = new() { AutoSize = true, Font = Theme.Type.Kpi, UseMnemonic = false };
-    private readonly Label _warning = new()
-    {
-        Dock = DockStyle.Fill, AutoSize = true, UseMnemonic = false, ForeColor = Theme.Colors.Warning,
-        BackColor = Theme.Colors.WarningTint, Padding = new Padding(Theme.Space.Md),
-    };
-    private readonly Button _reapprove = Buttons.Default(Strings.RecordReapproval, 160);
+    private readonly InlineAlert _warning = new(AlertKind.Warning);
+    private readonly Button _reapprove = Buttons.Default(Strings.RecordReapproval, Theme.Sizes.ButtonLong);
     private readonly DataGridView _previewLines = Grids.Create();
     private readonly Control _preview;
 
     private readonly Label _number = new() { AutoSize = true, Font = Theme.Type.PageTitle, UseMnemonic = false };
-    private readonly Panel _badge = new() { Width = 132, Height = Theme.Sizes.ControlHeight };
+    private readonly Panel _badge = new() { Width = Theme.Sizes.BadgeWidth, Height = Theme.Sizes.ControlHeight };
     private readonly Label _invoiceTotal = Figure();
     private readonly Label _paid = Figure();
     private readonly Label _outstanding = new() { AutoSize = true, Font = Theme.Type.Kpi, UseMnemonic = false };
@@ -96,7 +91,7 @@ internal sealed class BillingTab : Panel
     public decimal? Discount => DiscountProblem() is null ? ParsedDiscount : null;
 
     private decimal ParsedDiscount =>
-        decimal.TryParse(_discount.Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v) ? v : 0m;
+        Format.TryParseMoney(_discount.Value, out var v) ? v : 0m;
 
     /// <summary>True when the Discount is valid and still leaves the total above the latest approved amount.</summary>
     public bool NeedsReapproval => _invoice is null && _data is { } d && Discount is { } discount && d.NeedsReapproval(discount);
@@ -169,8 +164,7 @@ internal sealed class BillingTab : Panel
     private string? DiscountProblem()
     {
         if (_data is not { } p) return null;
-        var parsed = decimal.TryParse(_discount.Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
-            && value >= 0 && value < 1_000_000_000m && decimal.Round(value, 3) == value;
+        var parsed = Format.TryParseMoney(_discount.Value, out var value);
         return !parsed ? Strings.InvalidPrice : value > p.Subtotal ? Strings.DiscountTooHigh : null;
     }
 

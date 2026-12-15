@@ -12,12 +12,8 @@ internal abstract class ListPage<T> : ShellPage where T : class
         Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Colors.TextSecondary,
     };
     private readonly EmptyState _empty = new();
-    private readonly Label _overlay = new()
-    {
-        Dock = DockStyle.Fill, Text = Strings.Loading, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
-    };
+    private readonly LoadingOverlay _overlay = new();
     private readonly System.Windows.Forms.Timer _debounce = new() { Interval = 300 };
-    private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
     private readonly ToolTip _tips = new();
     private readonly ContextMenuStrip _menu = new() { RightToLeft = RightToLeft.Yes };
     private readonly CancellationTokenSource _lifetime = new();
@@ -97,12 +93,6 @@ internal abstract class ListPage<T> : ShellPage where T : class
             else _debounce.Start();
         };
         _debounce.Tick += (_, _) => RefreshList();
-        _delay.Tick += (_, _) =>
-        {
-            _delay.Stop();
-            _overlay.Show();
-            _overlay.BringToFront();
-        };
         UpdateActions();
         Load += (_, _) => RefreshList();
     }
@@ -142,14 +132,13 @@ internal abstract class ListPage<T> : ShellPage where T : class
         _loading = true;
         UpdateActions();
         _empty.Enabled = false;
-        _delay.Start();
+        _overlay.Begin();
         string error = Strings.DatabaseError;
         IReadOnlyList<T>? items = null;
         await Dialogs.RunAsync(this, async () => items = await LoadItemsAsync(term, _lifetime.Token), message => error = message);
         if (IsDisposed || sequence != _sequence) return;
 
-        _delay.Stop();
-        _overlay.Hide();
+        _overlay.End();
         _empty.Enabled = true;
         _loading = false;
         if (items == null)
@@ -173,7 +162,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
                 _empty.Display(_firstUse, CreateButton.Text!, CreateButton.PerformClick);
         }
         else if (items.Count == 0)
-            _empty.Display($"لا نتائج مطابقة لـ «{term}»", "مسح البحث", _search.Clear);
+            _empty.Display(Strings.NoMatchingResults(term), Strings.ClearSearch, _search.Clear);
         else
         {
             _empty.Hide();
@@ -196,7 +185,6 @@ internal abstract class ListPage<T> : ShellPage where T : class
             _lifetime.Dispose();
             _menu.Dispose();
             _tips.Dispose();
-            _delay.Dispose();
             _debounce.Dispose();
         }
         base.Dispose(disposing);

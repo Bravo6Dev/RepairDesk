@@ -1,4 +1,5 @@
 using RepairDesk.Business;
+using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
@@ -16,9 +17,9 @@ internal sealed class TechnicianEditForm : AppDialog
     {
         _service = service;
         _existing = existing;
-        AddContent(_name = new TextField(Strings.FullName, existing?.FullName, 150));
-        AddContent(_phone = new TextField(Strings.Phone, existing?.Phone, 30));
-        AddContent(_specialization = new TextField(Strings.Specialization, existing?.Specialization, 150));
+        AddContent(_name = new TextField(Strings.FullName, existing?.FullName, Technician.MaxFullNameLength));
+        AddContent(_phone = new TextField(Strings.Phone, existing?.Phone, Technician.MaxPhoneLength));
+        AddContent(_specialization = new TextField(Strings.Specialization, existing?.Specialization, Technician.MaxSpecializationLength));
     }
 
     protected override bool ValidateInput() =>

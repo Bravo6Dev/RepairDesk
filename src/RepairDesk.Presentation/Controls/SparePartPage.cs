@@ -22,11 +22,7 @@ internal sealed class SparePartPage : ShellPage
     private readonly Panel _badge = new() { Dock = DockStyle.Fill };
     private readonly DataGridView _grid = Grids.Create();
     private readonly EmptyState _empty = new();
-    private readonly Label _loading = new()
-    {
-        Dock = DockStyle.Fill, Text = Strings.Loading, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
-    };
-    private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
+    private readonly LoadingOverlay _loading = new();
     private SparePartDetail? _part;
     private bool _busy;
 
@@ -92,12 +88,6 @@ internal sealed class SparePartPage : ShellPage
             if (result == DialogResult.OK) await _shell.BackAsync();
             else if (result == DialogResult.Retry) Reload();
         };
-        _delay.Tick += (_, _) =>
-        {
-            _delay.Stop();
-            _loading.Show();
-            _loading.BringToFront();
-        };
         Load += (_, _) => Reload();
     }
 
@@ -127,7 +117,7 @@ internal sealed class SparePartPage : ShellPage
         if (_busy) return;
         _busy = true;
         _summary.Enabled = _empty.Enabled = false;
-        _delay.Start();
+        _loading.Begin();
         var error = Strings.DatabaseError;
         var token = _lifetime.Token;
         var outcome = await Dialogs.RunAsync(this, async () =>
@@ -137,8 +127,7 @@ internal sealed class SparePartPage : ShellPage
             if (!IsDisposed) Display(part, movements);
         }, message => error = message);
         if (IsDisposed) return;
-        _delay.Stop();
-        _loading.Hide();
+        _loading.End();
         _busy = false;
         _summary.Enabled = _empty.Enabled = true;
         if (outcome == ActionOutcome.Stale) await _shell.BackAsync();
@@ -192,7 +181,6 @@ internal sealed class SparePartPage : ShellPage
         {
             _lifetime.Cancel();
             _lifetime.Dispose();
-            _delay.Dispose();
         }
         base.Dispose(disposing);
     }

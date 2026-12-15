@@ -17,7 +17,7 @@ internal sealed class ReportsPage : ShellPage
     private readonly ComboBox _grouping = Combo();
     private readonly ComboBox _choice = Combo();
     private readonly Label _choiceLabel = new();
-    private readonly TableLayoutPanel _menu = new() { Dock = DockStyle.Right, Width = 164, ColumnCount = 1 };
+    private readonly TableLayoutPanel _menu = new() { Dock = DockStyle.Right, Width = Theme.Sizes.MenuWidth, ColumnCount = 1 };
     private readonly TableLayoutPanel _dates;
     private readonly Panel _picker;
     private readonly AntdUI.Button _run = Buttons.Primary(Strings.RunReport);
@@ -171,7 +171,7 @@ internal sealed class ReportsPage : ShellPage
 
     private static DateTimePicker DatePicker() => new()
     {
-        Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy'/'MM'/'dd",
+        Format = DateTimePickerFormat.Custom, CustomFormat = Format.DatePickerFormat,
         RightToLeft = RightToLeft.Yes, RightToLeftLayout = true, Font = Theme.Type.Input,
     };
 

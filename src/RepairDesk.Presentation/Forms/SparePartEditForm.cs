@@ -30,8 +30,8 @@ internal sealed class SparePartEditForm : AppDialog
         _sku = new(Strings.Sku, existing?.Sku, SparePart.MaxSkuLength);
         _category = new(Strings.Category, existing?.Category, SparePart.MaxCategoryLength);
         _minimum = TextField.Number(Strings.MinStock, (existing?.MinStock ?? 0).ToString());
-        _purchase = TextField.Number(Strings.PurchasePrice, (existing?.PurchasePrice ?? 0).ToString("F3", CultureInfo.InvariantCulture));
-        _selling = TextField.Number(Strings.SellingPrice, (existing?.SellingPrice ?? 0).ToString("F3", CultureInfo.InvariantCulture));
+        _purchase = TextField.Number(Strings.PurchasePrice, Format.Input(existing?.PurchasePrice ?? 0));
+        _selling = TextField.Number(Strings.SellingPrice, Format.Input(existing?.SellingPrice ?? 0));
         fields.Controls.AddRange([_name, _sku, _category, _minimum, _purchase, _selling]);
         if (existing == null)
         {

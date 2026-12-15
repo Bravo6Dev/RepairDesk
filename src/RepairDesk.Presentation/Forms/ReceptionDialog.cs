@@ -36,7 +36,7 @@ internal sealed class ReceptionDialog : AppDialog
     private readonly TextField _issue = new(Strings.ReportedIssue, null, RepairOrder.MaxReportedIssueLength, multiline: true);
     private readonly Control _customerFields;
     private readonly Control _deviceFields;
-    private readonly Label _error = new() { ForeColor = Theme.Colors.Error, AutoSize = true, Visible = false };
+    private readonly InlineAlert _error = new();
 
     public int CreatedId { get; private set; }
 
@@ -198,8 +198,7 @@ internal sealed class ReceptionDialog : AppDialog
 
     private void ShowError(string message)
     {
-        _error.Text = message;
-        _error.Show();
+        _error.Display(message);
         Fit();
     }
 

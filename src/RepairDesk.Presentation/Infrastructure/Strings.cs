@@ -118,6 +118,11 @@ internal static class Strings
     public const string TechnicianEdit = "تعديل بيانات الفني";
     public const string TechnicianDeleteConfirm = "هل تريد حذف الفني \"{0}\"؟ لا يمكن التراجع.";
     public const string Specialization = "التخصص";
+    public const string ActiveCount = "الجارية";
+    public const string DeleteTechnicianTitle = "حذف الفني";
+    public const string ClearSearch = "مسح البحث";
+    public const string FieldRequired = "هذا الحقل مطلوب.";
+    public static string NoMatchingResults(string term) => $"لا نتائج مطابقة لـ «{term}»";
 
     // Repairs
     public const string RepairsTitle = "أوامر الإصلاح";

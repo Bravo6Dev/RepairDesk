@@ -14,7 +14,7 @@ internal static class Buttons
 
     public static Button Primary(string text, string? icon = null)
     {
-        var button = Default(text, 144);
+        var button = Default(text, Theme.Sizes.ButtonAction);
         button.Type = AntdUI.TTypeMini.Primary;
         button.IconSvg = icon;
         return button;
@@ -59,7 +59,7 @@ internal static class ListControls
         };
         var clear = new Button
         {
-            Text = "×", AccessibleName = "مسح البحث", Dock = DockStyle.Left,
+            Text = "×", AccessibleName = Strings.ClearSearch, Dock = DockStyle.Left,
             Ghost = true, Width = Theme.Sizes.CompactButtonHeight, Visible = false, WaveSize = 0,
         };
         var icon = new PictureBox { Dock = DockStyle.Right, Width = Theme.Space.Xl, SizeMode = PictureBoxSizeMode.CenterImage };
@@ -108,7 +108,7 @@ internal sealed class EmptyState : TableLayoutPanel
         Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false,
         AutoEllipsis = true, ForeColor = Theme.Colors.TextSecondary,
     };
-    private readonly Button _action = Buttons.Default("", 160);
+    private readonly Button _action = Buttons.Default("", Theme.Sizes.ButtonLong);
     private Action? _click;
 
     public EmptyState()

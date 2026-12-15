@@ -197,6 +197,18 @@ public class RepairOrderTests
     }
 
     [Fact]
+    public void ApproveEstimate_WithoutAnEstimate_IsRefusedAsABusinessRule()
+    {
+        var repair = AwaitingApproval();
+        // Unreachable through the public API (SendForApproval requires an estimate); a corrupted row must still not NRE.
+        typeof(RepairOrder).GetProperty(nameof(RepairOrder.EstimatedCost))!.SetValue(repair, null);
+
+        AssertRule(RepairRule.DiagnosisRequired, () => repair.ApproveEstimate(null, Staff, At(5)));
+        Assert.Equal(RepairStatus.AwaitingApproval, repair.Status);
+        Assert.Empty(repair.Approvals);
+    }
+
+    [Fact]
     public void ApproveEstimate_IsRefused_FromOtherStatuses()
     {
         AssertRule(RepairRule.InvalidTransition, () => Diagnosing().ApproveEstimate(null, Staff, At(5)));
