@@ -131,12 +131,28 @@ internal sealed partial class MainForm : AppForm
         if (button == _selected && _history.Count == 1) return;
         if (!await CanLeaveAsync()) return;
 
-        var next = create();
+        ShellPage next;
+        try
+        {
+            next = create();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            ReportNavigationFailure(ex);
+            return;
+        }
         while (_history.TryPop(out var entry)) entry.Page.Dispose();
         ShowPage(button.Text, next);
         _selected?.SetSelected(false);
         _selected = button;
         button.SetSelected(true);
+    }
+
+    // Pages are built before the shell is touched, so a failed construction leaves history, breadcrumb and sidebar as they were.
+    private void ReportNavigationFailure(Exception ex)
+    {
+        FailureLog.Write("navigation", ex);
+        Dialogs.Error(this, Strings.UnexpectedError);
     }
 
     public void ShowSuccess(string message)
@@ -150,7 +166,16 @@ internal sealed partial class MainForm : AppForm
     public async Task PushAsync(string title, Func<ShellPage> create)
     {
         if (!await CanLeaveAsync()) return;
-        var next = create();
+        ShellPage next;
+        try
+        {
+            next = create();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            ReportNavigationFailure(ex);
+            return;
+        }
         _history.Peek().Page.Hide();
         ShowPage(title, next);
     }

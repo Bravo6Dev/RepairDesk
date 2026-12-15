@@ -557,7 +557,7 @@ internal sealed class RepairPage : ShellPage
         button.Loading = true;
         var outcome = await RunAsync(write);
         button.Loading = false;
-        if (outcome != ActionOutcome.Rejected) await ReloadAsync();
+        if (outcome != ActionOutcome.Rejected) await ReloadAsync(keepTypedInput: outcome == ActionOutcome.Stale);
         return outcome == ActionOutcome.Succeeded && !IsDisposed;
     }
 
@@ -607,8 +607,11 @@ internal sealed class RepairPage : ShellPage
         }
     }
 
-    private async Task ReloadAsync()
+    private async Task ReloadAsync(bool keepTypedInput = false)
     {
+        // After a conflict the record is refreshed but unsaved typing is carried over so the user can retry the save.
+        var typedDiagnosis = keepTypedInput && DiagnosisDirty ? (_diagnosis.Input.Text, _estimate.Input.Text) : ((string, string)?)null;
+        var typedLabor = keepTypedInput && LaborDirty ? _labor.Input.Text : null;
         _reading = true;
         _detail = null;
         _failure.Hide();
@@ -635,10 +638,16 @@ internal sealed class RepairPage : ShellPage
         if (detail == null)
         {
             _content.Hide();
-            _failure.Display(error, Strings.StartupRetry, async () => await ReloadAsync());
+            _failure.Display(error, Strings.StartupRetry, async () => await ReloadAsync(keepTypedInput));
             return;
         }
         Display(detail, preview, invoice);
+        if (typedDiagnosis is var (text, cost) && detail.Status == RepairStatus.Diagnosing)
+        {
+            _diagnosis.Input.Text = text;
+            _estimate.Input.Text = cost;
+        }
+        if (typedLabor != null && detail.Status == RepairStatus.InProgress) _labor.Input.Text = typedLabor;
         _content.Show();
     }
 }
