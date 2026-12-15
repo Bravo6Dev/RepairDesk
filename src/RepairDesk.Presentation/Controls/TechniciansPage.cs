@@ -20,7 +20,7 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
             Grids.Column("name", Strings.FullName, 2),
             Grids.Column("phone", Strings.Phone, 1.4f),
             Grids.Column("specialization", Strings.Specialization, 1.6f, priority: 1),
-            Grids.Number("active", "الجارية"),
+            Grids.Number("active", Strings.ActiveCount),
             Grids.Number("completed", Strings.CompletedCount),
             Grids.Number("average", Strings.AverageDuration, 1.8f));
         Bind(Keys.Delete, delete);
@@ -46,7 +46,7 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
     private void Delete()
     {
         if (Selected is not { } item) return;
-        using var dialog = new ConfirmDialog("حذف الفني", string.Format(Strings.TechnicianDeleteConfirm, item.FullName),
+        using var dialog = new ConfirmDialog(Strings.DeleteTechnicianTitle, string.Format(Strings.TechnicianDeleteConfirm, item.FullName),
             Strings.Delete, () => _technicians.DeleteAsync(item.Id, item.Version), danger: true);
         if (dialog.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
     }

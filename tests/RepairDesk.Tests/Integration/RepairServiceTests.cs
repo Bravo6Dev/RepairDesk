@@ -70,6 +70,30 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task CompleteWithLabor_SavesLaborAndCompletesOnlyOnTheDisplayedVersion()
+    {
+        var service = CreateService();
+        var (id, _) = await AwaitingApprovalAsync(service);
+        await service.ApproveAsync(id, null, _staffId, (await service.GetAsync(id)).Version);
+        var shown = await service.GetAsync(id);
+
+        // Someone else changes the repair after the user's screen loaded.
+        await service.SetLaborCostAsync(id, 10m, shown.Version);
+
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(
+            () => service.CompleteAsync(id, 75.5m, _staffId, shown.Version));
+        Assert.Equal(BusinessRuleCode.ConcurrencyConflict, ex.Code);
+        var unchanged = await service.GetAsync(id);
+        Assert.Equal(RepairStatus.InProgress, unchanged.Status);
+        Assert.Equal(10m, unchanged.LaborCost);
+
+        await service.CompleteAsync(id, 75.5m, _staffId, unchanged.Version);
+        var done = await service.GetAsync(id);
+        Assert.Equal(RepairStatus.Completed, done.Status);
+        Assert.Equal(75.5m, done.LaborCost);
+    }
+
+    [PostgresFact]
     public async Task SendForApproval_SavesDisplayedDiagnosisAndEstimateOnlyOnTheDisplayedVersion()
     {
         var service = CreateService();

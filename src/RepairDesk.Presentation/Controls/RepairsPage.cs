@@ -10,7 +10,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
     private readonly RepairService _repairs;
     private readonly Button _active = Buttons.Default(Strings.ActiveFilter);
     private readonly Button _all = Buttons.Default(Strings.AllFilter);
-    private readonly Button _chip = Buttons.Default(Strings.MonthChip, 184);
+    private readonly Button _chip = Buttons.Default(Strings.MonthChip, Theme.Sizes.ChipWidth);
     private readonly (Button Button, RepairStatus? Status)[] _filters;
     private readonly DateOnly? _completedMonth;
     private readonly RepairStatus? _chipStatus;
@@ -38,9 +38,9 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         _filters =
         [
             (_active, null),
-            (Buttons.Default(Strings.RepairStatusName(RepairStatus.AwaitingApproval), 156), RepairStatus.AwaitingApproval),
-            (Buttons.Default(Strings.RepairStatusName(RepairStatus.InProgress), 128), RepairStatus.InProgress),
-            (Buttons.Default(Strings.CompletedCount, 112), RepairStatus.Completed),
+            (Buttons.Default(Strings.RepairStatusName(RepairStatus.AwaitingApproval), Theme.Sizes.ButtonFilterLarge), RepairStatus.AwaitingApproval),
+            (Buttons.Default(Strings.RepairStatusName(RepairStatus.InProgress), Theme.Sizes.ButtonFilterMedium), RepairStatus.InProgress),
+            (Buttons.Default(Strings.CompletedCount, Theme.Sizes.ButtonFilterSmall), RepairStatus.Completed),
             (_all, null),
         ];
         _selected = completedMonth.HasValue ? _chip : _active;

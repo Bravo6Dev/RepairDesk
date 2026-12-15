@@ -13,9 +13,8 @@ internal sealed class CustomerPage : ShellPage
     private readonly DeviceService _devices;
     private readonly Action<int> _openRepair;
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
     private readonly EmptyState _failure = new();
-    private readonly Label _loading = Caption(Strings.Loading);
+    private readonly LoadingOverlay _loading = new();
     private readonly Label _name = Caption("", Theme.Type.PageTitle);
     private readonly Label _contact = Caption("");
     private readonly Label _address = Caption("");
@@ -23,7 +22,7 @@ internal sealed class CustomerPage : ShellPage
     private readonly DataGridView _history = Grids.Create();
     private readonly Label _noDevices = Caption(Strings.NoDevices);
     private readonly Label _noRepairs = Caption(Strings.NoRepairs);
-    private readonly Button _receive = Buttons.Default(Strings.ReceiveForRepair, 140);
+    private readonly Button _receive = Buttons.Default(Strings.ReceiveForRepair, Theme.Sizes.ButtonWide);
     private readonly Button _editDevice = Buttons.Default(Strings.Edit);
     private readonly Button _deleteDevice = Buttons.DangerText(Strings.Delete);
     private readonly Button _open = Buttons.Default(Strings.OpenRepair);
@@ -99,15 +98,7 @@ internal sealed class CustomerPage : ShellPage
         };
         _content.Controls.Add(Section(Strings.RepairHistoryTitle, _history, _noRepairs, _open), 0, 2);
 
-        _loading.Visible = false;
-        _loading.TextAlign = ContentAlignment.MiddleCenter;
         Controls.AddRange([_content, _failure, _loading]);
-        _delay.Tick += (_, _) =>
-        {
-            _delay.Stop();
-            _loading.Show();
-            _loading.BringToFront();
-        };
         Load += async (_, _) => await ReloadAsync();
     }
 
@@ -159,14 +150,13 @@ internal sealed class CustomerPage : ShellPage
         if (IsDisposed || !_content.Enabled) return;
         _content.Enabled = false;
         _failure.Hide();
-        _delay.Start();
+        _loading.Begin();
         CustomerDetail? detail = null;
         var error = Strings.DatabaseError;
         var outcome = await Dialogs.RunAsync(this,
             async () => detail = await _customers.GetAsync(_customerId, _lifetime.Token), message => error = message);
         if (IsDisposed) return;
-        _delay.Stop();
-        _loading.Hide();
+        _loading.End();
         _content.Enabled = true;
         if (outcome == ActionOutcome.Stale)
         {
@@ -253,7 +243,6 @@ internal sealed class CustomerPage : ShellPage
         {
             _lifetime.Cancel();
             _lifetime.Dispose();
-            _delay.Dispose();
         }
         base.Dispose(disposing);
     }

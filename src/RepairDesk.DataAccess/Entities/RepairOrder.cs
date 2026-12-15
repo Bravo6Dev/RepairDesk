@@ -137,7 +137,12 @@ public class RepairOrder
             throw new RepairRuleException(RepairRule.TechnicianRequired, "A technician must be assigned first.");
         }
 
-        _approvals.Add(RepairApproval.Create(EstimatedCost!.Value, validNote, staffAccountId, atUtc));
+        if (EstimatedCost is not { } estimate)
+        {
+            throw new RepairRuleException(RepairRule.DiagnosisRequired, "An estimate is required before approval.");
+        }
+
+        _approvals.Add(RepairApproval.Create(estimate, validNote, staffAccountId, atUtc));
         ChangeStatus(RepairStatus.InProgress, null, staffAccountId, atUtc);
     }
 

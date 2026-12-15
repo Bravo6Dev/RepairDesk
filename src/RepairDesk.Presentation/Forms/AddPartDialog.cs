@@ -20,7 +20,7 @@ internal sealed class AddPartDialog : AppDialog
     private readonly TextField _search = new(Strings.SearchParts, null, 100, required: false);
     private readonly ListBox _list = new()
     {
-        Dock = DockStyle.Top, Height = 160, Font = Theme.Type.Input, RightToLeft = RightToLeft.Yes,
+        Dock = DockStyle.Top, Height = Theme.Sizes.ListBoxHeight, Font = Theme.Type.Input, RightToLeft = RightToLeft.Yes,
         IntegralHeight = false, AccessibleName = Strings.PickPart, Margin = new Padding(0, 0, 0, Theme.Sizes.FieldGap),
     };
     private readonly TextField _quantity = new(Strings.Quantity, "1", 9);

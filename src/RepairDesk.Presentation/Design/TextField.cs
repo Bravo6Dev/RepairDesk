@@ -1,4 +1,3 @@
-using System.Globalization;
 using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Design;
@@ -71,8 +70,7 @@ internal sealed class TextField : TableLayoutPanel
 
     public bool ValidateMoney(out decimal amount)
     {
-        var valid = decimal.TryParse(Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount)
-            && amount < 1_000_000_000m && decimal.Round(amount, 3) == amount;
+        var valid = Format.TryParseMoney(Value, out amount);
         SetError(valid ? null : Strings.InvalidPrice);
         return valid;
     }
@@ -87,7 +85,7 @@ internal sealed class TextField : TableLayoutPanel
     public bool ValidateRequired(bool allowWhitespace = false)
     {
         var missing = _required && (allowWhitespace ? Value.Length == 0 : string.IsNullOrWhiteSpace(Value));
-        SetError(missing ? "هذا الحقل مطلوب." : null);
+        SetError(missing ? Strings.FieldRequired : null);
         return !missing;
     }
 }

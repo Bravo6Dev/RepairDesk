@@ -83,8 +83,12 @@ internal static class Theme
         public const int ControlHeight = 36, CompactButtonHeight = 32;
         public const int GridRow = 40, GridHeader = 40;
         public const int Sidebar = 200, Rail = 64, NavItem = 44, PageHeader = 56;
+        public const int BadgeWidth = 132, MenuWidth = 164, ListBoxHeight = 160;
+        public const int ButtonCompact = 116, ButtonWide = 140, ButtonAction = 144, ButtonLong = 160;
+        public const int ButtonShort = 76, ButtonFilterSmall = 112, ButtonFilterMedium = 128, ButtonFilterLarge = 156, TabWidth = 164, ChipWidth = 184;
+        public const int KpiCardHeight = 120, ChartHeight = 320, ChartLabelWidth = 132;
         public const int DialogSmall = 440, DialogMedium = 600;
-        public const int Border = 1, Radius = 6;
+        public const int Border = 1, Radius = 6, LoadingDelay = 300;
     }
 
     public static Size ScaleRadius(Control control) =>

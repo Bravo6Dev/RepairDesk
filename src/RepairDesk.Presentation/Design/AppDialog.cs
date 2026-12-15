@@ -16,12 +16,7 @@ internal abstract class AppDialog : AppForm
         ColumnCount = 1, ColumnStyles = { new ColumnStyle(SizeType.Percent, 100) },
         Padding = new Padding(Theme.Space.Xl),
     };
-    private readonly Label _alert = new()
-    {
-        AutoSize = true, Dock = DockStyle.Fill, Visible = false, UseMnemonic = false,
-        BackColor = Theme.Colors.ErrorTint, ForeColor = Theme.Colors.Error,
-        Padding = new Padding(Theme.Space.Md), Margin = new Padding(0, 0, 0, Theme.Space.Lg),
-    };
+    private readonly InlineAlert _alert = new();
     private readonly int _width;
     private bool _busy;
 
@@ -104,8 +99,7 @@ internal abstract class AppDialog : AppForm
         TextField? invalid = null;
         var outcome = await Dialogs.RunAsync(this, ExecuteAsync, message =>
         {
-            _alert.Text = message;
-            _alert.Show();
+            _alert.Display(message);
         }, error =>
         {
             invalid = ErrorField(error.Code);

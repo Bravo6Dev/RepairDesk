@@ -9,16 +9,13 @@ internal sealed class DashboardPage : ShellPage
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Panel _body = new() { Dock = DockStyle.Fill, AutoScroll = true };
     private readonly EmptyState _failure = new();
-    private readonly Label _loading = new()
-    {
-        Dock = DockStyle.Fill, Text = Strings.Loading, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
-    };
-    private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
+    private readonly LoadingOverlay _loading;
     private readonly AntdUI.Button _refresh = Buttons.Primary(Strings.Refresh, "ReloadOutlined");
 
     public DashboardPage(DashboardService dashboard, Func<DateOnly?, RepairStatus?, Task> repairs,
         Func<(DateOnly First, DateOnly Last), Task> revenue, Func<Task> lowStock)
     {
+        _loading = new(_body.Hide);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         RightToLeft = RightToLeft.Yes;
@@ -35,12 +32,6 @@ internal sealed class DashboardPage : ShellPage
         Controls.AddRange([_loading, _failure, _body, header]);
         Resize += (_, _) => Padding = new(Theme.Scale(this, Width < Theme.Scale(this, Theme.Sizes.NarrowWidth)
             ? Theme.Sizes.NarrowPagePadding : Theme.Sizes.PagePadding));
-        _delay.Tick += (_, _) =>
-        {
-            _delay.Stop();
-            _body.Hide();
-            _loading.Show();
-        };
         Bind(Keys.F5, _refresh);
         _refresh.Click += (_, _) => Reload();
         Load += (_, _) => Reload();
@@ -50,13 +41,12 @@ internal sealed class DashboardPage : ShellPage
             if (!_refresh.Enabled) return;
             _refresh.Enabled = _body.Enabled = false;
             _failure.Hide();
-            _delay.Start();
+            _loading.Begin();
             var error = Strings.DatabaseError;
             DashboardSnapshot? snapshot = null;
             await Dialogs.RunAsync(this, async () => snapshot = await dashboard.GetAsync(_lifetime.Token), message => error = message);
             if (IsDisposed) return;
-            _delay.Stop();
-            _loading.Hide();
+            _loading.End();
             _refresh.Enabled = _body.Enabled = true;
             _body.Visible = snapshot != null;
             if (snapshot == null)
@@ -70,7 +60,7 @@ internal sealed class DashboardPage : ShellPage
             var first = new DateOnly(last.Year, last.Month, 1);
             var cards = new TableLayoutPanel
             {
-                Dock = DockStyle.Top, Height = Theme.Scale(this, 120), ColumnCount = 4, RowCount = 1,
+                Dock = DockStyle.Top, Height = Theme.Scale(this, Theme.Sizes.KpiCardHeight), ColumnCount = 4, RowCount = 1,
             };
             for (var i = 0; i < 4; i++) cards.ColumnStyles.Add(new(SizeType.Percent, 25));
             cards.Controls.AddRange([
@@ -96,7 +86,7 @@ internal sealed class DashboardPage : ShellPage
         panel.Resize += (_, _) =>
         {
             var gap = Theme.Scale(panel, Theme.Space.Md);
-            var height = Theme.Scale(panel, 320);
+            var height = Theme.Scale(panel, Theme.Sizes.ChartHeight);
             var width = panel.Width - 2 * Theme.Scale(panel, Theme.Space.Xs);
             if (width <= 0) return;
             var split = width >= Theme.Scale(panel, 1060);
@@ -157,7 +147,7 @@ internal sealed class DashboardPage : ShellPage
             var button = ChartButton($"{badge.Text} {item.Count}", () => open(item.Status));
             button.Paint += (_, e) =>
             {
-                var label = Theme.Scale(button, 132);
+                var label = Theme.Scale(button, Theme.Sizes.ChartLabelWidth);
                 var number = Theme.Scale(button, Theme.Space.Xxxl);
                 var width = button.Width - label - number;
                 if (width <= 0) return;
@@ -232,7 +222,6 @@ internal sealed class DashboardPage : ShellPage
     {
         if (disposing && !IsDisposed)
         {
-            _delay.Dispose();
             _lifetime.Cancel();
             _lifetime.Dispose();
         }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using RepairDesk.Business;
 using RepairDesk.Presentation.Infrastructure;
 
@@ -19,7 +18,7 @@ internal sealed class PaymentDialog : AppDialog
         _billing = billing;
         _invoice = invoice;
         _staff = staff;
-        _amount = TextField.Number(Strings.PaymentAmount, invoice.Outstanding.ToString("F3", CultureInfo.InvariantCulture));
+        _amount = TextField.Number(Strings.PaymentAmount, Format.Input(invoice.Outstanding));
         AddContent(new Label
         {
             Text = $"{Strings.OutstandingAmount}: {Format.Total(invoice.Outstanding)}",

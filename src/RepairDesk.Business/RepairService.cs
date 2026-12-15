@@ -93,6 +93,15 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task CompleteAsync(int id, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Complete(staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
+    // Labor and completion under the same version, so a concurrent change to the displayed repair is a conflict.
+    public Task CompleteAsync(int id, decimal laborCost, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
+        MutateAsync(id, version, repair =>
+        {
+            var now = timeProvider.UtcNow();
+            repair.SetLaborCost(laborCost, now);
+            repair.Complete(staffAccountId, now);
+        }, cancellationToken);
+
     public Task ReopenAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Reopen(reason, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 

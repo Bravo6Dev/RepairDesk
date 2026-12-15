@@ -1,4 +1,3 @@
-using System.Globalization;
 using RepairDesk.Business;
 using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Forms;
@@ -20,10 +19,9 @@ internal sealed class RepairPage : ShellPage
     private readonly int _staff;
     private readonly Panel _content = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly EmptyState _failure = new();
-    private readonly Label _loading = Caption(Strings.Loading);
-    private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
+    private readonly LoadingOverlay _loading = new();
     private readonly Label _number = Caption("");
-    private readonly Panel _badge = new() { Width = 132, Dock = DockStyle.None, Height = Theme.Sizes.ControlHeight };
+    private readonly Panel _badge = new() { Width = Theme.Sizes.BadgeWidth, Dock = DockStyle.None, Height = Theme.Sizes.ControlHeight };
     private readonly LinkLabel _customer = new()
     {
         Dock = DockStyle.Fill, LinkColor = Theme.Colors.Primary, UseMnemonic = false,
@@ -31,13 +29,13 @@ internal sealed class RepairPage : ShellPage
     };
     private readonly Label _device = Caption("");
     private readonly Label _technician = Caption("");
-    private readonly Button _change = Buttons.Default(Strings.Change, 76);
+    private readonly Button _change = Buttons.Default(Strings.Change, Theme.Sizes.ButtonShort);
     private readonly Button _primary = Buttons.Primary("");
-    private readonly Button _revise = Buttons.Default(Strings.ReviseEstimate, 116);
-    private readonly Button _reopen = Buttons.Default(Strings.ReopenRepair, 116);
+    private readonly Button _revise = Buttons.Default(Strings.ReviseEstimate, Theme.Sizes.ButtonCompact);
+    private readonly Button _reopen = Buttons.Default(Strings.ReopenRepair, Theme.Sizes.ButtonCompact);
     private readonly Button _cancel = Buttons.DangerText(Strings.CancelRepair);
     private readonly Label _hint = Caption(Strings.AssignFirst);
-    private readonly Label _error = Caption("");
+    private readonly InlineAlert _error = new();
     private readonly TableLayoutPanel _steps = ListControls.Row(Theme.Sizes.PageHeader, Strings.RepairSteps.Select(Caption).ToArray());
     private bool _compact;
     private readonly Label _stepSummary = Caption("");
@@ -57,13 +55,13 @@ internal sealed class RepairPage : ShellPage
     private readonly TextField _issue = new(Strings.ReportedIssue, null, RepairOrder.MaxReportedIssueLength, false, true);
     private readonly TextField _diagnosis = new(Strings.Diagnosis, null, RepairOrder.MaxDiagnosisLength, multiline: true);
     private readonly TextField _estimate = TextField.Number(Strings.EstimatedCost, null);
-    private readonly Button _save = Buttons.Default(Strings.SaveDiagnosis, 144);
+    private readonly Button _save = Buttons.Default(Strings.SaveDiagnosis, Theme.Sizes.ButtonAction);
     private readonly DataGridView _parts = Grids.Create();
     private readonly Label _noParts = Caption(Strings.NoPartsUsed);
-    private readonly Button _addPart = Buttons.Default(Strings.AddPart, 116);
-    private readonly Button _returnPart = Buttons.Default(Strings.ReturnPart, 116);
+    private readonly Button _addPart = Buttons.Default(Strings.AddPart, Theme.Sizes.ButtonCompact);
+    private readonly Button _returnPart = Buttons.Default(Strings.ReturnPart, Theme.Sizes.ButtonCompact);
     private readonly TextField _labor = TextField.Number(Strings.LaborCost, null);
-    private readonly Button _saveLabor = Buttons.Default(Strings.SaveLabor, 144);
+    private readonly Button _saveLabor = Buttons.Default(Strings.SaveLabor, Theme.Sizes.ButtonAction);
     private readonly Label[] _summary = [Caption(""), Caption(""), Caption(""), Caption("")];
     private readonly DataGridView _history = Grids.Create();
     private readonly DataGridView _approvals = Grids.Create();
@@ -193,13 +191,9 @@ internal sealed class RepairPage : ShellPage
         {
             if (_detail != null) StatusBadge.Repair(_detail.Status).Paint(_badge, e.Graphics, _badge.ClientRectangle);
         };
-        _cancel.Width = 112;
+        _cancel.Width = Theme.Sizes.ButtonCompact;
         _hint.ForeColor = Theme.Colors.Warning;
-        _error.ForeColor = Theme.Colors.Error;
-        _error.BackColor = Theme.Colors.ErrorTint;
         _error.Dock = DockStyle.Top;
-        _error.Height = Theme.Sizes.ControlHeight;
-        _error.Hide();
         var actions = ListControls.Row(Theme.Sizes.NavItem, _number, _badge, _cancel, _revise, _reopen, _primary);
         var context = ListControls.Row(Theme.Sizes.NavItem, _customer, _device, _technician, _change);
         var tabs = ListControls.Row(Theme.Sizes.NavItem, _diagnosisTab, _partsTab, _billingTabButton, _historyTab, _hint);
@@ -228,15 +222,7 @@ internal sealed class RepairPage : ShellPage
         _stepSummary.Dock = DockStyle.Top;
         _stepSummary.Height = Theme.Sizes.NavItem;
         _content.Controls.AddRange([_diagnosisPanel, _partsPanel, _billingTab, _historyPanel, _error, tabs, _steps, _stepSummary, _cancelled, context, actions]);
-        _loading.Visible = false;
-        _loading.TextAlign = ContentAlignment.MiddleCenter;
         Controls.AddRange([_content, _failure, _loading]);
-        _delay.Tick += (_, _) =>
-        {
-            _delay.Stop();
-            _loading.Show();
-            _loading.BringToFront();
-        };
     }
 
     private static Label Caption(string text) => new()
@@ -271,7 +257,7 @@ internal sealed class RepairPage : ShellPage
 
     private static Button Tab(string title)
     {
-        var button = Buttons.Default(title, 164);
+        var button = Buttons.Default(title, Theme.Sizes.TabWidth);
         button.Ghost = true;
         button.BorderWidth = 0;
         return button;
@@ -337,10 +323,11 @@ internal sealed class RepairPage : ShellPage
             var step = (Label)_steps.Controls[i];
             step.TextAlign = ContentAlignment.MiddleCenter;
             step.Font = Theme.Type.Emphasis;
-            step.BackColor = i == (int)d.Status ? Theme.Colors.Primary :
-                i < (int)d.Status ? Theme.Colors.SuccessTint : Theme.Colors.Divider;
-            step.ForeColor = i == (int)d.Status ? Theme.Colors.Surface :
-                i < (int)d.Status ? Theme.Colors.Success : Theme.Colors.TextSecondary;
+            // Delivered is the final step and is finished, so every step shows done.
+            var current = d.Status != RepairStatus.Delivered && i == (int)d.Status;
+            var done = d.Status == RepairStatus.Delivered || i < (int)d.Status;
+            step.BackColor = current ? Theme.Colors.Primary : done ? Theme.Colors.SuccessTint : Theme.Colors.Divider;
+            step.ForeColor = current ? Theme.Colors.Surface : done ? Theme.Colors.Success : Theme.Colors.TextSecondary;
         }
         _history.Rows.Clear();
         foreach (var h in d.History)
@@ -443,16 +430,15 @@ internal sealed class RepairPage : ShellPage
     }
 
     private string EstimateText => _detail?.EstimatedCost is not decimal amount ? "" :
-        _detail.Status == RepairStatus.Diagnosing ? amount.ToString("F3", CultureInfo.InvariantCulture) : Format.Money(amount);
+        _detail.Status == RepairStatus.Diagnosing ? Format.Input(amount) : Format.Money(amount);
 
-    private string LaborText => _detail == null ? "" : _detail.LaborCost.ToString("F3", CultureInfo.InvariantCulture);
+    private string LaborText => _detail == null ? "" : Format.Input(_detail.LaborCost);
 
     private bool DiagnosisDirty => _detail?.Status == RepairStatus.Diagnosing &&
         (_diagnosis.Value != (_detail.Diagnosis ?? "") || _estimate.Value != EstimateText);
 
     private bool LaborDirty => _detail?.Status == RepairStatus.InProgress &&
-        !(decimal.TryParse(_labor.Value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var labor)
-            && labor == _detail.LaborCost);
+        !(Format.TryParseMoney(_labor.Value, out var labor) && labor == _detail.LaborCost);
 
     protected override bool HasUnsavedChanges => DiagnosisDirty || LaborDirty;
 
@@ -488,7 +474,7 @@ internal sealed class RepairPage : ShellPage
         return await WriteAsync(_saveLabor, () => _repairs.SetLaborCostAsync(_id, amount, d.Version));
     }
 
-    // Completion saves the on-screen Labor Cost first, so the completed repair carries what the user sees.
+    // Completion carries the on-screen Labor Cost and the shown version in one atomic write.
     private async Task CompleteAsync()
     {
         if (_detail is not { Status: RepairStatus.InProgress } d) return;
@@ -498,19 +484,7 @@ internal sealed class RepairPage : ShellPage
             _labor.Input.Focus();
             return;
         }
-        var saved = false;
-        var done = await WriteAsync(_primary, async () =>
-        {
-            var version = d.Version;
-            if (amount != d.LaborCost)
-            {
-                await _repairs.SetLaborCostAsync(_id, amount, version);
-                saved = true;
-                version = (await _repairs.GetAsync(_id)).Version;
-            }
-            await _repairs.CompleteAsync(_id, _staff, version);
-        });
-        if (!done && saved && !IsDisposed) await ReloadAsync(); // labor was written; refresh the version
+        await WriteAsync(_primary, () => _repairs.CompleteAsync(_id, amount, _staff, d.Version));
     }
 
     private void DisplayParts(RepairDetail d)
@@ -614,8 +588,7 @@ internal sealed class RepairPage : ShellPage
 
     private void ShowError(string message)
     {
-        _error.Text = message;
-        _error.Show();
+        _error.Display(message);
     }
 
     private async Task<ActionOutcome> RunAsync(Func<Task> action)
@@ -639,7 +612,7 @@ internal sealed class RepairPage : ShellPage
         _reading = true;
         _detail = null;
         _failure.Hide();
-        _delay.Start();
+        _loading.Begin();
         RepairDetail? detail = null;
         InvoicePreview? preview = null;
         InvoiceDetail? invoice = null;
@@ -656,8 +629,7 @@ internal sealed class RepairPage : ShellPage
         }, message => error = message);
         if (IsDisposed) return;
         _reading = false;
-        _delay.Stop();
-        _loading.Hide();
+        _loading.End();
         _error.Hide();
         _content.Enabled = true;
         if (detail == null)
@@ -668,11 +640,5 @@ internal sealed class RepairPage : ShellPage
         }
         Display(detail, preview, invoice);
         _content.Show();
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing) _delay.Dispose();
-        base.Dispose(disposing);
     }
 }

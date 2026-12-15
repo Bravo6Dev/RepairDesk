@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Pure formatting/parsing helpers (no WinForms types) are compiled in so their rules are unit tested. -->
+    <Compile Include="..\..\src\RepairDesk.Presentation\Design\Format.cs" Link="Linked\Format.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\RepairDesk.Business\RepairDesk.Business.csproj" />
     <ProjectReference Include="..\..\src\RepairDesk.DataAccess\RepairDesk.DataAccess.csproj" />
   </ItemGroup>
