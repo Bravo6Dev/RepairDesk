@@ -96,7 +96,7 @@ internal sealed class ProfilePhotoField : FlowLayoutPanel
         }
     }
 
-    private void SetChange(ProfilePhotoChange? change)
+    public void SetChange(ProfilePhotoChange? change)
     {
         Change = change;
         DisplayPhoto(change?.GetPhotoBytes());

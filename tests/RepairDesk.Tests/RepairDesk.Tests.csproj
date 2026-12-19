@@ -22,8 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Pure formatting/parsing helpers (no WinForms types) are compiled in so their rules are unit tested. -->
+    <!-- Compile pure Presentation helpers into the tests without referencing WinForms. -->
     <Compile Include="..\..\src\RepairDesk.Presentation\Design\Format.cs" Link="Linked\Format.cs" />
+    <Compile Include="..\..\src\RepairDesk.Presentation\Controls\ProfileDraft.cs" Link="Linked\ProfileDraft.cs" />
   </ItemGroup>
 
   <ItemGroup>

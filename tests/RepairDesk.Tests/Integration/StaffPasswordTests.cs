@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using RepairDesk.Business;
 
 namespace RepairDesk.Tests.Integration;
@@ -78,26 +79,53 @@ public class StaffPasswordTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task PasswordChange_AndCompetingProfileSaveCannotBothUseTheSameVersion()
+    public async Task PasswordChange_RejectsAProfileWriteThatAlreadyReadTheOldVersion()
     {
-        var auth = new AuthService(fixture.RequireDatabase().CreateContextFactory(), TimeProvider.System);
+        var database = fixture.RequireDatabase();
+        var auth = new AuthService(database.CreateContextFactory(), TimeProvider.System);
         var session = await auth.CreateFirstAccountAsync("سالم", Phone, CurrentPassword, CurrentPassword);
         var otherSession = await auth.LoginAsync(Phone, CurrentPassword);
         var original = await auth.GetProfileAsync(session);
-        const string revisedName = "سالم أحمد";
 
-        var rotate = Record.ExceptionAsync(() => auth.ChangePasswordAsync(
-            session, CurrentPassword, NewPassword, NewPassword, original.Version));
-        var rename = Record.ExceptionAsync(() => auth.SaveProfileAsync(otherSession, revisedName, original.Version));
-        var outcomes = await Task.WhenAll(rotate, rename);
+        var pause = new PauseBeforeProfileWrite();
+        var profileWriter = new AuthService(database.CreateContextFactory(pause), TimeProvider.System);
+        var profileSave = Record.ExceptionAsync(() => profileWriter.SaveProfileAsync(
+            otherSession, "سالم أحمد", original.Version, "0920000002", CurrentPassword));
+        uint passwordVersion;
+        try
+        {
+            // The profile operation has passed its business checks and is entering SaveChangesAsync.
+            await pause.Reached.WaitAsync(TimeSpan.FromSeconds(10));
+            passwordVersion = await auth.ChangePasswordAsync(
+                session, CurrentPassword, NewPassword, NewPassword, original.Version);
+        }
+        finally
+        {
+            pause.Release();
+        }
 
-        var failure = Assert.IsType<BusinessRuleException>(Assert.Single(outcomes.OfType<Exception>()));
+        var failure = Assert.IsType<BusinessRuleException>(await profileSave);
         Assert.Equal(BusinessRuleCode.ConcurrencyConflict, failure.Code);
-        var passwordChanged = await rotate is null;
-        var activePassword = passwordChanged ? NewPassword : CurrentPassword;
-        var rejectedPassword = passwordChanged ? CurrentPassword : NewPassword;
-        var signedIn = await auth.LoginAsync(Phone, activePassword);
-        Assert.Equal(passwordChanged ? session.DisplayName : revisedName, signedIn.DisplayName);
-        await Assert.ThrowsAsync<BusinessRuleException>(() => auth.LoginAsync(Phone, rejectedPassword));
+        Assert.Contains("تم تعديل هذا السجل من مستخدم آخر.", failure.Message);
+        var signedIn = await auth.LoginAsync(Phone, NewPassword);
+        Assert.Equal(original with { Version = passwordVersion }, await auth.GetProfileAsync(signedIn));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => auth.LoginAsync(Phone, CurrentPassword));
+    }
+
+    private sealed class PauseBeforeProfileWrite : SaveChangesInterceptor
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Reached => _reached.Task;
+        public void Release() => _released.TrySetResult();
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            _reached.TrySetResult();
+            await _released.Task.WaitAsync(cancellationToken);
+            return result;
+        }
     }
 }

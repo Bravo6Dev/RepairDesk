@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using SkiaSharp;
 
 namespace RepairDesk.Business;
@@ -33,16 +34,16 @@ public sealed class ProfilePhotoChange
         ReadOnlySpan<byte> input = bytes.AsSpan(0, length);
         // Decoders can render complete scanlines from files missing their end marker.
         ReadOnlySpan<byte> jpegStart = [0xff, 0xd8, 0xff];
-        ReadOnlySpan<byte> jpegEnd = [0xff, 0xd9];
         ReadOnlySpan<byte> pngStart = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
         ReadOnlySpan<byte> pngEnd = [0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
-        if (!(input.StartsWith(jpegStart) && input.EndsWith(jpegEnd)) &&
-            !(input.StartsWith(pngStart) && input.EndsWith(pngEnd)))
+        var imageLength = input.StartsWith(jpegStart) ? GetJpegImageLength(input)
+            : input.StartsWith(pngStart) && input.EndsWith(pngEnd) ? length : 0;
+        if (imageLength == 0)
         {
             throw new BusinessRuleException(Messages.InvalidProfilePhoto);
         }
 
-        using var encoded = new MemoryStream(bytes, 0, length, writable: false);
+        using var encoded = new MemoryStream(bytes, 0, imageLength, writable: false);
         using var codec = SKCodec.Create(encoded);
         if (codec?.EncodedFormat is not (SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Png))
         {
@@ -75,6 +76,42 @@ public sealed class ProfilePhotoChange
         using var cropped = square.Snapshot();
         using var png = cropped.Encode(SKEncodedImageFormat.Png, 100);
         return new ProfilePhotoChange(png.ToArray());
+    }
+
+    private static int GetJpegImageLength(ReadOnlySpan<byte> input)
+    {
+        var offset = 2; // Skip the start-of-image marker.
+        var inScan = false;
+        while (offset < input.Length)
+        {
+            if (inScan)
+            {
+                var markerOffset = input[offset..].IndexOf((byte)0xff);
+                if (markerOffset < 0) return 0;
+                offset += markerOffset;
+            }
+            else if (input[offset] != 0xff)
+            {
+                return 0;
+            }
+
+            // A marker may have extra 0xff fill bytes before its code.
+            do { offset++; } while (offset < input.Length && input[offset] == 0xff);
+            if (offset == input.Length) return 0;
+            var marker = input[offset++];
+            if (inScan && (marker == 0 || marker is >= 0xd0 and <= 0xd7)) continue;
+            if (marker == 0xd9) return offset;
+            if (marker == 0x01) continue; // Standalone TEM marker.
+
+            // Segment payloads can contain marker-like bytes, so skip them using their declared length.
+            var remaining = input[offset..];
+            if (remaining.Length < 2) return 0;
+            var segmentLength = BinaryPrimitives.ReadUInt16BigEndian(remaining);
+            if (segmentLength < 2 || segmentLength > remaining.Length) return 0;
+            offset += segmentLength;
+            inScan = marker == 0xda;
+        }
+        return 0;
     }
 
     private static void OrientPreview(SKCanvas canvas, SKEncodedOrigin origin)

@@ -73,6 +73,36 @@ public class ProfilePhotoChangeTests
     }
 
     [Fact]
+    public void FromImage_AcceptsACompleteJpegWithTrailingData()
+    {
+        using var bitmap = new SKBitmap(40, 30);
+        using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 100);
+        using var stream = new MemoryStream([..encoded.ToArray(), 0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]);
+
+        using var processed = SKBitmap.Decode(ProfilePhotoChange.FromImage(stream).GetPhotoBytes());
+
+        Assert.Equal(256, processed.Width);
+        Assert.Equal(256, processed.Height);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FromImage_RejectsTruncatedJpegEvenWithAnEndMarkerInMetadata(bool includeMetadata)
+    {
+        using var bitmap = new SKBitmap(40, 30);
+        using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 100);
+        var jpeg = encoded.ToArray();
+        // An APP segment may contain marker-like bytes, such as an embedded thumbnail's end marker.
+        byte[] metadata = [0xff, 0xef, 0, 4, 0xff, 0xd9];
+        using var stream = new MemoryStream(includeMetadata ? [..jpeg[..2], ..metadata, ..jpeg[2..^2]] : jpeg[..^2]);
+
+        var error = Assert.Throws<BusinessRuleException>(() => ProfilePhotoChange.FromImage(stream));
+
+        Assert.Contains("اختر ملف JPEG أو PNG صالحًا.", error.Message);
+    }
+
+    [Fact]
     public void FromImage_EnforcesByteAndDimensionLimits()
     {
         using var bitmap = new SKBitmap(4097, 1);

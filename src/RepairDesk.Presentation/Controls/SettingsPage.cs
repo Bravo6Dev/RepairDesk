@@ -20,6 +20,10 @@ internal sealed class SettingsPage : ShellPage
     private readonly TextField _createdAt = ReadOnlyField(Strings.AccountCreatedAt);
     private readonly ProfilePhotoField _photo = new();
     private readonly AntdUI.Button _save = Buttons.Primary(Strings.Save);
+    private readonly FlowLayoutPanel _draftReview = new()
+    {
+        Dock = DockStyle.Top, AutoSize = true, Visible = false,
+    };
     private readonly Card _card = new()
     {
         Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Visible = false,
@@ -31,7 +35,9 @@ internal sealed class SettingsPage : ShellPage
         Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Visible = false,
     };
     private StaffProfile? _profile;
+    private ProfileDraft? _pendingDraft;
     private bool _writing;
+    private bool _loadingProfile;
 
     public SettingsPage(MainForm shell, AuthService auth, StaffSession session, Action<StaffSession> updateSession)
     {
@@ -62,6 +68,14 @@ internal sealed class SettingsPage : ShellPage
         fields.Controls.Add(_phone);
         fields.Controls.Add(_currentPassword);
         fields.Controls.Add(_createdAt);
+        var reviewMessage = new Label { Text = Strings.ReviewProfileDraft, AutoSize = true };
+        var reapply = Buttons.Default(Strings.ReapplyProfileDraft, Theme.Sizes.ButtonWide);
+        var discard = Buttons.Default(Strings.Discard, Theme.Sizes.ButtonWide);
+        reapply.Click += (_, _) => ResolveDraft(reapply: true);
+        discard.Click += (_, _) => ResolveDraft(reapply: false);
+        _draftReview.Controls.AddRange([reviewMessage, reapply, discard]);
+        _draftReview.SetFlowBreak(reviewMessage, true);
+        fields.Controls.Add(_draftReview);
         fields.Controls.Add(_save);
         _card.Controls.Add(fields);
         var securityFields = new TableLayoutPanel
@@ -95,30 +109,27 @@ internal sealed class SettingsPage : ShellPage
         Load += (_, _) => LoadProfile();
     }
 
-    public override bool IsWriting => _writing || _photo.IsSelecting;
+    public override bool IsWriting => _writing || _loadingProfile || _photo.IsSelecting;
 
     protected override bool HasUnsavedChanges =>
-        _profile is { } profile &&
+        _pendingDraft is not null || _profile is { } profile &&
         (_name.Value != profile.Session.DisplayName || _phone.Value != profile.PhoneNumber || _photo.Change is not null);
 
     protected override void DiscardChanges()
     {
+        ResolveDraft(reapply: false);
         if (_profile is { } profile) Display(profile);
     }
 
     protected override async Task<bool> SaveChangesAsync()
     {
-        if (IsWriting || _profile is not { } profile) return false;
+        if (IsWriting || _pendingDraft is not null || _profile is not { } profile) return false;
         if (!HasUnsavedChanges) return true;
 
         _writing = true;
-        _photo.Enabled = false;
-        _name.Input.ReadOnly = true;
-        _phone.Input.ReadOnly = true;
-        _currentPassword.Input.ReadOnly = true;
+        UpdateProfileEditing();
         var password = profile.RequiresCurrentPassword(_phone.Value) ? _currentPassword.Value : null;
         _currentPassword.Input.Clear();
-        UpdateSaveButton();
         var focusField = _name;
         try
         {
@@ -155,11 +166,7 @@ internal sealed class SettingsPage : ShellPage
             _writing = false;
             if (!IsDisposed)
             {
-                _photo.Enabled = true;
-                _name.Input.ReadOnly = false;
-                _phone.Input.ReadOnly = false;
-                _currentPassword.Input.ReadOnly = false;
-                UpdateSaveButton();
+                UpdateProfileEditing();
                 if (_card.Visible) focusField.Input.Focus();
             }
         }
@@ -180,6 +187,13 @@ internal sealed class SettingsPage : ShellPage
                 _shell.ShowSuccess(Strings.PasswordChanged);
                 break;
             case DialogResult.Retry:
+                if (_pendingDraft is null && HasUnsavedChanges)
+                {
+                    _pendingDraft = ProfileDraft.Capture(profile.Session.DisplayName, profile.PhoneNumber,
+                        _name.Value, _phone.Value, _photo.Change);
+                }
+                _currentPassword.Input.Clear();
+                _currentPassword.SetError(null);
                 await LoadProfileAsync();
                 break;
         }
@@ -187,6 +201,7 @@ internal sealed class SettingsPage : ShellPage
 
     private async Task LoadProfileAsync()
     {
+        _loadingProfile = true;
         _profile = null;
         _card.Hide();
         _security.Hide();
@@ -200,18 +215,45 @@ internal sealed class SettingsPage : ShellPage
         }, message => error = message);
         if (IsDisposed) return;
 
+        _loadingProfile = false;
         _loading.End();
         if (outcome == ActionOutcome.Succeeded)
         {
+            UpdateProfileEditing();
             _card.Show();
             _security.Show();
-            if (!_writing) _name.Input.Focus();
+            if (!_writing && _pendingDraft is null) _name.Input.Focus();
         }
         else
         {
             _unavailable.Display(outcome == ActionOutcome.Stale ? Strings.ProfileUnavailable : error,
                 Strings.StartupRetry, LoadProfile);
         }
+    }
+
+    private void ResolveDraft(bool reapply)
+    {
+        if (_pendingDraft is not { } draft) return;
+        _pendingDraft = null;
+        if (reapply && _profile is { } profile)
+        {
+            var edits = draft.ApplyTo(profile.Session.DisplayName, profile.PhoneNumber);
+            _name.Input.Text = edits.DisplayName;
+            _phone.Input.Text = edits.PhoneNumber;
+            if (edits.PhotoChange is not null) _photo.SetChange(edits.PhotoChange);
+        }
+        UpdateProfileEditing();
+    }
+
+    private void UpdateProfileEditing()
+    {
+        var reviewing = _pendingDraft is not null;
+        _draftReview.Visible = reviewing;
+        _name.Input.ReadOnly = _writing || reviewing;
+        _phone.Input.ReadOnly = _writing || reviewing;
+        _currentPassword.Input.ReadOnly = _writing || reviewing;
+        _photo.Enabled = !_writing && !reviewing;
+        UpdateSaveButton();
     }
 
     private void Display(StaffProfile profile)
@@ -228,7 +270,7 @@ internal sealed class SettingsPage : ShellPage
         UpdateSaveButton();
     }
 
-    private void UpdateSaveButton() => _save.Enabled = !IsWriting && HasUnsavedChanges;
+    private void UpdateSaveButton() => _save.Enabled = !IsWriting && _pendingDraft is null && HasUnsavedChanges;
 
     private void UpdatePhoneFields()
     {

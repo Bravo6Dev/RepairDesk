@@ -71,6 +71,8 @@ internal static class Strings
     public const string AccountCreatedAt = "تاريخ إنشاء الحساب";
     public const string ProfileSaved = "تم حفظ المعلومات الشخصية.";
     public const string ProfileUnavailable = "تعذر تحميل بيانات حساب الموظف.";
+    public const string ReviewProfileDraft = "راجع المعلومات المحفوظة، ثم أعد تطبيق مسودتك أو تجاهلها.";
+    public const string ReapplyProfileDraft = "إعادة تطبيق المسودة";
     public const string ProfilePhoto = "الصورة الشخصية";
     public const string ChooseProfilePhoto = "اختيار صورة";
     public const string ReplaceProfilePhoto = "استبدال الصورة";
