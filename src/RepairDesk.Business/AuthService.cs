@@ -103,10 +103,16 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
 
     public Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName, uint version,
         CancellationToken cancellationToken = default) =>
-        SaveProfileAsync(session, displayName, null, version, cancellationToken);
+        SaveProfileAsync(session, displayName, version, null, null, cancellationToken);
 
+    public Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName, uint version,
+        string? phoneNumber, string? currentPassword,
+        CancellationToken cancellationToken = default) =>
+        SaveProfileAsync(session, displayName, null, version, phoneNumber, currentPassword, cancellationToken);
+
+    /// <summary>Saves the profile in one write. Null phone and photo edits retain their saved values.</summary>
     public async Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName,
-        ProfilePhotoChange? photoChange, uint version,
+        ProfilePhotoChange? photoChange, uint version, string? phoneNumber = null, string? currentPassword = null,
         CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -120,11 +126,30 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
         }
 
         account.Rename(ValidateDisplayName(displayName));
+        if (phoneNumber is not null)
+        {
+            var normalizedPhone = StaffAccount.NormalizePhoneNumber(phoneNumber)
+                ?? throw new BusinessRuleException(Messages.InvalidPhoneNumber, BusinessRuleCode.InvalidPhoneNumber);
+            if (!account.TryChangePhoneNumber(normalizedPhone, currentPassword))
+            {
+                throw new BusinessRuleException(Messages.IncorrectCurrentPassword, BusinessRuleCode.IncorrectCurrentPassword);
+            }
+        }
+
         if (photoChange is not null)
         {
             account.ChangeProfilePhoto(photoChange.GetPhotoBytes());
         }
-        await context.SaveTranslatedAsync(cancellationToken);
+
+        try
+        {
+            await context.SaveTranslatedAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation(ConstraintNames.StaffAccountPhoneNumberUnique))
+        {
+            throw new BusinessRuleException(Messages.PhoneNumberTaken, BusinessRuleCode.PhoneNumberTaken);
+        }
+
         return new StaffProfile(new StaffSession(account.Id, account.DisplayName), account.PhoneNumber,
             account.CreatedAt, versionProperty.CurrentValue) { Photo = account.ProfilePhoto };
     }
@@ -143,5 +168,37 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
         }
 
         return name;
+    }
+
+    public async Task<uint> ChangePasswordAsync(StaffSession session, string? currentPassword, string? newPassword,
+        string? confirmation, uint version, CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var account = await context.StaffAccounts
+            .SingleOrDefaultAsync(account => account.Id == session.StaffAccountId, cancellationToken)
+            .ConfigureAwait(false)
+            ?? throw new BusinessRuleException(Messages.StaffAccountNotFound, BusinessRuleCode.NotFound);
+        var versionProperty = context.Entry(account).Property<uint>(ServiceSupport.VersionColumn);
+        if (versionProperty.OriginalValue != version)
+        {
+            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
+        }
+
+        var result = account.ChangePassword(currentPassword, newPassword, confirmation);
+        if (result != StaffAccount.PasswordChangeResult.Changed)
+        {
+            throw result switch
+            {
+                StaffAccount.PasswordChangeResult.IncorrectCurrentPassword =>
+                    new BusinessRuleException(Messages.IncorrectCurrentPassword, BusinessRuleCode.IncorrectCurrentPassword),
+                StaffAccount.PasswordChangeResult.InvalidLength => new BusinessRuleException(Messages.PasswordLength),
+                StaffAccount.PasswordChangeResult.ConfirmationMismatch => new BusinessRuleException(Messages.PasswordsMismatch),
+                StaffAccount.PasswordChangeResult.ReusedPassword => new BusinessRuleException(Messages.PasswordChangeReused),
+                _ => new InvalidOperationException("Unknown password change result."),
+            };
+        }
+
+        await context.SaveTranslatedAsync(cancellationToken);
+        return versionProperty.CurrentValue;
     }
 }

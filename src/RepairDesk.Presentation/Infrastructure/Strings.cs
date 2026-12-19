@@ -67,6 +67,7 @@ internal static class Strings
     // Staff account settings
     public const string PersonalInformation = "المعلومات الشخصية";
     public const string SignInPhone = "رقم هاتف تسجيل الدخول";
+    public const string ConfirmSignInPhonePassword = "كلمة المرور الحالية لتغيير رقم الهاتف";
     public const string AccountCreatedAt = "تاريخ إنشاء الحساب";
     public const string ProfileSaved = "تم حفظ المعلومات الشخصية.";
     public const string ProfileUnavailable = "تعذر تحميل بيانات حساب الموظف.";
@@ -76,6 +77,11 @@ internal static class Strings
     public const string RemoveProfilePhoto = "إزالة الصورة";
     public const string ProfilePhotoFileFilter = "صور JPEG وPNG|*.jpg;*.jpeg;*.png|جميع الملفات|*.*";
     public const string ReadProfilePhotoFailed = "تعذر فتح ملف الصورة. تحقق من صلاحية الوصول إليه.";
+    public const string Security = "الأمان";
+    public const string ChangePassword = "تغيير كلمة المرور";
+    public const string CurrentPassword = "كلمة المرور الحالية";
+    public const string NewPassword = "كلمة المرور الجديدة";
+    public const string PasswordChanged = "تم تغيير كلمة المرور.";
 
     // Customers and devices
     public const string Search = "بحث";
