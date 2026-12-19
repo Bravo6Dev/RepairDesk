@@ -117,6 +117,7 @@ internal sealed class AppFlow : ApplicationContext
             _startup.Hide();
             using var main = new MainForm(
                 session,
+                auth,
                 _services!.GetRequiredService<CustomerService>(),
                 _services!.GetRequiredService<DeviceService>(),
                 _services!.GetRequiredService<TechnicianService>(),

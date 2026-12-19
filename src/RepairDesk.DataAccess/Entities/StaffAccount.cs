@@ -53,11 +53,7 @@ public class StaffAccount
 
     public static StaffAccount Create(string displayName, string phoneNumber, string password, DateTime createdAtUtc)
     {
-        var name = displayName.Trim();
-        if (name.Length == 0 || name.Length > MaxDisplayNameLength)
-        {
-            throw new ArgumentException($"Display name must be 1-{MaxDisplayNameLength} characters.", nameof(displayName));
-        }
+        var name = RequireDisplayName(displayName);
 
         var normalizedPhone = NormalizePhoneNumber(phoneNumber)
             ?? throw new ArgumentException("Enter a local Libyan mobile phone number.", nameof(phoneNumber));
@@ -86,4 +82,17 @@ public class StaffAccount
 
     public bool VerifyPassword(string password) =>
         PasswordHasher.Verify(password, PasswordHash, PasswordSalt, Iterations);
+
+    public void Rename(string displayName) => DisplayName = RequireDisplayName(displayName);
+
+    private static string RequireDisplayName(string displayName)
+    {
+        var name = displayName?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > MaxDisplayNameLength)
+        {
+            throw new ArgumentException($"Display name must be 1-{MaxDisplayNameLength} characters.", nameof(displayName));
+        }
+
+        return name;
+    }
 }

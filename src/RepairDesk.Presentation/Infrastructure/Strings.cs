@@ -62,6 +62,14 @@ internal static class Strings
     public const string Inventory = "المخزون";
     public const string Repairs = "أوامر الإصلاح";
     public const string Reports = "التقارير";
+    public const string Settings = "الإعدادات";
+
+    // Staff account settings
+    public const string PersonalInformation = "المعلومات الشخصية";
+    public const string SignInPhone = "رقم هاتف تسجيل الدخول";
+    public const string AccountCreatedAt = "تاريخ إنشاء الحساب";
+    public const string ProfileSaved = "تم حفظ المعلومات الشخصية.";
+    public const string ProfileUnavailable = "تعذر تحميل بيانات حساب الموظف.";
 
     // Customers and devices
     public const string Search = "بحث";

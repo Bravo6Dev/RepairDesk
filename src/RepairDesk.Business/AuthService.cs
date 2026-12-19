@@ -21,16 +21,7 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
     public async Task<StaffSession> CreateFirstAccountAsync(
         string displayName, string phoneNumber, string password, string passwordConfirmation, CancellationToken cancellationToken = default)
     {
-        var name = displayName.Trim();
-        if (name.Length == 0)
-        {
-            throw new BusinessRuleException(Messages.DisplayNameRequired);
-        }
-
-        if (name.Length > StaffAccount.MaxDisplayNameLength)
-        {
-            throw new BusinessRuleException(Messages.DisplayNameTooLong);
-        }
+        var name = ValidateDisplayName(displayName);
 
         var normalizedPhone = StaffAccount.NormalizePhoneNumber(phoneNumber);
         if (normalizedPhone is null)
@@ -96,5 +87,51 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
         }
 
         return new StaffSession(account.Id, account.DisplayName);
+    }
+
+    public async Task<StaffProfile> GetProfileAsync(StaffSession session, CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.StaffAccounts.AsNoTracking()
+            .Where(account => account.Id == session.StaffAccountId)
+            .Select(account => new StaffProfile(new StaffSession(account.Id, account.DisplayName),
+                account.PhoneNumber, account.CreatedAt, EF.Property<uint>(account, ServiceSupport.VersionColumn)))
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new BusinessRuleException(Messages.StaffAccountNotFound, BusinessRuleCode.NotFound);
+    }
+
+    public async Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName, uint version,
+        CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var account = await context.StaffAccounts
+            .SingleOrDefaultAsync(account => account.Id == session.StaffAccountId, cancellationToken)
+            ?? throw new BusinessRuleException(Messages.StaffAccountNotFound, BusinessRuleCode.NotFound);
+        var versionProperty = context.Entry(account).Property<uint>(ServiceSupport.VersionColumn);
+        if (versionProperty.OriginalValue != version)
+        {
+            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
+        }
+
+        account.Rename(ValidateDisplayName(displayName));
+        await context.SaveTranslatedAsync(cancellationToken);
+        return new StaffProfile(new StaffSession(account.Id, account.DisplayName), account.PhoneNumber,
+            account.CreatedAt, versionProperty.CurrentValue);
+    }
+
+    private static string ValidateDisplayName(string? displayName)
+    {
+        var name = displayName?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            throw new BusinessRuleException(Messages.DisplayNameRequired);
+        }
+
+        if (name.Length > StaffAccount.MaxDisplayNameLength)
+        {
+            throw new BusinessRuleException(Messages.DisplayNameTooLong);
+        }
+
+        return name;
     }
 }
