@@ -21,6 +21,10 @@ internal sealed class SettingsPage : ShellPage
     };
     private readonly LoadingOverlay _loading = new();
     private readonly EmptyState _unavailable = new();
+    private readonly Card _security = new()
+    {
+        Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Visible = false,
+    };
     private StaffProfile? _profile;
     private bool _writing;
 
@@ -52,7 +56,23 @@ internal sealed class SettingsPage : ShellPage
         fields.Controls.Add(_createdAt);
         fields.Controls.Add(_save);
         _card.Controls.Add(fields);
+        var securityFields = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1,
+        };
+        securityFields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        securityFields.Controls.Add(new Label
+        {
+            Text = Strings.Security, Font = Theme.Type.SectionTitle, AutoSize = true,
+            Margin = new Padding(0, 0, 0, Theme.Space.Lg),
+        });
+        var changePassword = Buttons.Default(Strings.ChangePassword, Theme.Sizes.ButtonLong);
+        changePassword.Click += async (_, _) => await OpenPasswordDialogAsync();
+        securityFields.Controls.Add(changePassword);
+        _security.Controls.Add(securityFields);
+
         var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        scroll.Controls.Add(_security);
         scroll.Controls.Add(_card);
         Controls.AddRange([scroll, _unavailable, _loading]);
 
@@ -109,10 +129,28 @@ internal sealed class SettingsPage : ShellPage
 
     private async void LoadProfile() => await LoadProfileAsync();
 
+    private async Task OpenPasswordDialogAsync()
+    {
+        if (_writing || _profile is not { } profile) return;
+
+        using var dialog = new ChangePasswordDialog(_auth, profile.Session, profile.Version);
+        switch (dialog.ShowDialog(_shell))
+        {
+            case DialogResult.OK:
+                _profile = profile with { Version = dialog.UpdatedVersion };
+                _shell.ShowSuccess(Strings.PasswordChanged);
+                break;
+            case DialogResult.Retry:
+                await LoadProfileAsync();
+                break;
+        }
+    }
+
     private async Task LoadProfileAsync()
     {
         _profile = null;
         _card.Hide();
+        _security.Hide();
         _unavailable.Hide();
         _loading.Begin();
         var error = Strings.DatabaseError;
@@ -127,6 +165,7 @@ internal sealed class SettingsPage : ShellPage
         if (outcome == ActionOutcome.Succeeded)
         {
             _card.Show();
+            _security.Show();
             if (!_writing) _name.Input.Focus();
         }
         else

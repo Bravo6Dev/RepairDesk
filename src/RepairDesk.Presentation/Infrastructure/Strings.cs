@@ -70,6 +70,11 @@ internal static class Strings
     public const string AccountCreatedAt = "تاريخ إنشاء الحساب";
     public const string ProfileSaved = "تم حفظ المعلومات الشخصية.";
     public const string ProfileUnavailable = "تعذر تحميل بيانات حساب الموظف.";
+    public const string Security = "الأمان";
+    public const string ChangePassword = "تغيير كلمة المرور";
+    public const string CurrentPassword = "كلمة المرور الحالية";
+    public const string NewPassword = "كلمة المرور الجديدة";
+    public const string PasswordChanged = "تم تغيير كلمة المرور.";
 
     // Customers and devices
     public const string Search = "بحث";

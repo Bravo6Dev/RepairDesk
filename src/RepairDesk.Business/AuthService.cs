@@ -134,4 +134,35 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
 
         return name;
     }
+
+    public async Task<uint> ChangePasswordAsync(StaffSession session, string? currentPassword, string? newPassword,
+        string? confirmation, uint version, CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var account = await context.StaffAccounts
+            .SingleOrDefaultAsync(account => account.Id == session.StaffAccountId, cancellationToken)
+            .ConfigureAwait(false)
+            ?? throw new BusinessRuleException(Messages.StaffAccountNotFound, BusinessRuleCode.NotFound);
+        var versionProperty = context.Entry(account).Property<uint>(ServiceSupport.VersionColumn);
+        if (versionProperty.OriginalValue != version)
+        {
+            throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
+        }
+
+        var result = account.ChangePassword(currentPassword, newPassword, confirmation);
+        if (result != StaffAccount.PasswordChangeResult.Changed)
+        {
+            throw new BusinessRuleException(result switch
+            {
+                StaffAccount.PasswordChangeResult.IncorrectCurrentPassword => Messages.PasswordChangeIncorrectCurrent,
+                StaffAccount.PasswordChangeResult.InvalidLength => Messages.PasswordLength,
+                StaffAccount.PasswordChangeResult.ConfirmationMismatch => Messages.PasswordsMismatch,
+                StaffAccount.PasswordChangeResult.ReusedPassword => Messages.PasswordChangeReused,
+                _ => throw new InvalidOperationException("Unknown password change result."),
+            });
+        }
+
+        await context.SaveTranslatedAsync(cancellationToken);
+        return versionProperty.CurrentValue;
+    }
 }

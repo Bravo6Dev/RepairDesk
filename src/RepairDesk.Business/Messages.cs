@@ -11,6 +11,8 @@ internal static class Messages
     public static readonly string PasswordLength =
         $"كلمة المرور يجب أن تكون بين {StaffAccount.MinPasswordLength} و{StaffAccount.MaxPasswordLength} حرفًا.";
     public const string PasswordsMismatch = "كلمتا المرور غير متطابقتين.";
+    public const string PasswordChangeIncorrectCurrent = "كلمة المرور الحالية غير صحيحة.";
+    public const string PasswordChangeReused = "يجب أن تختلف كلمة المرور الجديدة عن كلمة المرور الحالية.";
     public const string StaffAccountNotFound = "حساب الموظف غير موجود.";
     public const string AccountAlreadyExists = "تم إنشاء حساب مسبقًا. استخدم تسجيل الدخول.";
     public const string PhoneNumberTaken = "رقم الهاتف مستخدم مسبقًا.";

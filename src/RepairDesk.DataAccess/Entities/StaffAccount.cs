@@ -68,16 +68,14 @@ public class StaffAccount
             throw new ArgumentException("Timestamp must be UTC.", nameof(createdAtUtc));
         }
 
-        var hashed = PasswordHasher.Hash(password);
-        return new StaffAccount
+        var account = new StaffAccount
         {
             DisplayName = name,
             PhoneNumber = normalizedPhone,
-            PasswordHash = hashed.Hash,
-            PasswordSalt = hashed.Salt,
-            Iterations = hashed.Iterations,
             CreatedAt = createdAtUtc,
         };
+        account.SetPassword(password);
+        return account;
     }
 
     public bool VerifyPassword(string password) =>
@@ -94,5 +92,49 @@ public class StaffAccount
         }
 
         return name;
+    }
+
+    public PasswordChangeResult ChangePassword(string? currentPassword, string? newPassword, string? confirmation)
+    {
+        if (currentPassword is not { Length: >= MinPasswordLength and <= MaxPasswordLength }
+            || !VerifyPassword(currentPassword))
+        {
+            return PasswordChangeResult.IncorrectCurrentPassword;
+        }
+
+        if (newPassword is not { Length: >= MinPasswordLength and <= MaxPasswordLength })
+        {
+            return PasswordChangeResult.InvalidLength;
+        }
+
+        if (newPassword != confirmation)
+        {
+            return PasswordChangeResult.ConfirmationMismatch;
+        }
+
+        if (newPassword == currentPassword)
+        {
+            return PasswordChangeResult.ReusedPassword;
+        }
+
+        SetPassword(newPassword);
+        return PasswordChangeResult.Changed;
+    }
+
+    private void SetPassword(string password)
+    {
+        var hashed = PasswordHasher.Hash(password);
+        PasswordHash = hashed.Hash;
+        PasswordSalt = hashed.Salt;
+        Iterations = hashed.Iterations;
+    }
+
+    public enum PasswordChangeResult
+    {
+        Changed,
+        IncorrectCurrentPassword,
+        InvalidLength,
+        ConfirmationMismatch,
+        ReusedPassword,
     }
 }
