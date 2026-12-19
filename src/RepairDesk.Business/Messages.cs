@@ -14,6 +14,7 @@ internal static class Messages
     public const string StaffAccountNotFound = "حساب الموظف غير موجود.";
     public const string AccountAlreadyExists = "تم إنشاء حساب مسبقًا. استخدم تسجيل الدخول.";
     public const string PhoneNumberTaken = "رقم الهاتف مستخدم مسبقًا.";
+    public const string IncorrectCurrentPassword = "كلمة المرور الحالية غير صحيحة.";
     public const string InvalidPhoneNumber = "أدخل رقم هاتف ليبيًا من 10 أرقام يبدأ بـ 091 أو 092 أو 093 أو 094.";
 
     // Demo seed

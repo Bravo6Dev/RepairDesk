@@ -12,7 +12,11 @@ internal sealed class SettingsPage : ShellPage
     private readonly Action<StaffSession> _updateSession;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly TextField _name = new(Strings.FullName, null, int.MaxValue);
-    private readonly TextField _phone = ReadOnlyField(Strings.SignInPhone);
+    private readonly TextField _phone = TextField.Number(Strings.SignInPhone, null);
+    private readonly TextField _currentPassword = new(Strings.ConfirmSignInPhonePassword, null, int.MaxValue)
+    {
+        Visible = false,
+    };
     private readonly TextField _createdAt = ReadOnlyField(Strings.AccountCreatedAt);
     private readonly AntdUI.Button _save = Buttons.Primary(Strings.Save);
     private readonly Card _card = new()
@@ -35,6 +39,7 @@ internal sealed class SettingsPage : ShellPage
         RightToLeft = RightToLeft.Yes;
         BackColor = Theme.Colors.AppBackground;
         Padding = new Padding(Theme.Space.Lg);
+        _currentPassword.Input.UseSystemPasswordChar = true;
 
         var fields = new TableLayoutPanel
         {
@@ -49,6 +54,7 @@ internal sealed class SettingsPage : ShellPage
         });
         fields.Controls.Add(_name);
         fields.Controls.Add(_phone);
+        fields.Controls.Add(_currentPassword);
         fields.Controls.Add(_createdAt);
         fields.Controls.Add(_save);
         _card.Controls.Add(fields);
@@ -57,6 +63,7 @@ internal sealed class SettingsPage : ShellPage
         Controls.AddRange([scroll, _unavailable, _loading]);
 
         _name.Input.TextChanged += (_, _) => UpdateSaveButton();
+        _phone.Input.TextChanged += (_, _) => UpdatePhoneFields();
         _save.Click += async (_, _) => await SaveChangesAsync();
         Load += (_, _) => LoadProfile();
     }
@@ -64,7 +71,8 @@ internal sealed class SettingsPage : ShellPage
     public override bool IsWriting => _writing;
 
     protected override bool HasUnsavedChanges =>
-        _profile is { } profile && _name.Value != profile.Session.DisplayName;
+        _profile is { } profile &&
+        (_name.Value != profile.Session.DisplayName || _phone.Value != profile.PhoneNumber);
 
     protected override void DiscardChanges()
     {
@@ -78,18 +86,37 @@ internal sealed class SettingsPage : ShellPage
 
         _writing = true;
         _name.Input.ReadOnly = true;
+        _phone.Input.ReadOnly = true;
+        _currentPassword.Input.ReadOnly = true;
+        var password = profile.RequiresCurrentPassword(_phone.Value) ? _currentPassword.Value : null;
+        _currentPassword.Input.Clear();
         UpdateSaveButton();
+        var focusField = _name;
         try
         {
             var outcome = await Dialogs.RunAsync(this, async () =>
             {
-                var saved = await _auth.SaveProfileAsync(profile.Session, _name.Value, profile.Version, _lifetime.Token);
+                var saved = await _auth.SaveProfileAsync(profile.Session, _name.Value, profile.Version,
+                    _phone.Value, password, _lifetime.Token);
                 if (IsDisposed) return;
                 Display(saved);
                 _shell.ShowSuccess(Strings.ProfileSaved);
             }, message =>
             {
                 if (!IsDisposed) _name.SetError(message);
+            }, fieldError: error =>
+            {
+                if (IsDisposed) return true;
+                var field = error.Code switch
+                {
+                    BusinessRuleCode.InvalidPhoneNumber or BusinessRuleCode.PhoneNumberTaken => _phone,
+                    BusinessRuleCode.IncorrectCurrentPassword => _currentPassword,
+                    _ => null,
+                };
+                if (field is null) return false;
+                focusField = field;
+                field.SetError(error.Message);
+                return true;
             });
             if (IsDisposed) return false;
             if (outcome == ActionOutcome.Stale) await LoadProfileAsync();
@@ -101,8 +128,10 @@ internal sealed class SettingsPage : ShellPage
             if (!IsDisposed)
             {
                 _name.Input.ReadOnly = false;
+                _phone.Input.ReadOnly = false;
+                _currentPassword.Input.ReadOnly = false;
                 UpdateSaveButton();
-                if (_card.Visible) _name.Input.Focus();
+                if (_card.Visible) focusField.Input.Focus();
             }
         }
     }
@@ -142,12 +171,26 @@ internal sealed class SettingsPage : ShellPage
         _name.Input.Text = profile.Session.DisplayName;
         _name.SetError(null);
         _phone.Input.Text = profile.PhoneNumber;
+        _phone.SetError(null);
+        UpdatePhoneFields();
         _createdAt.Input.Text = Format.Date(profile.CreatedAt.ToLocalTime());
         _updateSession(profile.Session);
         UpdateSaveButton();
     }
 
     private void UpdateSaveButton() => _save.Enabled = !_writing && HasUnsavedChanges;
+
+    private void UpdatePhoneFields()
+    {
+        var requiresPassword = _profile?.RequiresCurrentPassword(_phone.Value) == true;
+        _currentPassword.Visible = requiresPassword;
+        if (!requiresPassword)
+        {
+            _currentPassword.Input.Clear();
+            _currentPassword.SetError(null);
+        }
+        UpdateSaveButton();
+    }
 
     private static TextField ReadOnlyField(string label)
     {
