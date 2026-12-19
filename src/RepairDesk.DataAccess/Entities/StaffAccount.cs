@@ -83,6 +83,25 @@ public class StaffAccount
 
     public void Rename(string displayName) => DisplayName = RequireDisplayName(displayName);
 
+    public bool TryChangePhoneNumber(string phoneNumber, string? currentPassword)
+    {
+        var normalizedPhone = NormalizePhoneNumber(phoneNumber)
+            ?? throw new ArgumentException("Enter a local Libyan mobile phone number.", nameof(phoneNumber));
+        if (normalizedPhone == PhoneNumber)
+        {
+            return true;
+        }
+
+        if (currentPassword is null || currentPassword.Length is < MinPasswordLength or > MaxPasswordLength
+            || !VerifyPassword(currentPassword))
+        {
+            return false;
+        }
+
+        PhoneNumber = normalizedPhone;
+        return true;
+    }
+
     private static string RequireDisplayName(string displayName)
     {
         var name = displayName?.Trim();

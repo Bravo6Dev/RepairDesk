@@ -67,6 +67,7 @@ internal static class Strings
     // Staff account settings
     public const string PersonalInformation = "المعلومات الشخصية";
     public const string SignInPhone = "رقم هاتف تسجيل الدخول";
+    public const string ConfirmSignInPhonePassword = "كلمة المرور الحالية لتغيير رقم الهاتف";
     public const string AccountCreatedAt = "تاريخ إنشاء الحساب";
     public const string ProfileSaved = "تم حفظ المعلومات الشخصية.";
     public const string ProfileUnavailable = "تعذر تحميل بيانات حساب الموظف.";

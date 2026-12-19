@@ -27,4 +27,7 @@ public enum BusinessRuleCode
     InvoiceNotPaid,
     NoStaffAccount,
     DemoDataAlreadyExists,
+    InvalidPhoneNumber,
+    PhoneNumberTaken,
+    IncorrectCurrentPassword,
 }
