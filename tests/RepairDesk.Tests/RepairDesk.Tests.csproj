@@ -17,6 +17,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Pure formatting/parsing helpers (no WinForms types) are compiled in so their rules are unit tested. -->
     <Compile Include="..\..\src\RepairDesk.Presentation\Design\Format.cs" Link="Linked\Format.cs" />

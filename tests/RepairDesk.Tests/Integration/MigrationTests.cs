@@ -1,11 +1,41 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using RepairDesk.Business;
+using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Tests.Integration;
 
 public class MigrationTests
 {
+    [PostgresFact]
+    public async Task StaffProfilePhoto_MigratesExistingAccountsWithNoPhoto()
+    {
+        const string previousMigration = "20261219134510_StaffPhoneSignIn";
+        await using var database = await TestDatabase.CreateAsync(migrate: false);
+        await using var context = database.CreateContext();
+        var migrator = context.GetService<IMigrator>();
+        await migrator.MigrateAsync(previousMigration);
+
+        const string password = "test-password";
+        var legacy = StaffAccount.Create("سالم", "0910000001", password, new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+        await context.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO staff_accounts (phone_number, display_name, password_hash, password_salt, iterations, created_at)
+            VALUES ({legacy.PhoneNumber}, {legacy.DisplayName}, {legacy.PasswordHash}, {legacy.PasswordSalt}, {legacy.Iterations}, {legacy.CreatedAt})
+            """);
+
+        await migrator.MigrateAsync();
+        await migrator.MigrateAsync(previousMigration);
+        await migrator.MigrateAsync();
+
+        var auth = new AuthService(database.CreateContextFactory(), TimeProvider.System);
+        var profile = await auth.GetProfileAsync(await auth.LoginAsync(legacy.PhoneNumber, password));
+        Assert.Equal(legacy.DisplayName, profile.Session.DisplayName);
+        Assert.Equal(legacy.PhoneNumber, profile.PhoneNumber);
+        Assert.Equal(legacy.CreatedAt, profile.CreatedAt);
+        Assert.Null(profile.Photo);
+    }
+
     [PostgresFact]
     public async Task StaffPhoneSignIn_ClearsLegacyAccountsAndAllowsFreshSetup()
     {

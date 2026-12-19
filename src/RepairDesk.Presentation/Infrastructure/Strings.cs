@@ -70,6 +70,12 @@ internal static class Strings
     public const string AccountCreatedAt = "تاريخ إنشاء الحساب";
     public const string ProfileSaved = "تم حفظ المعلومات الشخصية.";
     public const string ProfileUnavailable = "تعذر تحميل بيانات حساب الموظف.";
+    public const string ProfilePhoto = "الصورة الشخصية";
+    public const string ChooseProfilePhoto = "اختيار صورة";
+    public const string ReplaceProfilePhoto = "استبدال الصورة";
+    public const string RemoveProfilePhoto = "إزالة الصورة";
+    public const string ProfilePhotoFileFilter = "صور JPEG وPNG|*.jpg;*.jpeg;*.png|جميع الملفات|*.*";
+    public const string ReadProfilePhotoFailed = "تعذر فتح ملف الصورة. تحقق من صلاحية الوصول إليه.";
 
     // Customers and devices
     public const string Search = "بحث";

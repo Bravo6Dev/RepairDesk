@@ -27,6 +27,7 @@ public class StaffAccount
     public byte[] PasswordSalt { get; private set; }
     public int Iterations { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public byte[]? ProfilePhoto { get; private set; }
 
     public static string? NormalizePhoneNumber(string? phoneNumber)
     {
@@ -84,6 +85,8 @@ public class StaffAccount
         PasswordHasher.Verify(password, PasswordHash, PasswordSalt, Iterations);
 
     public void Rename(string displayName) => DisplayName = RequireDisplayName(displayName);
+
+    public void ChangeProfilePhoto(byte[]? processedPhoto) => ProfilePhoto = processedPhoto;
 
     private static string RequireDisplayName(string displayName)
     {

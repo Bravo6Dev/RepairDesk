@@ -14,6 +14,7 @@ internal sealed class SettingsPage : ShellPage
     private readonly TextField _name = new(Strings.FullName, null, int.MaxValue);
     private readonly TextField _phone = ReadOnlyField(Strings.SignInPhone);
     private readonly TextField _createdAt = ReadOnlyField(Strings.AccountCreatedAt);
+    private readonly ProfilePhotoField _photo = new();
     private readonly AntdUI.Button _save = Buttons.Primary(Strings.Save);
     private readonly Card _card = new()
     {
@@ -47,6 +48,7 @@ internal sealed class SettingsPage : ShellPage
             Text = Strings.PersonalInformation, Font = Theme.Type.SectionTitle, AutoSize = true,
             Margin = new Padding(0, 0, 0, Theme.Space.Lg),
         });
+        fields.Controls.Add(_photo);
         fields.Controls.Add(_name);
         fields.Controls.Add(_phone);
         fields.Controls.Add(_createdAt);
@@ -56,15 +58,20 @@ internal sealed class SettingsPage : ShellPage
         scroll.Controls.Add(_card);
         Controls.AddRange([scroll, _unavailable, _loading]);
 
-        _name.Input.TextChanged += (_, _) => UpdateSaveButton();
+        _name.Input.TextChanged += (_, _) =>
+        {
+            _photo.DisplayInitials(_name.Value);
+            UpdateSaveButton();
+        };
+        _photo.Changed += (_, _) => UpdateSaveButton();
         _save.Click += async (_, _) => await SaveChangesAsync();
         Load += (_, _) => LoadProfile();
     }
 
-    public override bool IsWriting => _writing;
+    public override bool IsWriting => _writing || _photo.IsSelecting;
 
     protected override bool HasUnsavedChanges =>
-        _profile is { } profile && _name.Value != profile.Session.DisplayName;
+        _profile is { } profile && (_name.Value != profile.Session.DisplayName || _photo.Change is not null);
 
     protected override void DiscardChanges()
     {
@@ -73,17 +80,19 @@ internal sealed class SettingsPage : ShellPage
 
     protected override async Task<bool> SaveChangesAsync()
     {
-        if (_writing || _profile is not { } profile) return false;
+        if (IsWriting || _profile is not { } profile) return false;
         if (!HasUnsavedChanges) return true;
 
         _writing = true;
+        _photo.Enabled = false;
         _name.Input.ReadOnly = true;
         UpdateSaveButton();
         try
         {
             var outcome = await Dialogs.RunAsync(this, async () =>
             {
-                var saved = await _auth.SaveProfileAsync(profile.Session, _name.Value, profile.Version, _lifetime.Token);
+                var saved = await _auth.SaveProfileAsync(profile.Session, _name.Value, _photo.Change,
+                    profile.Version, _lifetime.Token);
                 if (IsDisposed) return;
                 Display(saved);
                 _shell.ShowSuccess(Strings.ProfileSaved);
@@ -100,6 +109,7 @@ internal sealed class SettingsPage : ShellPage
             _writing = false;
             if (!IsDisposed)
             {
+                _photo.Enabled = true;
                 _name.Input.ReadOnly = false;
                 UpdateSaveButton();
                 if (_card.Visible) _name.Input.Focus();
@@ -139,6 +149,7 @@ internal sealed class SettingsPage : ShellPage
     private void Display(StaffProfile profile)
     {
         _profile = profile;
+        _photo.DisplaySavedPhoto(profile.Photo);
         _name.Input.Text = profile.Session.DisplayName;
         _name.SetError(null);
         _phone.Input.Text = profile.PhoneNumber;
@@ -147,7 +158,7 @@ internal sealed class SettingsPage : ShellPage
         UpdateSaveButton();
     }
 
-    private void UpdateSaveButton() => _save.Enabled = !_writing && HasUnsavedChanges;
+    private void UpdateSaveButton() => _save.Enabled = !IsWriting && HasUnsavedChanges;
 
     private static TextField ReadOnlyField(string label)
     {

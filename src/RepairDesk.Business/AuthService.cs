@@ -95,12 +95,18 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
         return await context.StaffAccounts.AsNoTracking()
             .Where(account => account.Id == session.StaffAccountId)
             .Select(account => new StaffProfile(new StaffSession(account.Id, account.DisplayName),
-                account.PhoneNumber, account.CreatedAt, EF.Property<uint>(account, ServiceSupport.VersionColumn)))
+                account.PhoneNumber, account.CreatedAt, EF.Property<uint>(account, ServiceSupport.VersionColumn))
+                { Photo = account.ProfilePhoto })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new BusinessRuleException(Messages.StaffAccountNotFound, BusinessRuleCode.NotFound);
     }
 
-    public async Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName, uint version,
+    public Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName, uint version,
+        CancellationToken cancellationToken = default) =>
+        SaveProfileAsync(session, displayName, null, version, cancellationToken);
+
+    public async Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName,
+        ProfilePhotoChange? photoChange, uint version,
         CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -114,9 +120,13 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
         }
 
         account.Rename(ValidateDisplayName(displayName));
+        if (photoChange is not null)
+        {
+            account.ChangeProfilePhoto(photoChange.GetPhotoBytes());
+        }
         await context.SaveTranslatedAsync(cancellationToken);
         return new StaffProfile(new StaffSession(account.Id, account.DisplayName), account.PhoneNumber,
-            account.CreatedAt, versionProperty.CurrentValue);
+            account.CreatedAt, versionProperty.CurrentValue) { Photo = account.ProfilePhoto };
     }
 
     private static string ValidateDisplayName(string? displayName)

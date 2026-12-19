@@ -24,6 +24,9 @@ internal static class Messages
     public const string CustomerNotFound = "العميل غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string DeviceNotFound = "الجهاز غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string ConcurrencyConflict = "تم تعديل هذا السجل من مستخدم آخر. تم تحديث البيانات المعروضة، راجعها ثم أعد المحاولة.";
+    public const string InvalidProfilePhoto = "تعذر قراءة الصورة. اختر ملف JPEG أو PNG صالحًا.";
+    public const string ProfilePhotoTooLarge = "يجب ألا يتجاوز حجم الصورة ٥ ميغابايت.";
+    public const string ProfilePhotoDimensionsTooLarge = "يجب ألا يتجاوز عرض الصورة أو ارتفاعها ٤٠٩٦ بكسل.";
     public const string CustomerHasDevices =
         "لا يمكن حذف العميل لأن لديه أجهزة مسجلة. احذف أجهزته أولًا (الأجهزة التي لا تملك سجل صيانة).";
     public const string DeviceHasRepairs = "لا يمكن حذف الجهاز لأن له سجل صيانة. يبقى السجل محفوظًا.";
