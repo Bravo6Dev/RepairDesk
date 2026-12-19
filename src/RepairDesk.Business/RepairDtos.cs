@@ -8,9 +8,9 @@ public sealed record RepairListItem(
     string? TechnicianName, string ReportedIssue, DateTime ReceivedAtUtc, uint Version);
 
 public sealed record RepairHistoryItem(
-    RepairStatus? FromStatus, RepairStatus ToStatus, DateTime ChangedAtUtc, string? Note, string StaffUsername);
+    RepairStatus? FromStatus, RepairStatus ToStatus, DateTime ChangedAtUtc, string? Note, string StaffDisplayName);
 
-public sealed record RepairApprovalItem(decimal Amount, DateTime ApprovedAtUtc, string? Note, string StaffUsername);
+public sealed record RepairApprovalItem(decimal Amount, DateTime ApprovedAtUtc, string? Note, string StaffDisplayName);
 
 /// <summary>One part used by a repair. <see cref="UnitSellingPrice"/> is the snapshot taken at first consumption.</summary>
 public sealed record RepairPartItem(

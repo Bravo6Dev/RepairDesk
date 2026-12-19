@@ -6,6 +6,7 @@ namespace RepairDesk.Presentation.Forms;
 internal sealed partial class CredentialsForm : AuthForm
 {
     private readonly AuthService _auth;
+    private TextField? displayName;
     private TextField? confirmation;
     private bool _busy;
 
@@ -20,7 +21,7 @@ internal sealed partial class CredentialsForm : AuthForm
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        username.Input.Focus();
+        (displayName ?? phoneNumber).Input.Focus();
         FitCard();
     }
 
@@ -65,7 +66,8 @@ internal sealed partial class CredentialsForm : AuthForm
         if (_busy) return;
         reveal.Checked = false;
         ShowAlert(null);
-        var valid = username.ValidateRequired();
+        var valid = phoneNumber.ValidateRequired();
+        if (displayName != null) valid &= displayName.ValidateRequired();
         valid &= password.ValidateRequired(allowWhitespace: true);
         if (confirmation != null) valid &= confirmation.ValidateRequired(allowWhitespace: true);
         if (!valid)
@@ -78,8 +80,8 @@ internal sealed partial class CredentialsForm : AuthForm
         try
         {
             Session = confirmation == null
-                ? await _auth.LoginAsync(username.Value, password.Value)
-                : await _auth.CreateFirstAccountAsync(username.Value, password.Value, confirmation.Value);
+                ? await _auth.LoginAsync(phoneNumber.Value, password.Value)
+                : await _auth.CreateFirstAccountAsync(displayName!.Value, phoneNumber.Value, password.Value, confirmation.Value);
             DialogResult = DialogResult.OK;
         }
         catch (BusinessRuleException ex) when (ex.Code == BusinessRuleCode.AccountAlreadyExists)
@@ -107,7 +109,8 @@ internal sealed partial class CredentialsForm : AuthForm
     private void SetBusy(bool busy)
     {
         _busy = submit.Loading = busy;
-        username.Enabled = password.Enabled = reveal.Enabled = submit.Enabled = !busy;
+        phoneNumber.Enabled = password.Enabled = reveal.Enabled = submit.Enabled = !busy;
+        if (displayName != null) displayName.Enabled = !busy;
         if (confirmation != null) confirmation.Enabled = !busy;
     }
 }

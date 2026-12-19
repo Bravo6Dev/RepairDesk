@@ -178,7 +178,7 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
             .OrderBy(h => h.ChangedAt).ThenBy(h => h.Id)
             .Select(h => new RepairHistoryItem(
                 h.FromStatus, h.ToStatus, h.ChangedAt, h.Note,
-                context.StaffAccounts.Where(s => s.Id == h.StaffAccountId).Select(s => s.Username).Single()))
+                context.StaffAccounts.Where(s => s.Id == h.StaffAccountId).Select(s => s.DisplayName).Single()))
             .ToListAsync(cancellationToken);
 
         var approvals = await context.RepairApprovals.AsNoTracking()
@@ -186,7 +186,7 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
             .OrderBy(a => a.ApprovedAt).ThenBy(a => a.Id)
             .Select(a => new RepairApprovalItem(
                 a.Amount, a.ApprovedAt, a.Note,
-                context.StaffAccounts.Where(s => s.Id == a.StaffAccountId).Select(s => s.Username).Single()))
+                context.StaffAccounts.Where(s => s.Id == a.StaffAccountId).Select(s => s.DisplayName).Single()))
             .ToListAsync(cancellationToken);
 
         var parts = await context.RepairParts.AsNoTracking()

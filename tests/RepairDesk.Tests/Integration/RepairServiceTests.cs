@@ -130,7 +130,7 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal("أحمد علي", detail.CustomerName);
         var entry = Assert.Single(detail.History);
         Assert.Null(entry.FromStatus);
-        Assert.Equal("admin", entry.StaffUsername);
+        Assert.Equal("Admin", entry.StaffDisplayName);
     }
 
     [PostgresFact]

@@ -654,6 +654,12 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("display_name");
+
                     b.Property<int>("Iterations")
                         .HasColumnType("integer")
                         .HasColumnName("iterations");
@@ -668,11 +674,11 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("password_salt");
 
-                    b.Property<string>("Username")
+                    b.Property<string>("PhoneNumber")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("username");
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("phone_number");
 
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()
@@ -682,11 +688,14 @@ namespace RepairDesk.DataAccess.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Username")
+                    b.HasIndex("PhoneNumber")
                         .IsUnique()
-                        .HasDatabaseName("ux_staff_accounts_username");
+                        .HasDatabaseName("ux_staff_accounts_phone_number");
 
-                    b.ToTable("staff_accounts", (string)null);
+                    b.ToTable("staff_accounts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_accounts_phone_number", "phone_number ~ '^09[1-4][0-9]{7}$'");
+                        });
                 });
 
             modelBuilder.Entity("RepairDesk.DataAccess.Entities.StockMovement", b =>

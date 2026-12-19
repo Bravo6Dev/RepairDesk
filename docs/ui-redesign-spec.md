@@ -269,6 +269,14 @@ Report list at the page start, grouped: مالية (الإيرادات، الف�
 
 Reason (S), part quantity (S, searchable in-stock part list), cancel-with-returns (M), technician change (S), payment (S), approval/reapproval (ConfirmDialog), stock change (S/M). All `AppDialog`.
 
+### 7.12 Account settings
+
+Open الإعدادات from a dedicated sidebar button with a gear icon and Arabic label. The staff name remains separate. The page has two cards for the signed-in staff member.
+
+- المعلومات الشخصية shows the display name, sign-in phone and read-only creation date. Save name, phone and photo changes together. Require the current password when changing the phone.
+- Display a circular photo with initials as the fallback. Allow upload, replacement and removal. Accept JPEG and PNG files up to 5 MB. Automatically crop to a square and resize before storing the processed image in PostgreSQL.
+- الأمان opens a separate تغيير كلمة المرور dialog with current password, new password and confirmation. Save independently of pending profile edits.
+
 ## 8. Business/domain changes
 
 ### 8.1 Approval equals Estimate (Q22)

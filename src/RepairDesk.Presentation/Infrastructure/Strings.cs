@@ -32,7 +32,6 @@ internal static class Strings
         "حدث خطأ غير متوقع أثناء تهيئة التطبيق.\r\nراجع إعدادات الاتصال وملف README، ثم أعد المحاولة.";
 
     // Shared
-    public const string Username = "اسم المستخدم";
     public const string Password = "كلمة المرور";
     public const string CapsLockWarning = "مفتاح الأحرف الكبيرة (Caps Lock) مفعّل";
     public const string ShowPassword = "إظهار كلمة المرور";

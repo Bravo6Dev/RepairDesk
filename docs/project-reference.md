@@ -6,6 +6,14 @@ RepairDesk is a medium-sized university desktop application for a single PC/lapt
 ## 2. Actors and access
 Simple login for center staff; no complex authorization or role management. Staff register customers/devices, manage repairs, record technician findings and customer approval, manage stock, issue invoices, record payments and deliver devices. Technicians are business records, not necessarily separate login accounts. No salaries/attendance. Customer is not an application user; approval is recorded by staff, not via an external customer portal.
 
+### Account settings
+Staff can view and edit only their own Staff Account in Settings.
+
+- Personal information (المعلومات الشخصية) includes an editable display name, sign-in phone number and optional profile photo. The account creation date is read-only. Changing the phone number requires the current password. The new number is used at the next sign-in. Historical records continue to show the current display name.
+- Security (الأمان) provides a separate password change form. Staff must enter the correct current password and confirm a different new password. A successful change keeps the current session signed in.
+
+Email, application preferences and center-wide settings are outside this page's scope.
+
 ## 3. Modules and information
 
 ### Customers

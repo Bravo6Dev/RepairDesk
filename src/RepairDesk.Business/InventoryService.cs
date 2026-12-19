@@ -87,7 +87,7 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
             .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
             .Select(m => new StockMovementItem(
                 m.Id, m.Type, m.QuantityDelta, m.Reason,
-                context.StaffAccounts.Where(s => s.Id == m.StaffAccountId).Select(s => s.Username).Single(),
+                context.StaffAccounts.Where(s => s.Id == m.StaffAccountId).Select(s => s.DisplayName).Single(),
                 m.CreatedAt))
             .ToListAsync(cancellationToken);
     }

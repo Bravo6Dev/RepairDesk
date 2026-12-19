@@ -9,7 +9,7 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
 {
     private const long FirstAccountLockKey = 0x5245504149524445; // arbitrary app-specific advisory lock id
 
-    // Verified against when the username is unknown, so response time does not reveal which usernames exist.
+    // Verified against when the phone number is unknown to keep password verification work consistent.
     private static readonly PasswordHashResult DummyHash = PasswordHasher.Hash("dummy-password");
 
     public async Task<bool> HasAnyAccountAsync(CancellationToken cancellationToken = default)
@@ -19,17 +19,23 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
     }
 
     public async Task<StaffSession> CreateFirstAccountAsync(
-        string username, string password, string passwordConfirmation, CancellationToken cancellationToken = default)
+        string displayName, string phoneNumber, string password, string passwordConfirmation, CancellationToken cancellationToken = default)
     {
-        var normalized = StaffAccount.NormalizeUsername(username);
-        if (normalized.Length == 0)
+        var name = displayName.Trim();
+        if (name.Length == 0)
         {
-            throw new BusinessRuleException(Messages.UsernameRequired);
+            throw new BusinessRuleException(Messages.DisplayNameRequired);
         }
 
-        if (normalized.Length > StaffAccount.MaxUsernameLength)
+        if (name.Length > StaffAccount.MaxDisplayNameLength)
         {
-            throw new BusinessRuleException(Messages.UsernameTooLong);
+            throw new BusinessRuleException(Messages.DisplayNameTooLong);
+        }
+
+        var normalizedPhone = StaffAccount.NormalizePhoneNumber(phoneNumber);
+        if (normalizedPhone is null)
+        {
+            throw new BusinessRuleException(Messages.InvalidPhoneNumber);
         }
 
         if (password is null || password.Length < StaffAccount.MinPasswordLength || password.Length > StaffAccount.MaxPasswordLength)
@@ -54,29 +60,29 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
             throw new BusinessRuleException(Messages.AccountAlreadyExists, BusinessRuleCode.AccountAlreadyExists);
         }
 
-        var account = StaffAccount.Create(normalized, password, timeProvider.UtcNow());
+        var account = StaffAccount.Create(name, normalizedPhone, password, timeProvider.UtcNow());
         context.StaffAccounts.Add(account);
         try
         {
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.IsUniqueViolation(ConstraintNames.StaffAccountUsernameUnique))
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation(ConstraintNames.StaffAccountPhoneNumberUnique))
         {
-            throw new BusinessRuleException(Messages.UsernameTaken);
+            throw new BusinessRuleException(Messages.PhoneNumberTaken);
         }
 
-        return new StaffSession(account.Id, account.Username);
+        return new StaffSession(account.Id, account.DisplayName);
     }
 
-    public async Task<StaffSession> LoginAsync(string username, string password, CancellationToken cancellationToken = default)
+    public async Task<StaffSession> LoginAsync(string phoneNumber, string password, CancellationToken cancellationToken = default)
     {
-        var normalized = StaffAccount.NormalizeUsername(username);
+        var normalized = StaffAccount.NormalizePhoneNumber(phoneNumber);
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var account = await context.StaffAccounts
             .AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Username == normalized, cancellationToken);
+            .SingleOrDefaultAsync(x => x.PhoneNumber == normalized, cancellationToken);
 
         if (account is null)
         {
@@ -89,6 +95,6 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
             throw new BusinessRuleException(Messages.InvalidCredentials);
         }
 
-        return new StaffSession(account.Id, account.Username);
+        return new StaffSession(account.Id, account.DisplayName);
     }
 }

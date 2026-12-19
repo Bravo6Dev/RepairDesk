@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using RepairDesk.DataAccess.Security;
 
 namespace RepairDesk.DataAccess.Entities;
@@ -5,33 +6,61 @@ namespace RepairDesk.DataAccess.Entities;
 public class StaffAccount
 {
     public const int MinPasswordLength = 6;
-    public const int MaxUsernameLength = 50;
+    public const int MaxDisplayNameLength = 50;
     public const int MaxPasswordLength = 256;
+
+    public const int PhoneNumberLength = 10;
+    private static readonly Regex PhonePattern = new(@"\A09[1-4][0-9]{7}\z");
 
     private StaffAccount()
     {
-        Username = string.Empty;
+        DisplayName = string.Empty;
+        PhoneNumber = string.Empty;
         PasswordHash = [];
         PasswordSalt = [];
     }
 
     public int Id { get; private set; }
-    public string Username { get; private set; }
+    public string DisplayName { get; private set; }
+    public string PhoneNumber { get; private set; }
     public byte[] PasswordHash { get; private set; }
     public byte[] PasswordSalt { get; private set; }
     public int Iterations { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    /// <summary>Usernames are trimmed and lower-cased so they are unique case-insensitively.</summary>
-    public static string NormalizeUsername(string? username) => (username ?? string.Empty).Trim().ToLowerInvariant();
-
-    public static StaffAccount Create(string username, string password, DateTime createdAtUtc)
+    public static string? NormalizePhoneNumber(string? phoneNumber)
     {
-        var normalized = NormalizeUsername(username);
-        if (normalized.Length == 0 || normalized.Length > MaxUsernameLength)
+        var trimmed = phoneNumber?.Trim();
+        if (trimmed?.Length != PhoneNumberLength)
         {
-            throw new ArgumentException($"Username must be 1-{MaxUsernameLength} characters.", nameof(username));
+            return null;
         }
+
+        var digits = trimmed.ToCharArray();
+        for (var i = 0; i < digits.Length; i++)
+        {
+            digits[i] = digits[i] switch
+            {
+                >= '٠' and <= '٩' => (char)('0' + digits[i] - '٠'),
+                >= '۰' and <= '۹' => (char)('0' + digits[i] - '۰'),
+                _ => digits[i],
+            };
+        }
+
+        var normalized = new string(digits);
+        return PhonePattern.IsMatch(normalized) ? normalized : null;
+    }
+
+    public static StaffAccount Create(string displayName, string phoneNumber, string password, DateTime createdAtUtc)
+    {
+        var name = displayName.Trim();
+        if (name.Length == 0 || name.Length > MaxDisplayNameLength)
+        {
+            throw new ArgumentException($"Display name must be 1-{MaxDisplayNameLength} characters.", nameof(displayName));
+        }
+
+        var normalizedPhone = NormalizePhoneNumber(phoneNumber)
+            ?? throw new ArgumentException("Enter a local Libyan mobile phone number.", nameof(phoneNumber));
 
         if (password is null || password.Length < MinPasswordLength || password.Length > MaxPasswordLength)
         {
@@ -46,7 +75,8 @@ public class StaffAccount
         var hashed = PasswordHasher.Hash(password);
         return new StaffAccount
         {
-            Username = normalized,
+            DisplayName = name,
+            PhoneNumber = normalizedPhone,
             PasswordHash = hashed.Hash,
             PasswordSalt = hashed.Salt,
             Iterations = hashed.Iterations,

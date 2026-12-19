@@ -5,7 +5,7 @@ namespace RepairDesk.Presentation.Forms;
 
 partial class CredentialsForm
 {
-    private TextField username;
+    private TextField phoneNumber;
     private TextField password;
     private Label capsLock;
     private CheckBox reveal;
@@ -13,7 +13,7 @@ partial class CredentialsForm
 
     private void InitializeComponent(bool setup)
     {
-        username = new TextField(Strings.Username, null, StaffAccount.MaxUsernameLength);
+        phoneNumber = TextField.Number(Strings.Phone, null);
         password = new TextField(Strings.Password, null, StaffAccount.MaxPasswordLength);
         password.Input.UseSystemPasswordChar = true;
         capsLock = new Label
@@ -37,8 +37,10 @@ partial class CredentialsForm
                 Text = Strings.SetupIntro, AutoSize = true, ForeColor = Theme.Colors.TextSecondary,
                 Margin = new Padding(0, 0, 0, Theme.Space.Lg),
             });
+            displayName = new TextField(Strings.FullName, null, StaffAccount.MaxDisplayNameLength);
+            AddContent(displayName);
         }
-        AddContent(username);
+        AddContent(phoneNumber);
         AddContent(password);
         if (setup)
         {
