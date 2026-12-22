@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{--brand:#765341;--ink:#352b26;--muted:#8b7c72;--border:#e7dfd9;--bg:#f7f5f2;--side:#30231e;--soft:#f3e9e1}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px "Almarai","Segoe UI",Tahoma,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;transition:background .15s}
+button:hover{filter:brightness(.95)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus,textarea:focus,select:focus{outline:2px solid #ac8368;outline-offset:2px}
+svg{flex-shrink:0;vertical-align:middle}
+.app{display:flex;min-height:820px}
+aside{width:204px;background:var(--side);color:#e7dbd3;flex-shrink:0;padding:25px 14px;display:flex;flex-direction:column;min-height:100vh}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr;font-size:22px;font-weight:750;color:white;letter-spacing:-.8px;margin-bottom:35px}
+.logo{display:grid;place-items:center;background:#bd8e6d;width:38px;height:38px;border-radius:11px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border-radius:8px;margin:3px 0;text-align:right;white-space:nowrap;font-size:14px}
+.nav:hover{background:#49372f}
+.nav.on{background:var(--brand);color:white;font-weight:600}
+.caption{font-size:11px;color:#b29a8b;padding:16px 12px 9px}
+.profile{margin-top:auto;display:flex;align-items:center;gap:11px;border-top:1px solid #55443a;padding:20px 5px 0}
+.profile small{display:block;color:#bda99a;margin-top:5px}
+.avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#eeded0;color:var(--brand);font-weight:700;flex-shrink:0}
+main{flex:1;min-width:0}
+.top{height:64px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 27px;color:var(--muted);font-size:13px}
+.top b{color:var(--ink)}
+.body{padding:25px;max-width:1550px;margin:auto}
+.row,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row{justify-content:space-between}
+.grow{flex:1}
+h1,h2,h3,p{margin:0}
+h1{font-size:25px;font-weight:750;letter-spacing:-.5px;margin-bottom:5px}
+h2{font-size:17px;font-weight:700}
+h3{font-size:14px}
+p,.muted{color:var(--muted);line-height:1.8;font-size:13px}
+.primary,.secondary,.danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 17px;border-radius:8px;font-weight:600;white-space:nowrap}
+.primary{background:var(--brand);color:white}
+.secondary{background:white;border:1px solid var(--border);color:var(--brand)}
+.danger{background:#fce8e5;color:#b1473b}
+.link{color:var(--brand);font-weight:650;padding:5px}
+.panel,.card{background:white;border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 2px 4px #38281d03}
+.pad{padding:21px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:22px 0}
+.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{padding:18px;text-align:right;min-width:0}
+.card strong{display:block;font-size:28px;margin:9px 0 5px;font-weight:700;letter-spacing:-.6px}
+.card small{color:var(--muted);font-size:12px}
+.icon{height:37px;width:37px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.brown{background:#f2e7df;color:#79533e}
+.green{background:#e5f3e9;color:#28734f}
+.blue{background:#e5eff5;color:#3b6e8f}
+.orange{background:#fff1d9;color:#946111}
+.red{background:#fce8e5;color:#b1473b}
+.gray{background:#efedea;color:#736b65}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;font-weight:600;font-size:12px;white-space:nowrap}
+.badge:before{content:"";display:block;height:6px;width:6px;border-radius:50%;background:currentColor}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+td,th{padding:15px 17px;border-bottom:1px solid #efe9e5;font-size:13px}
+th{background:#faf8f6;color:#86776d;font-weight:600;font-size:12px}
+tr:last-child td{border-bottom:0}
+.click{cursor:pointer}
+.click:hover{background:#fcf8f4}
+.tablehead{padding:18px 20px}
+.sku{display:inline-block;font-family:Consolas,monospace;direction:ltr;font-weight:600;color:var(--brand)}
+input,select,textarea{min-width:0;max-width:100%;border:1px solid #e4dcd7;background:white;padding:11px 13px;border-radius:8px}
+input::placeholder,textarea::placeholder{color:#aa9b91}
+input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--brand);cursor:pointer;flex-shrink:0}
+.search{width:290px;max-width:100%}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter{border:1px solid #e4dcd7;background:white;padding:9px 13px;border-radius:8px;white-space:nowrap;font-size:13px}
+.filter.on{background:var(--brand);color:white;border-color:var(--brand)}
+.sep{height:18px}
+.back{margin-bottom:15px}
+.chart{height:186px;display:flex;align-items:end;justify-content:space-around;background:repeating-linear-gradient(to top,transparent,transparent 45px,#f0ebe7 45px,#f0ebe7 46px);border-bottom:1px solid #e8e1dc;margin-top:25px;direction:ltr}
+.bar{width:7%;max-width:55px;position:relative;background:#d9beaa;border-radius:6px 6px 0 0;transition:height .3s}
+.bar.last,.bar:hover{background:var(--brand)}
+.bar span{position:absolute;bottom:100%;left:0;width:100%;text-align:center;padding-bottom:7px;color:var(--brand);font-weight:650;font-size:13px}
+.days{display:flex;direction:ltr;justify-content:space-around;color:var(--muted);font-size:12px;margin-top:12px}
+.days span{flex:1;text-align:center}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:19px;margin-top:19px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+.fields input,.fields select,.fields textarea{width:100%}
+textarea{min-height:95px;resize:vertical}
+hr{border:0;border-top:1px solid #efe9e5;margin:23px 0}
+.facts{display:flex;gap:35px;flex-wrap:wrap;margin-top:22px}
+.facts small{display:block;color:var(--muted);margin-bottom:7px}
+.facts b{font-size:15px;font-weight:600}
+.tabs{display:flex;gap:25px;overflow:auto;border-bottom:1px solid var(--border);padding:0 21px}
+.tab{white-space:nowrap;padding:16px 0;border-bottom:3px solid transparent;color:var(--muted)}
+.tab.on{color:var(--brand);font-weight:700;border-color:var(--brand)}
+.sum{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid #efe9e5}
+.sum:last-child{border-bottom:0}
+.sum b{font-size:15px}
+.summary{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:#f5ede6;color:var(--brand);border-radius:9px;margin-top:15px;gap:10px;flex-wrap:wrap}
+.summary strong{font-size:22px}
+.positive{color:#28734f;font-weight:700}
+.negative{color:#b1473b;font-weight:700}
+.empty{padding:35px 18px;text-align:center;color:var(--muted)}
+.steps{display:flex;align-items:flex-start;padding:30px 0 35px;min-width:590px}
+.step{flex:1;position:relative;text-align:center}
+.step:not(:last-child):after{content:"";position:absolute;top:19px;right:50%;width:100%;height:3px;background:#e8e3df}
+.step.done:after{background:#679b7d}
+.circle{position:relative;z-index:1;margin:0 auto 13px;width:41px;height:41px;display:grid;place-items:center;border-radius:50%;background:#f3f0ed;color:#a79c94;border:2px solid #e8e2dd;font-weight:600}
+.done .circle{background:#e5f3e9;border-color:#679b7d;color:#28734f}
+.current .circle{background:var(--brand);color:white;border-color:var(--brand);box-shadow:0 0 0 5px #f1e6de}
+.step span{font-size:13px;color:#a0968e}
+.done span{color:#397a57}
+.current span{color:var(--brand);font-weight:700}
+.reportlayout{display:grid;grid-template-columns:203px minmax(0,1fr);gap:17px;margin-top:22px;align-items:start}
+.reportnav{padding:12px}
+.reportnav button{display:flex;align-items:center;gap:9px;width:100%;text-align:right;padding:12px 10px;border-radius:8px;font-size:13px;white-space:nowrap}
+.reportnav button.on{background:#f1e6dd;color:var(--brand);font-weight:650}
+.reportnav button:hover{background:#f6f1ed}
+.reportnav h3{font-size:11px;color:#a28f81;padding:15px 10px 8px}
+.reportfilter{display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:15px;background:#faf8f6;border-radius:9px;margin-top:18px}
+.reportfilter input{font-size:12px}
+.searchbox{display:flex;align-items:center;gap:10px;border:1px solid #e4dcd7;border-radius:8px;padding:0 13px;background:white;color:#927c6d}
+.searchbox input{width:100%;border:0;outline:none;padding:13px 0}
+.searchbox:focus-within{border-color:var(--brand);box-shadow:0 0 0 2px #f1e7df}
+.results{margin-top:10px;border:1px solid #eae3de;border-radius:8px;overflow:hidden}
+.result{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:right;padding:14px;border-bottom:1px solid #efe9e5;background:white}
+.result:last-child{border:0}
+.result:hover{background:#f8f2ed}
+.customer{padding:16px;background:#faf7f4;border-radius:9px;margin-top:15px}
+.customer b{font-size:16px}
+.actionbar{background:white;border:1px solid var(--border);padding:15px 17px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0}
+.checklabel{display:flex;align-items:center;gap:10px;cursor:pointer;margin:0}
+.invoice{background:white;border:1px solid #e4dcd7;border-radius:12px;overflow:hidden;margin-bottom:17px}
+.invoice.selected{border-color:#9b765d;box-shadow:0 0 0 1px #9b765d}
+.invoicehead{background:#faf8f6;padding:16px 19px;border-bottom:1px solid #eee7e2}
+.invoice.selected .invoicehead{background:#f6eee8}
+.invoicebody{padding:19px}
+.invoicemeta{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:0 0 18px}
+.invoicemeta small{display:block;color:var(--muted);margin-bottom:5px}
+.amounts{width:300px;max-width:100%;margin:17px auto 0 0}
+.amount{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;font-size:13px;color:#81736a}
+.amount b{color:var(--ink)}
+.amount.total{border-top:1px solid var(--border);padding-top:13px;margin-top:6px;font-size:16px;color:var(--ink);font-weight:700}
+.amount.paid b{color:#28734f}
+.amount.balance{background:#f5eee8;color:var(--brand);padding:12px;border-radius:7px;margin-top:5px;font-size:15px}
+.amount.balance b{color:var(--brand)}
+.amount.settled{background:#e5f3e9;color:#28734f}
+.amount.settled b{color:#28734f}
+.bigavatar{width:65px;height:65px;border-radius:50%;display:grid;place-items:center;background:#eeded0;color:var(--brand);font-size:25px;font-weight:700}
+.statline{display:flex;align-items:center;gap:12px;margin:17px 0}
+.track{flex:1;height:9px;background:#f0eae5;border-radius:7px;overflow:hidden}
+.track i{height:100%;display:block;background:#9a735a;border-radius:7px}
+.dialog{position:fixed;inset:0;background:#30231e55;display:grid;place-items:center;z-index:50;padding:20px;backdrop-filter:blur(2px)}
+.dialog .panel{width:470px;max-width:100%;max-height:90vh;overflow:auto}
+.dialog input,.dialog textarea,.dialog select{width:100%;margin-bottom:15px}
+.notice{padding:13px 15px;background:#e5f3e9;color:#28734f;border-radius:8px;margin:13px 0}
+.toast{position:fixed;bottom:25px;left:24px;background:#30231e;color:white;box-shadow:0 5px 20px #0002;border-radius:10px;padding:15px 22px;z-index:100}
+.foot{font-size:11px;color:#a19288;text-align:center;margin-top:25px}
+.printonly{display:none}
+@media(max-width:1100px){aside{width:166px;padding:20px 9px}.body{padding:17px}.cards{gap:10px}.card{padding:13px}.card .row{gap:5px}.reportlayout{grid-template-columns:172px minmax(0,1fr)}.reportnav{padding:7px}.reportnav button{font-size:12px}.facts{gap:20px}.invoicebody{padding:15px}}
+@media(max-width:820px){.app{display:block}aside{flex-direction:row;align-items:center;width:100%;min-height:auto;padding:8px;overflow:auto}.brand{font-size:17px;margin:0 0 0 15px}.logo{width:30px;height:30px}.nav{font-size:13px;width:auto;padding:11px}.profile,.caption{display:none}.body{padding:14px}.top{height:48px;padding:0 15px;font-size:11px}.cards{grid-template-columns:1fr 1fr}.reportlayout{grid-template-columns:1fr}.reportnav{display:flex;overflow:auto}.reportnav h3{display:none}.reportnav button{width:auto;padding:12px}.pad{padding:15px}h1{font-size:22px}.days{font-size:10px}.card strong{font-size:23px}.fields{grid-template-columns:1fr}.search{width:100%}.chart{height:160px}}
+@media(max-width:520px){.cards.three{grid-template-columns:1fr 1fr}.invoicemeta{grid-template-columns:1fr}.primary,.secondary{font-size:13px;padding:10px 12px}.body{padding:10px}.invoicebody{padding:12px}.invoicehead{padding:13px}.card{padding:12px}.card strong{font-size:21px}.icon{width:30px;height:30px}.top .date{display:none}.days{font-size:9px}.tabs{gap:18px}}
+@page{size:A4 portrait;margin:16mm}
+@media print{
+body{background:white;color:#222;margin:0}
+.app,#modal,#toast{display:none!important}
+.printonly{display:block!important}
+.printsheet{break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+.printsheet:last-child{break-after:auto;page-break-after:auto}
+.invoice{border:0;box-shadow:none;margin:0;border-radius:0}
+.invoicehead{background:white;padding:15px 0}
+.invoicebody{padding:20px 0}
+.tablewrap{overflow:visible}
+td,th{padding:12px 8px;white-space:normal}
+.brandprint{font-size:25px;font-weight:bold;color:#765341}
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side"></aside>
+<main>
+<div class="top"><div>مركز الصيانة　 /　<b id="crumb"></b></div><div class="flex date" id="date"></div></div>
+<div class="body" id="body"></div>
+</main>
+</div>
+<div id="modal"></div>
+<div id="toast"></div>
+<div class="printonly" id="printout"></div>
+<script>
+const paths={
+home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+plus:'M12 5v14M5 12h14',
+repair:'M14 6a5 5 0 0 0-6 6L3 17a2.8 2.8 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-4-4z',
+users:'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 3a4 4 0 1 0 .01 0M17 4a4 4 0 0 1 0 7M21 21v-2a4 4 0 0 0-3-4',
+box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+report:'M4 3v18h17M8 16v-5M13 16V5M18 16V9',
+clock:'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2',
+check:'M5 12l4 4L19 6',
+done:'M12 3a9 9 0 1 0 .01 0M8 12l3 3 5-6',
+laptop:'M4 5h16v12H4zM2 20h20',
+calendar:'M3 5h18v16H3zM7 3v4M17 3v4M3 10h18',
+arrow:'M19 12H5M11 6l-6 6 6 6',
+person:'M12 3a4 4 0 1 0 .01 0M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
+alert:'M12 3L2 21h20zM12 9v5M12 17v1',
+money:'M3 5h18v14H3zM12 9a3 3 0 1 0 .01 0M6 12h1M17 12h1',
+print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 12h1',
+file:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6',
+edit:'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3',
+history:'M3 12a9 9 0 1 0 3-7M3 3v6h6M12 7v5l4 2',
+search:'M10 3a7 7 0 1 0 .01 0M15 15l6 6',
+down:'M12 3v12M6 9l6 6 6-6M4 16v5h16v-5'
+}
+const $=id=>document.getElementById(id)
+const ic=(n,s=19)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const money=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:3})+' د.ل'
+const nav=[['لوحة التحكم','home'],['استقبال جهاز','plus'],['أوامر الصيانة','repair'],['العملاء','users'],['المخزون','box'],['الفنيون','person'],['التقارير','report']]
+const states=['تم الاستلام','قيد التشخيص','بانتظار الموافقة','قيد الصيانة','مكتمل','تم التسليم']
+const colors=['gray','blue','orange','brown','green','gray']
+const customers=[
+['محمد الفرجاني','0910000001','mohamed@example.com','طرابلس، حي الأندلس'],
+['سارة علي','0920000002','sara@example.com','طرابلس، السراج'],
+['محمد سالم','0910000003','salem@example.com','طرابلس، بن عاشور'],
+['آية محمود','0920000004','aya@example.com','طرابلس، جنزور'],
+['عمر السنوسي','0910000005','omar@example.com','طرابلس، أبوسليم'],
+['عبدالله حسن','0920000006','abdullah@example.com','طرابلس، الهضبة'],
+['يوسف سعد','0910000007','yousef@example.com','طرابلس، تاجوراء'],
+['خالد رمضان','0920000008','khaled@example.com','طرابلس، الظهرة'],
+['مريم علي','0910000009','maryam@example.com','طرابلس، السياحية']]
+const tech=[
+['أحمد سالم','صيانة اللوحات الأم','0910000011',18],
+['علي عمر','صيانة الحواسيب المحمولة','0910000012',15],
+['محمود فرج','البرمجيات وأنظمة التشغيل','0910000013',12],
+['سالم محمد','الشاشات وملحقات الحاسوب','0910000014',9]]
+const parts=[
+['SSD 512GB Kingston','SSD-512-K',12,5,120,165],
+['DDR4 8GB 3200MHz','RAM-008-D4',3,5,65,95],
+['شاحن Dell 65W','CHG-D65',0,3,45,70],
+['معجون حراري MX-4','THM-MX4',18,4,18,30],
+['بطارية HP EliteBook','BAT-HP84',2,3,110,155],
+['SSD 1TB Samsung','SSD-1T-S',8,3,230,285],
+['لوحة مفاتيح Lenovo T14','KB-LT14',6,2,80,120],
+['مروحة تبريد ASUS','FAN-AS15',9,3,55,85]]
+const movements=parts.map((p,i)=>[
+['22/12/2026','11:30','صرف للصيانة',-1,'محمد علي','#'+(1048-i)],
+['21/12/2026','14:15','مرتجع',1,'أحمد سالم','#'+(1036-i)],
+['18/12/2026','10:20','صرف للصيانة',-2,'محمد علي','#'+(1029-i)],
+['15/12/2026','09:00','توريد',p[2]+2,'محمد علي','رصيد افتتاحي']])
+const orders=[
+[1052,0,'Dell Latitude 5420',3,0,23,'الجهاز لا يعمل عند توصيل الشاحن'],
+[1051,1,'HP EliteBook 840',2,1,23,'الشاشة مكسورة'],
+[1050,5,'Lenovo ThinkPad T14',4,0,22,'بطء شديد في تشغيل الجهاز'],
+[1049,3,'MacBook Air M1',1,2,22,'ارتفاع درجة الحرارة'],
+[1048,0,'Dell Latitude 5420',4,0,22,'استبدال وحدة التخزين'],
+[1047,4,'ASUS TUF F15',0,-1,21,'توقف الجهاز فجأة'],
+[1046,6,'Acer Aspire 5',3,1,21,'مشكلة في لوحة المفاتيح'],
+[1045,7,'HP Pavilion 15',5,0,20,'استبدال البطارية'],
+[1044,8,'Dell XPS 13',4,3,19,'عطل في الشاشة'],
+[1043,2,'Lenovo Legion 5',2,0,18,'إصلاح اللوحة الأم'],
+[1042,5,'HP ProBook 450',3,2,18,'إعادة تثبيت النظام']]
+const invoices=[
+{id:'INV-1048',c:0,date:'23/12/2026',device:'Dell Latitude 5420',t:0,parts:[['SSD Kingston 512GB',1,165],['معجون حراري MX-4',1,30]],labor:55,discount:0,paid:150,order:1048},
+{id:'INV-1025',c:0,date:'15/12/2026',device:'HP EliteBook 840',t:1,parts:[['بطارية HP EliteBook',1,155],['DDR4 8GB',2,95]],labor:65,discount:10,paid:400,order:1025},
+{id:'INV-0987',c:0,date:'03/12/2026',device:'Lenovo ThinkPad T14',t:2,parts:[['لوحة مفاتيح Lenovo',1,120]],labor:40,discount:0,paid:0,order:987},
+{id:'INV-1040',c:1,date:'21/12/2026',device:'MacBook Air M1',t:3,parts:[['شاشة بديلة',1,650]],labor:100,discount:0,paid:750,order:1040},
+{id:'INV-0991',c:1,date:'05/12/2026',device:'ASUS VivoBook',t:1,parts:[['شاحن ASUS',1,85]],labor:20,discount:5,paid:50,order:991},
+{id:'INV-1031',c:2,date:'18/12/2026',device:'Dell XPS 13',t:0,parts:[['مروحة تبريد',1,85]],labor:65,discount:0,paid:150,order:1031},
+{id:'INV-1011',c:3,date:'10/12/2026',device:'HP Pavilion',t:1,parts:[],labor:100,discount:0,paid:100,order:1011},
+{id:'INV-1008',c:4,date:'08/12/2026',device:'ASUS TUF F15',t:2,parts:[['SSD 1TB',1,285]],labor:65,discount:0,paid:100,order:1008},
+{id:'INV-1050',c:5,date:'23/12/2026',device:'Lenovo ThinkPad T14',t:0,parts:[['SSD Kingston 512GB',1,165]],labor:35,discount:0,paid:50,order:1050},
+{id:'INV-1045',c:7,date:'20/12/2026',device:'HP Pavilion 15',t:0,parts:[['بطارية HP',1,155]],labor:45,discount:0,paid:200,order:1045},
+{id:'INV-1044',c:8,date:'19/12/2026',device:'Dell XPS 13',t:3,parts:[['شاشة بديلة',1,450]],labor:50,discount:0,paid:300,order:1044}]
+const reports=[['الإيرادات حسب الفترة','money'],['الفواتير المستحقة','file'],['حركة الزبائن','users'],['أداء الفنيين','person'],['القطع الأكثر استخداماً','box'],['المخزون المنخفض','alert']]
+let page=0,period=0,orderFilter=-1,stockFilter=0,query='',orderId=0,productId=0,techId=0,tab=0,previous=2,rep=2,customer=0,selection=new Set(),toastTimer
+const subtotal=i=>i.parts.reduce((s,p)=>s+p[1]*p[2],0)
+const total=i=>subtotal(i)+i.labor-i.discount
+const balance=i=>+(total(i)-i.paid).toFixed(3)
+const getInvoices=()=>invoices.filter(i=>i.c===customer)
+const badge=(s,c)=>`<span class="badge ${c}">${s}</span>`
+const status=s=>badge(states[s],colors[s])
+const payStatus=i=>balance(i)===0?badge('مدفوعة','green'):i.paid?badge('مدفوعة جزئياً','orange'):badge('غير مدفوعة','red')
+const stock=p=>p[2]===0?badge('نفد المخزون','red'):p[2]<=p[3]?badge('مخزون منخفض','orange'):badge('متوفر','green')
+const btn=(n,a,i='plus',c='primary')=>`<button class="${c}" onclick="${a}">${i?ic(i,17):''}${n}</button>`
+const title=(n,d,a='')=>`<div class="row"><div><h1>${n}</h1><p>${d}</p></div><div class="flex">${a}</div></div>`
+const card=(a,b,c,i='box',color='brown',action='')=>`<${action?'button':'div'} class="card" ${action?`onclick="${action}"`:''}><div class="row"><b>${a}</b><span class="icon ${color}">${ic(i)}</span></div><strong>${b}</strong><small>${c}</small></${action?'button':'div'}>`
+const cards=a=>`<div class="cards ${a.length===3?'three':''}">${a.join('')}</div>`
+const table=(heads,rows)=>`<div class="tablewrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr ${r.action?`class="click" onclick="${r.action}"`:''}>${r.cells.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length?'':'<div class="empty">لا توجد نتائج مطابقة</div>'}</div>`
+const back=(n,p)=>`<button class="link back" onclick="go(${p},true)">→ العودة إلى ${n}</button>`
+function notify(s){$('toast').innerHTML=`<div class="toast">${esc(s)}</div>`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').innerHTML='',2600)}
+function modal(n,html){$('modal').innerHTML=`<div class="dialog"><div class="panel pad"><div class="row" style="margin-bottom:20px"><h2>${n}</h2><button style="font-size:24px" onclick="closeModal()">×</button></div>${html}</div></div>`}
+function closeModal(){$('modal').innerHTML=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()})
+function go(n,keep=false){page=n;if(!keep){query='';orderFilter=-1;stockFilter=0;tab=0;rep=2}render();window.scrollTo(0,0)}
+function render(){
+let root=page===7?2:page===8?4:page===9?5:page
+$('side').innerHTML=`<div class="brand"><div class="logo">${ic('repair',25)}</div>RepairDesk</div>`+nav.map((n,i)=>`${i===0?'<div class="caption">مساحة العمل</div>':i===3?'<div class="caption">الإدارة</div>':''}<button class="nav ${root===i?'on':''}" onclick="go(${i})">${ic(n[1])}${n[0]}</button>`).join('')+`<div class="profile"><div class="avatar">م</div><div>محمد علي<small>مدير النظام</small></div></div>`
+$('crumb').textContent=page===7?'تفاصيل أمر الصيانة':page===8?'تفاصيل الصنف':page===9?'تفاصيل الفني':nav[page][0]
+$('date').innerHTML=ic('calendar',16)+' الأربعاء، 23 ديسمبر 2026'
+$('body').innerHTML=[dashboard,reception,orderList,customerPage,inventory,technicians,reportPage,orderDetail,productDetail,techDetail][page]()+'<div class="foot">RepairDesk　·　معاينة تفاعلية ببيانات تجريبية</div>'
+if(page===2)updateOrders()
+if(page===3)customerRows()
+if(page===4)stockRows()
+if(page===5)techRows()
+if(page===6){if(rep===2){if(customer>=0)showCustomer();else searchCustomer('')}else runReport()}
+}
+function orderTable(rows){return table(['رقم الأمر','العميل','الجهاز','الحالة','الفني','الاستلام',''],rows.map(o=>({action:`openOrder(${orders.indexOf(o)})`,cells:[`<span class="sku">#${o[0]}</span>`,`<b>${esc(customers[o[1]][0])}</b>`,`<bdi>${esc(o[2])}</bdi>`,status(o[3]),esc(tech[o[4]]?.[0]||'غير معيّن'),o[5]+' ديسمبر',ic('arrow',16)]})))}
+function filtered(i){return orders.filter(o=>i===-2||i===-1&&o[3]<5||o[3]===i)}
+function openOrder(i){previous=page;orderId=i;tab=3;go(7,true)}
+function dashboard(){
+let data=period===0?[6,9,5,12,8,11,7]:[14,18,11,22,16,21,19,15,24,18,20,17]
+let days=period===0?['الخميس','الجمعة','السبت','الأحد','الإثنين','الثلاثاء','الأربعاء']:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
+return title('أهلاً، محمد','إليك نظرة على سير العمل في المركز اليوم',btn('استقبال جهاز','go(1)'))+cards([
+card('الأوامر النشطة',filtered(-1).length,'داخل مركز الصيانة','laptop','brown','go(2)'),
+card('بانتظار الموافقة',filtered(2).length,'تحتاج متابعة العميل','clock','orange','orderFilter=2;go(2,true)'),
+card('قيد الصيانة',filtered(3).length,'لدى الفنيين','repair','blue','orderFilter=3;go(2,true)'),
+card('جاهزة للتسليم',filtered(4).length,'اكتملت الصيانة','done','green','orderFilter=4;go(2,true)')])+`
+<div class="panel pad"><div class="row"><div><h2>الأجهزة المسلّمة</h2><p>جميع الفنيين على مستوى المركز</p></div><div class="filters">${['آخر 7 أيام','هذا العام'].map((n,i)=>`<button class="filter ${period===i?'on':''}" onclick="period=${i};render()">${n}</button>`).join('')}</div></div>
+<div class="flex" style="margin-top:13px"><strong style="font-size:30px">${data.reduce((a,b)=>a+b,0)}</strong><span class="muted">جهاز تم تسليمه خلال الفترة</span></div>
+<div class="chart">${data.map((n,i)=>`<div class="bar ${i===data.length-1?'last':''}" style="height:${n/Math.max(...data)*84}%" title="${days[i]} · ${n} جهاز"><span>${n}</span></div>`).join('')}</div><div class="days">${days.map(n=>`<span>${n}</span>`).join('')}</div></div>
+<div class="sep"></div><div class="panel"><div class="row tablehead"><h2>أحدث أوامر الصيانة</h2><button class="link" onclick="go(2)">عرض الكل ←</button></div>${orderTable(orders.slice(0,5))}</div>`
+}
+function reception(){return title('استقبال جهاز جديد','تسجيل بيانات العميل والجهاز وفتح أمر صيانة')+`<div class="sep"></div><form class="panel pad" onsubmit="receive(event)"><h2>بيانات العميل</h2><div class="fields"><div><label>اسم العميل</label><input name="customer" list="names" required placeholder="ابحث أو أدخل الاسم الكامل" onchange="fillCustomer(this)"><datalist id="names">${customers.map(c=>`<option value="${esc(c[0])}">`).join('')}</datalist></div><div><label>رقم الهاتف</label><input name="phone" id="phone" required dir="ltr" placeholder="09X XXX XXXX"></div></div><hr><h2>بيانات الجهاز</h2><div class="fields"><div><label>الشركة والموديل</label><input name="device" required placeholder="Dell Latitude 5420"></div><div><label>الرقم التسلسلي</label><input name="serial" dir="ltr" placeholder="Serial Number"></div></div><div style="margin-top:20px"><label>وصف العطل</label><textarea name="issue" required style="width:100%" placeholder="اكتب المشكلة التي أبلغ عنها العميل..."></textarea></div><hr><div class="row"><button class="primary">${ic('plus')}إنشاء أمر صيانة</button><button type="button" class="secondary" onclick="go(0)">إلغاء</button></div></form>`}
+function fillCustomer(el){let c=customers.find(c=>c[0]===el.value);if(c)$('phone').value=c[1]}
+function receive(ev){ev.preventDefault();let f=new FormData(ev.target),n=f.get('customer').trim(),phone=f.get('phone').trim(),i=customers.findIndex(c=>c[0]===n&&c[1]===phone);if(!n||!phone)return;if(i<0){customers.push([n,phone,'','']);i=customers.length-1}let o=[orders[0][0]+1,i,f.get('device'),0,-1,23,f.get('issue')];o.serial=f.get('serial');orders.unshift(o);page=2;openOrder(0);notify('تم إنشاء أمر الصيانة')}
+function orderList(){return title('أوامر الصيانة','متابعة الأجهزة من الاستلام حتى التسليم',btn('استقبال جهاز','go(1)'))+`<div class="filters" style="margin:20px 0">${[[-1,'النشطة'],[2,'بانتظار الموافقة'],[3,'قيد الصيانة'],[4,'مكتملة'],[-2,'الكل']].map(x=>`<button class="filter ${orderFilter===x[0]?'on':''}" onclick="orderFilter=${x[0]};render()">${x[1]}　${filtered(x[0]).length}</button>`).join('')}</div><div class="panel"><div class="row tablehead"><input class="search" value="${esc(query)}" placeholder="البحث برقم الأمر أو العميل أو الجهاز..." oninput="query=this.value;updateOrders()"><span class="muted" id="orderCount"></span></div><div id="orderTable"></div></div>`}
+function updateOrders(){let rows=filtered(orderFilter).filter(o=>[o[0],customers[o[1]][0],o[2]].join(' ').toLowerCase().includes(query.trim().toLowerCase()));$('orderTable').innerHTML=orderTable(rows);$('orderCount').textContent=rows.length+' أوامر'}
+function orderDetail(){
+let o=orders[orderId],t=tech[o[4]]?.[0]||'غير معيّن',s=o[3],inv=invoices.find(i=>i.order===o[0])
+let actors=['محمد علي',t,t,'محمد علي',t,'محمد علي']
+let times=['09:15 AM','10:30 AM','11:45 AM','01:20 PM','03:40 PM','04:15 PM']
+let history=`<div class="pad"><h2>تتبع حالة الطلب</h2><div class="tablewrap"><div class="steps">${states.map((n,i)=>`<div class="step ${i<s?'done':i===s?'current':''}"><div class="circle">${i<s||i===5&&s===5?ic('check',21):i+1}</div><span>${n}</span></div>`).join('')}</div></div><hr style="margin-top:0"><div class="row"><h2>سجل النشاط</h2><span class="muted">${s+1} سجلات</span></div></div>${table(['حالة الطلب','بواسطة','التاريخ','الوقت'],states.slice(0,s+1).map((n,i)=>({cells:[status(i),esc(actors[i]),`<bdi>${o[5]}/12/2026</bdi>`,`<bdi>${times[i]}</bdi>`]})).reverse())}`
+let content=tab===3?history:tab===0?`<div class="pad"><label>العطل المبلّغ عنه</label><p>${esc(o[6])}</p><hr><label>تشخيص الفني</label><textarea id="diag" style="width:100%" ${s>=4?'readonly':''}>${esc(o.diag??(s>=2?'تم فحص الجهاز وتحديد القطع المطلوبة للصيانة.':''))}</textarea><div class="sep"></div>${s<4?btn('حفظ التشخيص',"orders[orderId].diag=$('diag').value;notify('تم حفظ التشخيص')",'check'):''}</div>`:tab===1?`<div class="pad"><h2>القطع والتكلفة</h2><div class="sep"></div>${inv?table(['القطعة','الكمية','سعر الوحدة','التكلفة'],inv.parts.map(p=>({cells:[p[0],p[1],money(p[2]),money(p[1]*p[2])]}))):'<p>التكلفة التقديرية لأمر الصيانة</p>'}<div class="sum">تكلفة القطع<b>${money(inv?subtotal(inv):150)}</b></div><div class="sum">أجرة الصيانة<b>${money(inv?inv.labor:50)}</b></div><div class="summary">الإجمالي<strong>${money(inv?total(inv):200)}</strong></div></div>`:inv?`<div class="pad">${invoiceHTML(inv,false,false)}${balance(inv)>0?`<form class="flex" onsubmit="pay(event,${invoices.indexOf(inv)})"><input required name="amount" type="number" min="0.001" step="0.001" max="${balance(inv)}" placeholder="قيمة الدفعة"><button class="primary">تسجيل دفعة</button></form>`:'<div class="notice">تم سداد الفاتورة بالكامل</div>'}</div>`:'<div class="empty">تظهر الفاتورة بعد إكمال الصيانة وإصدارها.</div>'
+return back(previous===9?'تفاصيل الفني':previous===0?'لوحة التحكم':'أوامر الصيانة',previous)+`<div class="panel pad"><div class="row"><div class="flex"><h1>أمر الصيانة <bdi>#${o[0]}</bdi></h1>${status(s)}</div></div><div class="facts">${[['العميل',customers[o[1]][0]],['الجهاز',o[2]],['الفني المسؤول',t],['تاريخ الاستلام',o[5]+' ديسمبر 2026']].map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div></div><div class="sep"></div><div class="panel"><div class="tabs">${['التشخيص','القطع والتكلفة','الفاتورة والدفع','السجل'].map((n,i)=>`<button class="tab ${tab===i?'on':''}" onclick="tab=${i};render()">${n}</button>`).join('')}</div>${content}</div>`
+}
+function pay(ev,i){ev.preventDefault();let n=Number(ev.target.amount.value);if(n>0&&n<=balance(invoices[i])){invoices[i].paid=+(invoices[i].paid+n).toFixed(3);render();notify('تم تسجيل الدفعة التجريبية')}}
+function customerPage(){return title('العملاء','البيانات الشخصية ووسائل التواصل',btn('إضافة عميل','customerForm(-1)'))+`<div class="sep"></div><div class="panel"><div class="row tablehead"><input class="search" value="${esc(query)}" placeholder="البحث بالاسم أو رقم الهاتف..." oninput="query=this.value;customerRows()"><span class="muted" id="customerCount"></span></div><div id="customerTable"></div></div>`}
+function customerRows(){let rows=customers.filter(c=>c.join(' ').toLowerCase().includes(query.trim().toLowerCase()));$('customerCount').textContent=rows.length+' عملاء';$('customerTable').innerHTML=table(['اسم العميل','رقم الهاتف','البريد الإلكتروني','العنوان',''],rows.map(c=>({cells:[`<b>${esc(c[0])}</b>`,`<bdi>${esc(c[1])}</bdi>`,`<bdi>${esc(c[2]||'—')}</bdi>`,esc(c[3]||'—'),`<button class="link" onclick="customerForm(${customers.indexOf(c)})">${ic('edit',17)}</button>`]})))}
+function customerForm(i){let c=customers[i]||['','','',''];modal(i<0?'إضافة عميل':'تعديل بيانات العميل',`<form onsubmit="saveCustomer(event,${i})">${['اسم العميل','رقم الهاتف','البريد الإلكتروني','العنوان'].map((n,j)=>`<label>${n}</label><input name="c${j}" ${j<2?'required':''} ${j===2?'type="email"':''} value="${esc(c[j])}">`).join('')}<button class="primary">حفظ البيانات</button></form>`)}
+function saveCustomer(ev,i){ev.preventDefault();let f=new FormData(ev.target),c=Array.from({length:4},(_,j)=>f.get('c'+j).trim());if(!c[0]||!c[1])return;if(i<0)customers.push(c);else customers[i]=c;closeModal();render();notify('تم حفظ بيانات العميل')}
+function inventory(){return title('المخزون','إدارة قطع الغيار ومراقبة الكميات المتاحة',btn('إضافة صنف','partForm(-1)'))+cards([
+card('إجمالي الأصناف',parts.length,'صنف مسجّل','box','brown','stockFilter=0;render()'),
+card('قيمة المخزون',money(parts.reduce((s,p)=>s+p[2]*p[4],0)),'حسب سعر الشراء','money','green'),
+card('مخزون منخفض',parts.filter(p=>p[2]>0&&p[2]<=p[3]).length,'تحتاج إعادة توريد','alert','orange','stockFilter=1;render()'),
+card('أصناف نافدة',parts.filter(p=>!p[2]).length,'غير متاحة للصيانة','box','red','stockFilter=2;render()')])+`<div class="panel"><div class="row tablehead"><input class="search" value="${esc(query)}" placeholder="البحث باسم القطعة أو SKU..." oninput="query=this.value;stockRows()"><div class="filters">${['الكل','منخفض','نافد','متوفر'].map((n,i)=>`<button class="filter ${stockFilter===i?'on':''}" onclick="stockFilter=${i};render()">${n}</button>`).join('')}</div></div><div id="stockTable"></div></div>`}
+function stockRows(){let rows=parts.filter(p=>(p[0]+p[1]).toLowerCase().includes(query.trim().toLowerCase())&&(!stockFilter||stockFilter===1&&p[2]>0&&p[2]<=p[3]||stockFilter===2&&!p[2]||stockFilter===3&&p[2]>p[3]));$('stockTable').innerHTML=table(['الصنف','SKU','الكمية','الحد الأدنى','الشراء','البيع','الحالة',''],rows.map(p=>({action:`productId=${parts.indexOf(p)};go(8,true)`,cells:[`<b>${esc(p[0])}</b>`,`<span class="sku">${esc(p[1])}</span>`,`<b>${p[2]}</b>`,p[3],money(p[4]),money(p[5]),stock(p),ic('arrow',16)]})))+`<div class="tablehead muted">عرض ${rows.length} من ${parts.length} أصناف</div>`}
+function productDetail(){let p=parts[productId]
+return back('المخزون',4)+`<div class="panel pad"><div class="row"><div class="flex"><div class="icon brown" style="height:58px;width:58px">${ic('box',30)}</div><div><h1>${esc(p[0])}</h1><span class="sku">${esc(p[1])}</span>　${stock(p)}</div></div><div class="flex">${btn('تعديل',`partForm(${productId})`,'edit','secondary')}${btn('توريد كمية','stockForm()')}</div></div></div>`+cards([
+card('الكمية المتاحة',p[2],'قطعة في المخزون','box',p[2]<=p[3]?'orange':'green'),
+card('الحد الأدنى',p[3],'حد إعادة الطلب','alert','orange'),
+card('سعر الشراء',money(p[4]),'للقطعة الواحدة','money','blue'),
+card('سعر البيع',money(p[5]),'للقطعة الواحدة','money','brown')])+`
+<div class="panel pad"><h2>القيمة المالية</h2><div class="facts"><div><small>القيمة بسعر الشراء</small><b>${money(p[2]*p[4])}</b></div><div><small>قيمة البيع المتوقعة</small><b>${money(p[2]*p[5])}</b></div><div><small>فرق السعر للقطعة</small><b class="positive">${money(p[5]-p[4])}</b></div></div></div>
+<div class="sep"></div><div class="panel"><div class="row tablehead"><h2>سجل حركات المخزون</h2><span class="muted">${movements[productId].length} حركات</span></div>${table(['التاريخ','الوقت','نوع الحركة','الكمية','الموظف','المرجع'],movements[productId].map(m=>({cells:[`<bdi>${m[0]}</bdi>`,`<bdi>${m[1]}</bdi>`,badge(m[2],m[3]>0?'green':'orange'),`<bdi class="${m[3]>0?'positive':'negative'}">${m[3]>0?'+':''}${m[3]}</bdi>`,m[4],esc(m[5])]})))}</div>`}
+function stockForm(){let p=parts[productId];modal('توريد كمية جديدة',`<p>${esc(p[0])}　·　الرصيد الحالي ${p[2]}</p><br><form onsubmit="saveStock(event)"><label>الكمية الواردة</label><input name="qty" required type="number" min="1" step="1"><label>ملاحظة التوريد</label><textarea name="note" placeholder="رقم فاتورة المورد أو ملاحظة"></textarea><div class="row"><button class="primary">تأكيد التوريد</button><button type="button" class="secondary" onclick="closeModal()">إلغاء</button></div></form>`)}
+function saveStock(ev){ev.preventDefault();let f=new FormData(ev.target),n=Number(f.get('qty'));if(n<1)return;parts[productId][2]+=n;movements[productId].unshift(['23/12/2026','16:40','توريد',n,'محمد علي',f.get('note')||'توريد جديد']);closeModal();render();notify('تم تحديث رصيد المخزون')}
+function partForm(i){let p=parts[i]||['','',0,1,0,0];modal(i<0?'إضافة صنف':'تعديل بيانات الصنف',`<form onsubmit="savePart(event,${i})">${['اسم الصنف','رمز الصنف SKU','الرصيد الافتتاحي','الحد الأدنى','سعر الشراء','سعر البيع'].map((n,j)=>i>=0&&j===2?'':`<label>${n}</label><input name="v${j}" required value="${esc(p[j])}" ${j>1?`type="number" min="0" step="${j>3?'0.001':'1'}"`:''}>`).join('')}<div id="err" class="negative"></div><button class="primary">حفظ الصنف</button></form>`)}
+function savePart(ev,i){ev.preventDefault();let f=new FormData(ev.target),p=Array.from({length:6},(_,j)=>j<2?f.get('v'+j).trim():j===2&&i>=0?parts[i][2]:Number(f.get('v'+j)));if(!p[0]||!p[1]||parts.some((x,j)=>j!==i&&x[1].toLowerCase()===p[1].toLowerCase())){$('err').textContent='تحقق من الاسم ورمز الصنف غير المكرر';return}if(i<0){parts.push(p);movements.push(p[2]?[['23/12/2026','16:40','توريد',p[2],'محمد علي','رصيد افتتاحي']]:[])}else parts[i]=p;closeModal();render();notify('تم حفظ الصنف')}
+function active(i){return orders.filter(o=>o[4]===i&&o[3]<4).length}
+function technicians(){return title('الفنيون','متابعة فريق الصيانة وتوزيع أوامر العمل',btn('إضافة فني','techForm(-1)'))+cards([
+card('عدد الفنيين',tech.length,'فني مسجّل','users','brown'),
+card('الأوامر النشطة',tech.reduce((s,t,i)=>s+active(i),0),'مسندة إلى الفنيين','repair','blue'),
+card('الإصلاحات المكتملة',tech.reduce((s,t)=>s+t[3],0),'هذا الشهر','done','green')])+`<div class="panel"><div class="row tablehead"><h2>فريق الصيانة</h2><input class="search" value="${esc(query)}" placeholder="البحث عن فني..." oninput="query=this.value;techRows()"></div><div id="techTable"></div></div>`}
+function techRows(){$('techTable').innerHTML=table(['اسم الفني','رقم الهاتف','التخصص','نشطة','مكتملة هذا الشهر',''],tech.filter(t=>t.slice(0,3).join(' ').includes(query.trim())).map(t=>{let i=tech.indexOf(t);return{action:`techId=${i};go(9,true)`,cells:[`<b>${esc(t[0])}</b>`,`<bdi>${esc(t[2])}</bdi>`,esc(t[1]),badge(active(i)+' أوامر','blue'),`<b>${t[3]}</b>`,ic('arrow',16)]}}))}
+function techDetail(){let t=tech[techId],os=orders.filter(o=>o[4]===techId),n=t[3],week=[Math.floor(n*.33),Math.floor(n*.38)];week.push(n-week[0]-week[1])
+return back('الفنيين',5)+`<div class="panel pad"><div class="row"><div class="flex"><div class="bigavatar">${esc(t[0][0])}</div><div><h1>${esc(t[0])}</h1><p>${esc(t[1])}　·　<bdi>${esc(t[2])}</bdi></p></div></div>${btn('تعديل البيانات',`techForm(${techId})`,'edit','secondary')}</div></div>`+cards([
+card('الأوامر النشطة',active(techId),'قيد العمل','repair','blue'),
+card('المكتملة',t[3],'هذا الشهر','done','green'),
+card('بانتظار الموافقة',os.filter(o=>o[3]===2).length,'بانتظار قرار العميل','clock','orange')])+`
+<div class="panel pad"><h2>الأداء خلال الشهر</h2><p>الإصلاحات المكتملة أسبوعياً</p>${week.map((v,i)=>`<div class="statline"><span style="width:105px">الأسبوع ${['الأول','الثاني','الثالث'][i]}</span><div class="track"><i style="width:${v/Math.max(1,...week)*100}%"></i></div><b>${v} أجهزة</b></div>`).join('')}</div>
+<div class="sep"></div><div class="panel"><div class="row tablehead"><h2>أحدث الأوامر المسندة</h2><span class="muted">${os.length} أوامر</span></div>${orderTable(os)}</div>`}
+function techForm(i){let t=tech[i]||['','','',0];modal(i<0?'إضافة فني':'تعديل الفني',`<form onsubmit="saveTech(event,${i})">${['اسم الفني','التخصص','رقم الهاتف'].map((n,j)=>`<label>${n}</label><input required name="t${j}" value="${esc(t[j])}">`).join('')}<button class="primary">حفظ البيانات</button></form>`)}
+function saveTech(ev,i){ev.preventDefault();let f=new FormData(ev.target),t=[f.get('t0').trim(),f.get('t1').trim(),f.get('t2').trim(),tech[i]?.[3]||0];if(!t[0])return;if(i<0)tech.push(t);else tech[i]=t;closeModal();render();notify('تم حفظ بيانات الفني')}
+function reportPage(){
+return title('التقارير','التقارير المالية والتشغيلية وتقارير المخزون')+`<div class="reportlayout"><div class="panel reportnav">${reports.map((n,i)=>`${i===0?'<h3>التقارير المالية</h3>':i===3?'<h3>التقارير التشغيلية</h3>':i===4?'<h3>تقارير المخزون</h3>':''}<button class="${rep===i?'on':''}" onclick="rep=${i};render()">${ic(n[1],17)}${n[0]}</button>`).join('')}</div>
+<div>${rep===2?`<div class="panel pad"><h2>حركة الزبائن</h2><p>ابحث عن الزبون لعرض فواتيره وطباعتها</p><div class="sep"></div><div class="searchbox">${ic('search')}<input id="search" placeholder="ابحث باسم الزبون..." oninput="searchCustomer(this.value)" onfocus="searchCustomer(this.value)"></div><div id="matches"></div><div id="chosen"></div></div><div id="invoiceList"></div>`:
+`<div class="panel"><div class="pad"><div class="row"><h2>${reports[rep][0]}</h2>${btn('طباعة','printReport()','print','secondary')}</div>${rep===5?'':`<form class="reportfilter" onsubmit="event.preventDefault();runReport()"><div><label>من تاريخ</label><input required id="start" type="date" value="2026-12-01"></div><div><label>إلى تاريخ</label><input required id="end" type="date" value="2026-12-23"></div><button class="primary">عرض التقرير</button></form>`}</div><div id="reportResult"></div></div>`}</div></div>`
+}
+function searchCustomer(q){
+let v=q.trim().replace(/[أإآ]/g,'ا')
+let results=customers.map((c,i)=>({c,i})).filter(x=>x.c[0].replace(/[أإآ]/g,'ا').includes(v))
+$('matches').innerHTML=`<div class="results">${results.map(x=>`<button class="result" onclick="chooseCustomer(${x.i})"><div><b>${esc(x.c[0])}</b><div class="muted"><bdi>${esc(x.c[1])}</bdi></div></div><span class="muted">${invoices.filter(i=>i.c===x.i).length} فواتير　←</span></button>`).join('')||'<div class="empty">لم يتم العثور على زبون</div>'}</div>`
+}
+function chooseCustomer(i){customer=i;selection.clear();$('search').value=customers[i][0];$('matches').innerHTML='';showCustomer()}
+function showCustomer(){
+let c=customers[customer],list=getInvoices()
+$('chosen').innerHTML=`<div class="customer row"><div><b>${esc(c[0])}</b><p><bdi>${esc(c[1])}</bdi>　·　${esc(c[3])}</p></div><button class="link" onclick="customer=-1;selection.clear();render()">تغيير الزبون</button></div>`
+$('invoiceList').innerHTML=list.length?cards([
+card('الفواتير',list.length,'فاتورة مستقلة','file','brown'),
+card('المدفوع',money(list.reduce((s,i)=>s+i.paid,0)),'إجمالي الدفعات','money','green'),
+card('المتبقي',money(list.reduce((s,i)=>s+balance(i),0)),'المستحق على الزبون','clock','orange')])+`
+<div class="actionbar"><label class="checklabel"><input type="checkbox" id="all" onchange="toggleAll(this.checked)">تحديد الكل</label><span class="muted" id="selection"></span><div class="flex"><button class="secondary" id="exportBtn" onclick="printInvoices(false,true)">${ic('down',17)}تصدير PDF</button><button class="primary" id="printBtn" onclick="printInvoices(false,false)">${ic('print',17)}طباعة المحدد</button><button class="secondary" onclick="printInvoices(true,false)">طباعة الكل</button></div></div>
+<div id="outputNote"></div>${list.map(i=>invoiceHTML(i,false,true)).join('')}`:'<div class="panel empty" style="margin-top:16px">لا توجد فواتير لهذا الزبون حتى الآن.</div>'
+if(list.length)updateSelection()
+}
+function invoiceHTML(i,print,selectable){
+let c=customers[i.c]
+return `<div class="invoice ${selectable&&selection.has(i.id)?'selected':''}" id="${print?'paper':'inv'}${i.id}">
+<div class="invoicehead row"><div class="flex">${selectable?`<input type="checkbox" aria-label="تحديد ${i.id}" id="check${i.id}" ${selection.has(i.id)?'checked':''} onchange="toggleInvoice('${i.id}',this.checked)">`:''}<h2>فاتورة <bdi class="sku">${i.id}</bdi></h2>${payStatus(i)}</div><span class="muted"><bdi>${i.date}</bdi></span></div>
+<div class="invoicebody">${print?`<div class="invoicemeta"><div><small>الزبون</small><b>${esc(c[0])}</b></div><div><small>رقم الهاتف</small><bdi>${esc(c[1])}</bdi></div></div>`:''}
+<div class="invoicemeta"><div><small>الجهاز الذي تمت صيانته</small><bdi><b>${esc(i.device)}</b></bdi></div><div><small>الفني المسؤول</small><b>${esc(tech[i.t][0])}</b></div></div>
+${table(['البيان','الكمية','سعر الوحدة','التكلفة'],[...i.parts.map(p=>({cells:[esc(p[0]),p[1],money(p[2]),`<b>${money(p[1]*p[2])}</b>`]})),{cells:['أجرة الصيانة',1,money(i.labor),`<b>${money(i.labor)}</b>`]}])}
+<div class="amounts"><div class="amount"><span>تكلفة القطع</span><b>${money(subtotal(i))}</b></div><div class="amount"><span>أجرة الصيانة</span><b>${money(i.labor)}</b></div>${i.discount?`<div class="amount"><span>الخصم</span><b>${money(i.discount)}</b></div>`:''}<div class="amount total"><span>الإجمالي</span><b>${money(total(i))}</b></div><div class="amount paid"><span>المدفوع</span><b>${money(i.paid)}</b></div><div class="amount balance ${balance(i)===0?'settled':''}"><span>المتبقي</span><b>${money(balance(i))}</b></div></div></div></div>`
+}
+function toggleInvoice(id,on){on?selection.add(id):selection.delete(id);updateSelection()}
+function toggleAll(on){selection.clear();if(on)getInvoices().forEach(i=>selection.add(i.id));updateSelection()}
+function updateSelection(){
+let list=getInvoices(),n=list.filter(i=>selection.has(i.id)).length
+$('all').checked=n===list.length
+$('all').indeterminate=n>0&&n<list.length
+$('selection').textContent=`تم تحديد ${n} من ${list.length}`
+$('printBtn').disabled=!n
+$('exportBtn').disabled=!n
+list.forEach(i=>{$('check'+i.id).checked=selection.has(i.id);$('inv'+i.id).classList.toggle('selected',selection.has(i.id))})
+}
+function printInvoices(all,pdf){
+let list=getInvoices().filter(i=>all||selection.has(i.id))
+if(!list.length)return
+$('printout').innerHTML=list.map((i,j)=>`<section class="printsheet"><div class="row" style="margin-bottom:25px"><div class="brandprint">RepairDesk</div><span>مركز صيانة الحواسيب</span></div>${invoiceHTML(i,true,false)}<div class="foot">فاتورة ${j+1} من ${list.length}</div></section>`).join('')
+$('outputNote').innerHTML=`<div class="notice">${pdf?'اختر Save as PDF من نافذة الطباعة. ':''}تم تجهيز ${list.length} فواتير، كل فاتورة في صفحة مستقلة.</div>`
+document.title='RepairDesk - '+customers[customer][0]
+window.print()
+}
+function runReport(){
+let h=[],rows=[],sum='',v='',a=$('start')?.value||'2026-12-01',b=$('end')?.value||'2026-12-23'
+if(a>b){$('reportResult').innerHTML='<div class="empty">تاريخ البداية يجب أن يسبق تاريخ النهاية</div>';return}
+let within=d=>{let x=d.split('/').reverse().join('-');return x>=a&&x<=b}
+let list=invoices.filter(i=>within(i.date))
+if(rep===0){
+h=['الفاتورة','تاريخ التحصيل','المبلغ المحصّل'];rows=list.filter(i=>i.paid).map(i=>[i.id,`<bdi>${i.date}</bdi>`,money(i.paid)]);sum='إجمالي الإيرادات المحصّلة';v=money(list.reduce((s,i)=>s+i.paid,0))
+}else if(rep===1){
+h=['الفاتورة','الزبون','الإجمالي','المدفوع','المتبقي'];rows=list.filter(i=>balance(i)>0).map(i=>[i.id,esc(customers[i.c][0]),money(total(i)),money(i.paid),`<b class="negative">${money(balance(i))}</b>`]);sum='إجمالي المستحقات';v=money(list.reduce((s,i)=>s+balance(i),0))
+}else if(rep===3){
+h=['الفني','الأوامر النشطة','المكتملة','المسلّمة'];let os=orders.filter(o=>within(String(o[5]).padStart(2,'0')+'/12/2026'));rows=tech.map((t,i)=>{let x=os.filter(o=>o[4]===i);return[esc(t[0]),x.filter(o=>o[3]<4).length,x.filter(o=>o[3]>=4).length,x.filter(o=>o[3]===5).length]});sum='إجمالي الأوامر المسندة في العينة';v=os.filter(o=>o[4]>=0).length
+}else if(rep===4){
+h=['الصنف','الكمية المستخدمة','قيمة القطع'];let m={};list.forEach(i=>i.parts.forEach(p=>{if(!m[p[0]])m[p[0]]=[0,0];m[p[0]][0]+=p[1];m[p[0]][1]+=p[1]*p[2]}));rows=Object.entries(m).sort((a,b)=>b[1][0]-a[1][0]).map(([k,x])=>[esc(k),x[0],money(x[1])]);sum='إجمالي القطع المستخدمة';v=Object.values(m).reduce((s,x)=>s+x[0],0)+' قطعة'
+}else if(rep===5){
+h=['الصنف','المتاح','الحد الأدنى','الحالة'];rows=parts.filter(p=>p[2]<=p[3]).map(p=>[esc(p[0]),p[2],p[3],stock(p)]);sum='أصناف تحتاج مراجعة';v=rows.length+' أصناف'
+}
+$('reportResult').innerHTML=`<div style="padding:0 20px 18px"><div class="summary" style="margin-top:0"><b>${sum}</b><strong>${v}</strong></div></div>`+table(h,rows.map(cells=>({cells})))+`<div class="tablehead muted">عدد النتائج　${rows.length}</div>`
+}
+function printReport(){$('printout').innerHTML=`<div class="printsheet"><div class="row"><div class="brandprint">RepairDesk</div><h2>${reports[rep][0]}</h2></div><div class="sep"></div>${$('start')?`<p>الفترة　${$('start').value} — ${$('end').value}</p>`:''}<div class="sep"></div>${$('reportResult').innerHTML}</div>`;window.print()}
+render()
+</script>
+</body>
+</html>
