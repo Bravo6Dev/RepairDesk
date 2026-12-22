@@ -149,7 +149,7 @@ internal sealed class BillingTab : Panel
         _lines.Height = GridHeight(_lines, i.Lines.Count);
         _payments.Rows.Clear();
         foreach (var p in i.Payments)
-            _payments.Rows.Add(Format.Date(p.PaidAtUtc.ToLocalTime(), true), Format.Money(p.Amount), p.StaffUsername);
+            _payments.Rows.Add(Format.Date(p.PaidAtUtc.ToLocalTime(), true), Format.Money(p.Amount), p.StaffDisplayName);
         _payments.ClearSelection();
         _payments.Visible = i.Payments.Count > 0;
         _noPayments.Visible = i.Payments.Count == 0;

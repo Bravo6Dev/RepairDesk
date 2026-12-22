@@ -63,7 +63,7 @@ internal sealed partial class MainForm : AppForm
         navPanel.Controls.Add(logout);
         var user = new Label
         {
-            Text = session.Username, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
+            Text = session.DisplayName, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
             TextAlign = ContentAlignment.MiddleCenter,
             AutoEllipsis = true, UseMnemonic = false,
         };

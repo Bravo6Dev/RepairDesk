@@ -1,9 +1,32 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace RepairDesk.Tests.Integration;
 
 public class MigrationTests
 {
+    [PostgresFact]
+    public async Task StaffPhoneSignIn_ClearsLegacyAccountsAndAllowsFreshSetup()
+    {
+        await using var database = await TestDatabase.CreateAsync(migrate: false);
+        await using var context = database.CreateContext();
+        var migrator = context.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261212095408_Billing");
+        await context.Database.ExecuteSqlRawAsync("""
+            INSERT INTO staff_accounts (username, password_hash, password_salt, iterations, created_at)
+            VALUES ('legacy', decode('00', 'hex'), decode('00', 'hex'), 1, now())
+            """);
+
+        await migrator.MigrateAsync();
+        Assert.Empty(await context.StaffAccounts.ToListAsync());
+
+        var auth = new RepairDesk.Business.AuthService(database.CreateContextFactory(), TimeProvider.System);
+        var first = await auth.CreateFirstAccountAsync("New Staff", "0940000001", "test-password", "test-password");
+        var signedIn = await auth.LoginAsync("٠٩٤٠٠٠٠٠٠١", "test-password");
+        Assert.Equal(first, signedIn);
+    }
+
     [PostgresFact]
     public async Task Migrations_ApplyCleanlyToAnEmptyDatabase()
     {

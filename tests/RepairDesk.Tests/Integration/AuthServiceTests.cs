@@ -21,7 +21,7 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var service = CreateService();
         Assert.False(await service.HasAnyAccountAsync());
 
-        await service.CreateFirstAccountAsync("admin", "pa55word", "pa55word");
+        await service.CreateFirstAccountAsync("admin", "0910000001", "pa55word", "pa55word");
 
         Assert.True(await service.HasAnyAccountAsync());
     }
@@ -31,9 +31,9 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var service = CreateService();
 
-        var session = await service.CreateFirstAccountAsync("Admin", "pa55word", "pa55word");
+        var session = await service.CreateFirstAccountAsync("Admin", "0910000001", "pa55word", "pa55word");
 
-        Assert.Equal("admin", session.Username);
+        Assert.Equal("Admin", session.DisplayName);
         await using var context = fixture.RequireDatabase().CreateContext();
         var stored = await context.StaffAccounts.AsNoTracking().SingleAsync();
         Assert.Equal(session.StaffAccountId, stored.Id);
@@ -46,10 +46,10 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
     public async Task CreateFirstAccount_IsRejected_WhenAnAccountAlreadyExists()
     {
         var service = CreateService();
-        await service.CreateFirstAccountAsync("admin", "pa55word", "pa55word");
+        await service.CreateFirstAccountAsync("admin", "0910000001", "pa55word", "pa55word");
 
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => service.CreateFirstAccountAsync("second", "pa55word", "pa55word"));
+            () => service.CreateFirstAccountAsync("second", "0910000001", "pa55word", "pa55word"));
 
         Assert.Contains("حساب", ex.Message);
         Assert.Equal(BusinessRuleCode.AccountAlreadyExists, ex.Code);
@@ -61,18 +61,18 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var service = CreateService();
 
-        var blank = await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateFirstAccountAsync(" ", "pa55word", "pa55word"));
-        var shortPassword = await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateFirstAccountAsync("admin", "123", "123"));
-        var mismatch = await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateFirstAccountAsync("admin", "pa55word", "pa55wor"));
+        var blank = await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateFirstAccountAsync(" ", "0910000001", "pa55word", "pa55word"));
+        var shortPassword = await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateFirstAccountAsync("admin", "0910000001", "123", "123"));
+        var mismatch = await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateFirstAccountAsync("admin", "0910000001", "pa55word", "pa55wor"));
 
-        Assert.Contains("اسم المستخدم", blank.Message);
+        Assert.Contains("الاسم الكامل", blank.Message);
         Assert.Contains("كلمة المرور", shortPassword.Message);
         Assert.Contains("غير متطابقتين", mismatch.Message);
         Assert.False(await service.HasAnyAccountAsync());
     }
 
     [PostgresFact]
-    public async Task CreateFirstAccount_ConcurrentSetupsWithDifferentUsernames_CreateExactlyOneAccount()
+    public async Task CreateFirstAccount_ConcurrentSetupsWithDifferentPhoneNumbers_CreateExactlyOneAccount()
     {
         const int attempts = 8;
         var service = CreateService();
@@ -83,7 +83,7 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
             barrier.SignalAndWait();
             try
             {
-                await service.CreateFirstAccountAsync($"user{i}", "pa55word", "pa55word");
+                await service.CreateFirstAccountAsync($"user{i}", $"091000000{i}", "pa55word", "pa55word");
                 return (Exception?)null;
             }
             catch (Exception ex)
@@ -106,16 +106,16 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var tooLong = new string('x', 257);
 
         await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateService().CreateFirstAccountAsync("admin", tooLong, tooLong));
+            () => CreateService().CreateFirstAccountAsync("admin", "0910000001", tooLong, tooLong));
     }
 
     [PostgresFact]
-    public async Task Login_Succeeds_WithCorrectCredentials_IgnoringUsernameCase()
+    public async Task Login_Succeeds_WithCorrectCredentials_NormalizingArabicDigits()
     {
         var service = CreateService();
-        var created = await service.CreateFirstAccountAsync("admin", "pa55word", "pa55word");
+        var created = await service.CreateFirstAccountAsync("admin", "0910000001", "pa55word", "pa55word");
 
-        var session = await service.LoginAsync(" ADMIN ", "pa55word");
+        var session = await service.LoginAsync(" ٠٩١٠٠٠٠٠٠١ ", "pa55word");
 
         Assert.Equal(created.StaffAccountId, session.StaffAccountId);
     }
@@ -124,31 +124,31 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
     public async Task Login_GivesTheSameArabicError_ForWrongPasswordAndUnknownUser()
     {
         var service = CreateService();
-        await service.CreateFirstAccountAsync("admin", "pa55word", "pa55word");
+        await service.CreateFirstAccountAsync("admin", "0910000001", "pa55word", "pa55word");
 
-        var wrongPassword = await Assert.ThrowsAsync<BusinessRuleException>(() => service.LoginAsync("admin", "nope-nope"));
-        var unknownUser = await Assert.ThrowsAsync<BusinessRuleException>(() => service.LoginAsync("ghost", "pa55word"));
+        var wrongPassword = await Assert.ThrowsAsync<BusinessRuleException>(() => service.LoginAsync("0910000001", "nope-nope"));
+        var unknownUser = await Assert.ThrowsAsync<BusinessRuleException>(() => service.LoginAsync("0920000001", "pa55word"));
 
         Assert.Equal(wrongPassword.Message, unknownUser.Message);
         Assert.Contains("غير صحيحة", wrongPassword.Message);
     }
 
     [PostgresFact]
-    public async Task Database_RejectsDuplicateUsernames_ByUniqueIndex()
+    public async Task Database_RejectsDuplicateNormalizedPhoneNumbers_ByUniqueIndex()
     {
         var database = fixture.RequireDatabase();
         await using (var context = database.CreateContext())
         {
-            context.StaffAccounts.Add(StaffAccount.Create("admin", "pa55word", DateTime.UtcNow));
+            context.StaffAccounts.Add(StaffAccount.Create("admin", "0910000001", "pa55word", DateTime.UtcNow));
             await context.SaveChangesAsync();
         }
 
         await using var duplicate = database.CreateContext();
-        duplicate.StaffAccounts.Add(StaffAccount.Create("admin", "other-pass", DateTime.UtcNow));
+        duplicate.StaffAccounts.Add(StaffAccount.Create("Other", "٠٩١٠٠٠٠٠٠١", "other-pass", DateTime.UtcNow));
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() => duplicate.SaveChangesAsync());
         var pg = Assert.IsType<PostgresException>(ex.InnerException);
-        Assert.Equal(RepairDesk.DataAccess.ConstraintNames.StaffAccountUsernameUnique, pg.ConstraintName);
+        Assert.Equal(RepairDesk.DataAccess.ConstraintNames.StaffAccountPhoneNumberUnique, pg.ConstraintName);
     }
 
     [PostgresFact]
@@ -156,7 +156,7 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var database = fixture.RequireDatabase();
         await using var context = database.CreateContext();
-        var account = StaffAccount.Create("admin", "pa55word", DateTime.UtcNow);
+        var account = StaffAccount.Create("admin", "0910000001", "pa55word", DateTime.UtcNow);
         context.StaffAccounts.Add(account);
         await context.SaveChangesAsync();
 

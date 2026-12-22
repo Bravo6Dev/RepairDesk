@@ -155,7 +155,7 @@ internal sealed class SparePartPage : ShellPage
         {
             var delta = movement.QuantityDelta.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);
             _grid.Rows.Add("\u200e" + Format.Date(movement.CreatedAtUtc.ToLocalTime(), includeTime: true),
-                MovementBadge(movement.Type), "\u200e" + delta, movement.Reason ?? "", movement.StaffUsername);
+                MovementBadge(movement.Type), "\u200e" + delta, movement.Reason ?? "", movement.StaffDisplayName);
         }
         _grid.Visible = movements.Count > 0;
         if (movements.Count == 0)

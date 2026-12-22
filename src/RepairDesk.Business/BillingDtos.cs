@@ -24,7 +24,7 @@ public sealed record InvoicePreview(
     public decimal MinimumDiscount => LatestApprovedAmount is { } approved ? Math.Max(0m, Subtotal - approved) : 0m;
 }
 
-public sealed record InvoicePaymentItem(decimal Amount, DateTime PaidAtUtc, string StaffUsername);
+public sealed record InvoicePaymentItem(decimal Amount, DateTime PaidAtUtc, string StaffDisplayName);
 
 /// <summary><see cref="Version"/> is the invoice row's concurrency token (xmin) as read; payments must present it.</summary>
 public sealed record InvoiceDetail(

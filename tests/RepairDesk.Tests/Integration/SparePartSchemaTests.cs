@@ -17,7 +17,7 @@ public class SparePartSchemaTests(PostgresFixture fixture) : IAsyncLifetime
     private async Task<int> SeedStaffAsync()
     {
         await using var context = fixture.RequireDatabase().CreateContext();
-        var staff = StaffAccount.Create("admin", "secret1", Now);
+        var staff = StaffAccount.Create("admin", "0910000001", "secret1", Now);
         context.StaffAccounts.Add(staff);
         await context.SaveChangesAsync();
         return staff.Id;

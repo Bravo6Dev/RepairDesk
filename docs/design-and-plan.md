@@ -23,7 +23,7 @@ Business owns services, DTOs, `BusinessRuleException` (Arabic message) and DB-er
 
 | Table | Key columns and constraints |
 |---|---|
-| `staff_accounts` | username (unique), password_hash, password_salt, iterations, created_at |
+| `staff_accounts` | display_name, phone_number (unique local Libyan mobile), password_hash, password_salt, iterations, created_at |
 | `customers` | full_name, phone (index), email, address, notes, created_at; xmin |
 | `devices` | customer_id FK Restrict, type (enum), brand, model, serial_number (index), notes; xmin |
 | `technicians` | full_name, phone, specialization; xmin |
@@ -48,7 +48,7 @@ Part consumption price snapshot (`unit_selling_price`) is fixed on first consump
 - `SparePart`: `Create` (with opening-balance movement), `UpdateDetails`, `StockIn`, `Consume(qty, repair, staff)`, `Return(qty, repair, staff)`, `Adjust(delta, reason, staff)`, `IsLowStock`.
 - `RepairOrder`: `Receive` (factory, writes first history), `AssignTechnician`, `RecordDiagnosis`, `SendForApproval`, `ApproveEstimate(amount, note)` (to InProgress; needs diagnosis and technician), `RecordReapproval`, `ConsumePart`/`ReturnPart` (InProgress only, uninvoiced), `SetLaborCost`, `Complete`, `Reopen(reason)` (Completed to InProgress, uninvoiced, clears `CompletedAt`), `Cancel(reason, returns)`, `MarkInvoiced`, `Deliver` (needs invoice paid in full). Read-only `StatusHistory`, `Approvals`, `Parts`. `ActualCostBeforeDiscount` is computed from labor and parts.
 - `Invoice`: `Create(repair, discount)` (rejects if actual cost after discount exceeds latest approval), `RecordPayment(amount, staff)`, `Outstanding`, `PaymentStatus`.
-- `StaffAccount`: `Create(username, hash)`, `VerifyPassword`.
+- `StaffAccount`: `Create(displayName, phoneNumber, password, createdAtUtc)`, `VerifyPassword`.
 
 Allowed transitions: Received to Diagnosing; Diagnosing to AwaitingApproval; AwaitingApproval to InProgress (approve) or Diagnosing (revise, with reason); InProgress to Completed; Completed to InProgress (reopen, uninvoiced); Completed to Delivered; Received, Diagnosing, AwaitingApproval, InProgress to Cancelled. Everything else is rejected by the entity.
 

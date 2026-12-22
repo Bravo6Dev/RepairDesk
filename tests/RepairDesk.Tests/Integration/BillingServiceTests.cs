@@ -188,7 +188,7 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var partial = (await billing.GetByRepairAsync(repairId))!;
         Assert.Equal((150m, 250m, InvoicePaymentStatus.PartiallyPaid), (partial.PaidAmount, partial.Outstanding, partial.PaymentStatus));
         var payment = Assert.Single(partial.Payments);
-        Assert.Equal((150m, "admin"), (payment.Amount, payment.StaffUsername));
+        Assert.Equal((150m, "Admin"), (payment.Amount, payment.StaffDisplayName));
 
         await AssertRuleAsync(BusinessRuleCode.PaymentExceedsOutstanding,
             async () => await billing.RecordPaymentAsync(invoiceId, 250.001m, _staffId, await InvoiceVersionAsync(billing, repairId)));

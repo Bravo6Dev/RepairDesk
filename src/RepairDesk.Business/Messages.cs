@@ -5,14 +5,15 @@ namespace RepairDesk.Business;
 /// <summary>Arabic user-facing messages shared by services.</summary>
 internal static class Messages
 {
-    public const string InvalidCredentials = "اسم المستخدم أو كلمة المرور غير صحيحة.";
-    public const string UsernameRequired = "اسم المستخدم مطلوب.";
-    public static readonly string UsernameTooLong = $"اسم المستخدم يجب ألا يتجاوز {StaffAccount.MaxUsernameLength} حرفًا.";
+    public const string InvalidCredentials = "رقم الهاتف أو كلمة المرور غير صحيحة.";
+    public const string DisplayNameRequired = "الاسم الكامل مطلوب.";
+    public static readonly string DisplayNameTooLong = $"الاسم الكامل يجب ألا يتجاوز {StaffAccount.MaxDisplayNameLength} حرفًا.";
     public static readonly string PasswordLength =
         $"كلمة المرور يجب أن تكون بين {StaffAccount.MinPasswordLength} و{StaffAccount.MaxPasswordLength} حرفًا.";
     public const string PasswordsMismatch = "كلمتا المرور غير متطابقتين.";
     public const string AccountAlreadyExists = "تم إنشاء حساب مسبقًا. استخدم تسجيل الدخول.";
-    public const string UsernameTaken = "اسم المستخدم مستخدم مسبقًا.";
+    public const string PhoneNumberTaken = "رقم الهاتف مستخدم مسبقًا.";
+    public const string InvalidPhoneNumber = "أدخل رقم هاتف ليبيًا من 10 أرقام يبدأ بـ 091 أو 092 أو 093 أو 094.";
 
     // Demo seed
     public const string SeedNeedsStaffAccount = "أنشئ أول حساب موظف (شغّل التطبيق وأكمل الإعداد الأول) قبل تعبئة البيانات التجريبية.";

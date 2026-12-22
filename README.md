@@ -71,6 +71,8 @@ dotnet tool run dotnet-ef migrations add <Name> --project src/RepairDesk.DataAcc
 
 The design-time factory (`RepairDbContextFactory`) uses the same connection-string resolution.
 
+The `StaffPhoneSignIn` migration clears old username-based staff accounts. If any old account is referenced by repair, stock, or payment history, PostgreSQL rolls back the migration. To start fresh in that case, point `REPAIRDESK_CONNECTION` at a new empty database and keep the old database for its history.
+
 ## 4. Build, test, run
 
 ```powershell
@@ -89,7 +91,7 @@ Walkthrough of the acceptance scenarios and the tests behind them: `docs/accepta
 
 Run the app: `dotnet run --project src/RepairDesk.Presentation` (needs the connection string from step 2 and a reachable database).
 
-On start the app applies pending migrations (loading state shown). If the connection string is missing or invalid, the database is unreachable, or a migration fails, an Arabic error screen explains which case it is and offers retry; no connection details are shown (only the exception type and SQLSTATE go to the debugger output, never messages or connection strings). Retry re-reads user-secrets, but an environment variable changed after launch is only picked up after restarting the app. With an empty database it asks for the first staff account, otherwise it shows the login.
+On start the app applies pending migrations (loading state shown). If the connection string is missing or invalid, the database is unreachable, or a migration fails, an Arabic error screen explains which case it is and offers retry; no connection details are shown (only the exception type and SQLSTATE go to the debugger output, never messages or connection strings). Retry re-reads user-secrets, but an environment variable changed after launch is only picked up after restarting the app. With no staff account, it asks for the first employee’s display name, local Libyan mobile number, and password. Later sign-ins use the phone number and password. Enter 10 digits starting with 091, 092, 093, or 094. Arabic and Persian digits are normalized to ASCII, and the display name is used in staff history.
 
 ### Demo data
 

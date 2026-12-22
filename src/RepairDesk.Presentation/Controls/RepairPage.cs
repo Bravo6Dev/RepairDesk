@@ -332,10 +332,10 @@ internal sealed class RepairPage : ShellPage
         _history.Rows.Clear();
         foreach (var h in d.History)
             _history.Rows.Add(Format.Date(h.ChangedAtUtc.ToLocalTime(), true),
-                h.FromStatus is { } from ? StatusBadge.Repair(from) : "", StatusBadge.Repair(h.ToStatus), h.Note ?? "", h.StaffUsername);
+                h.FromStatus is { } from ? StatusBadge.Repair(from) : "", StatusBadge.Repair(h.ToStatus), h.Note ?? "", h.StaffDisplayName);
         _approvals.Rows.Clear();
         foreach (var a in d.Approvals)
-            _approvals.Rows.Add(Format.Date(a.ApprovedAtUtc.ToLocalTime(), true), Format.Money(a.Amount), a.Note ?? "", a.StaffUsername);
+            _approvals.Rows.Add(Format.Date(a.ApprovedAtUtc.ToLocalTime(), true), Format.Money(a.Amount), a.Note ?? "", a.StaffDisplayName);
         _approvals.Visible = d.Approvals.Count > 0;
         _empty.Visible = d.Approvals.Count == 0;
         _issue.Input.Text = d.ReportedIssue;

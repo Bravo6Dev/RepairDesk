@@ -18,7 +18,7 @@ public class InventoryServiceTests(PostgresFixture fixture) : IAsyncLifetime
 
         await fixture.ResetAsync();
         await using var context = fixture.RequireDatabase().CreateContext();
-        var staff = StaffAccount.Create("Admin", "secret1", DateTime.UtcNow);
+        var staff = StaffAccount.Create("Admin", "0910000001", "secret1", DateTime.UtcNow);
         context.StaffAccounts.Add(staff);
         await context.SaveChangesAsync();
         _staffId = staff.Id;
@@ -55,7 +55,7 @@ public class InventoryServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(StockMovementType.StockIn, movement.Type);
         Assert.Equal(8, movement.QuantityDelta);
         Assert.Equal(StockMovement.OpeningBalanceReason, movement.Reason);
-        Assert.Equal("admin", movement.StaffUsername);
+        Assert.Equal("Admin", movement.StaffDisplayName);
         Assert.Equal((8, 8, 1), await StoredVersusMovementsAsync(id));
     }
 

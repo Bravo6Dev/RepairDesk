@@ -16,4 +16,4 @@ public sealed record SparePartDetail(
     int Quantity, int MinStock, bool IsLowStock, uint Version);
 
 public sealed record StockMovementItem(
-    int Id, StockMovementType Type, int QuantityDelta, string? Reason, string StaffUsername, DateTime CreatedAtUtc);
+    int Id, StockMovementType Type, int QuantityDelta, string? Reason, string StaffDisplayName, DateTime CreatedAtUtc);

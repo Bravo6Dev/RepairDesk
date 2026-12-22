@@ -68,7 +68,7 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
             .Where(p => p.InvoiceId == head.Id)
             .OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
             .Select(p => new InvoicePaymentItem(
-                p.Amount, p.PaidAt, context.StaffAccounts.Where(s => s.Id == p.StaffAccountId).Select(s => s.Username).Single()))
+                p.Amount, p.PaidAt, context.StaffAccounts.Where(s => s.Id == p.StaffAccountId).Select(s => s.DisplayName).Single()))
             .ToListAsync(cancellationToken);
 
         return new InvoiceDetail(
