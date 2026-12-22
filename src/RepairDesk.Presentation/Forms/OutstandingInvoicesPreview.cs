@@ -1,11 +1,10 @@
 using Microsoft.Reporting.WinForms;
-using RepairDesk.Business;
 using RepairDesk.Presentation.Infrastructure;
 using RepairDesk.Presentation.Reporting;
 
 namespace RepairDesk.Presentation.Forms;
 
-internal sealed class OutstandingInvoicesPreview : Form
+internal sealed class OutstandingInvoicesPreview : AppForm
 {
     private readonly ReportViewer _viewer = new()
     {
@@ -29,24 +28,18 @@ internal sealed class OutstandingInvoicesPreview : Form
     private readonly ToolStripButton _print = new(Strings.ReportPrint) { Enabled = false };
     private readonly ToolStripButton _export = new(Strings.ReportExportPdf) { Enabled = false };
     private readonly ToolStripLabel _loading = new(Strings.Loading);
-    private readonly OutstandingInvoicesReport _data;
-    private readonly DateOnly? _from;
-    private readonly DateOnly? _to;
-    private readonly DateOnly _printDate;
+    private readonly OutstandingInvoicesReportInput _input;
     private bool _exporting;
 
-    public OutstandingInvoicesPreview(OutstandingInvoicesReport data, DateOnly? from, DateOnly? to, DateOnly printDate)
+    public OutstandingInvoicesPreview(OutstandingInvoicesReportInput input)
     {
-        _data = data;
-        _from = from;
-        _to = to;
-        _printDate = printDate;
+        _input = input;
 
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         Text = Strings.ReportOutstanding;
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(960, 720);
-        RightToLeft = RightToLeft.Yes;
-        RightToLeftLayout = true;
 
         var actions = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
         actions.Items.AddRange([_print, _export, _loading]);
@@ -57,7 +50,16 @@ internal sealed class OutstandingInvoicesPreview : Form
         {
             e.Handled = true;
             FailureLog.Write("report preview", e.Exception);
-            BeginInvoke(() => DialogResult = DialogResult.Abort);
+            if (Disposing || IsDisposed || !IsHandleCreated) return;
+
+            try
+            {
+                BeginInvoke(() => DialogResult = DialogResult.Abort);
+            }
+            catch (InvalidOperationException) when (Disposing || IsDisposed || !IsHandleCreated)
+            {
+                // The preview closed after the handle check.
+            }
         };
         _viewer.StatusChanged += (_, _) => UpdateActions();
         _print.Click += (_, _) => PrintReport();
@@ -72,7 +74,13 @@ internal sealed class OutstandingInvoicesPreview : Form
         // SetParameters compiles expressions. Only the local report is used on the
         // worker, before the form is shown and the viewer can access it.
         var report = _viewer.LocalReport;
-        return Task.Run(() => OutstandingInvoicesRenderer.Bind(report, _data, _from, _to, _printDate));
+        return Task.Run(() => OutstandingInvoicesRenderer.Bind(report, _input));
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if (_exporting) e.Cancel = true;
     }
 
     private void UpdateActions()
@@ -101,23 +109,24 @@ internal sealed class OutstandingInvoicesPreview : Form
         using var dialog = new SaveFileDialog
         {
             Title = Strings.ReportExportPdf,
-            Filter = "مستند PDF (*.pdf)|*.pdf",
+            Filter = Strings.PdfFileFilter,
             DefaultExt = "pdf",
             FileName = Strings.ReportOutstanding,
         };
 
-        _exporting = true;
-        UpdateActions();
         try
         {
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            var (pdf, _) = await OutstandingInvoicesRenderer.RenderPdfAsync(_data, _from, _to, _printDate);
-            if (!IsDisposed) await File.WriteAllBytesAsync(dialog.FileName, pdf);
+
+            _exporting = true;
+            UpdateActions();
+            var (pdf, _) = await OutstandingInvoicesRenderer.RenderPdfAsync(_input);
+            await File.WriteAllBytesAsync(dialog.FileName, pdf);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             FailureLog.Write("report PDF export", ex);
-            if (!IsDisposed) Dialogs.Error(this, Strings.ReportExportFailed);
+            Dialogs.Error(this, Strings.ReportExportFailed);
         }
         finally
         {

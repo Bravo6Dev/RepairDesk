@@ -126,7 +126,6 @@ After login, the maximized window opens on the dashboard. Select the RepairDesk 
 | Tests | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Tests | xunit | 2.9.3 |
 | Tests | xunit.runner.visualstudio | 3.1.5 |
-| Tests (Linux only) | [SkiaSharp.NativeAssets.Linux.NoDependencies](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.159.0) | 4.159.0 |
 | Tool | dotnet-ef | 10.0.16 |
 | Docker | postgres | 18.7 |
 

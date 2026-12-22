@@ -6,12 +6,13 @@ namespace RepairDesk.Tests.Unit;
 public class OutstandingInvoicesRendererTests
 {
     [Fact]
-    public void NoMatchingInvoicesProducePdfWithoutWarnings()
+    public async Task NoMatchingInvoicesProducePdfWithoutWarnings()
     {
-        var (pdf, warnings) = OutstandingInvoicesRenderer.Render(
+        var input = new OutstandingInvoicesReportInput(
             new OutstandingInvoicesReport([]),
             new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), new DateOnly(2026, 12, 23));
 
+        var (pdf, warnings) = await OutstandingInvoicesRenderer.RenderPdfAsync(input);
         Assert.True(pdf.AsSpan().StartsWith("%PDF-"u8));
         Assert.Empty(warnings);
     }
@@ -21,7 +22,7 @@ public class OutstandingInvoicesRendererTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public void OutstandingInvoicesProducePdfWithoutWarnings(bool hasStartDate, bool hasEndDate)
+    public async Task OutstandingInvoicesProducePdfWithoutWarnings(bool hasStartDate, bool hasEndDate)
     {
         var data = new OutstandingInvoicesReport(
         [
@@ -31,12 +32,13 @@ public class OutstandingInvoicesRendererTests
                 new DateTime(2026, 12, 3, 8, 0, 0, DateTimeKind.Utc), 250m, 0m),
         ]);
 
-        var (pdf, warnings) = OutstandingInvoicesRenderer.Render(
+        var input = new OutstandingInvoicesReportInput(
             data,
             hasStartDate ? new DateOnly(2026, 12, 1) : null,
             hasEndDate ? new DateOnly(2026, 12, 31) : null,
             new DateOnly(2026, 12, 23));
 
+        var (pdf, warnings) = await OutstandingInvoicesRenderer.RenderPdfAsync(input);
         Assert.True(pdf.AsSpan().StartsWith("%PDF-"u8));
         Assert.Empty(warnings);
     }

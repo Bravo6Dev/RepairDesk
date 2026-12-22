@@ -304,6 +304,8 @@ internal static class Strings
     public const string ReportPrint = "طباعة";
     public const string ReportPrintFailed = "تعذرت طباعة التقرير. تحقق من الطابعة ثم حاول مرة أخرى.";
     public const string ReportExportPdf = "حفظ بصيغة PDF";
+    public const string PdfDocument = "مستند PDF";
+    public const string PdfFileFilter = PdfDocument + " (*.pdf)|*.pdf";
     public const string ReportExportFailed = "تعذر حفظ التقرير بصيغة PDF. حاول مرة أخرى.";
     public const string ReportTotalPrefix = "الإجمالي: ";
 

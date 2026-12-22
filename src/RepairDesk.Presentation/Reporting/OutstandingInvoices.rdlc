@@ -33,6 +33,11 @@
     </DataSet>
   </DataSets>
   <ReportParameters>
+    <ReportParameter Name="AppName">
+      <DataType>String</DataType>
+      <Prompt>AppName</Prompt>
+      <Hidden>true</Hidden>
+    </ReportParameter>
     <ReportParameter Name="FromDate">
       <DataType>String</DataType>
       <AllowBlank>true</AllowBlank>
@@ -469,7 +474,7 @@
             <Paragraph>
               <TextRuns>
                 <TextRun>
-                  <Value>ريبير ديسك</Value>
+                  <Value>=Parameters!AppName.Value</Value>
                   <Style>
                     <FontFamily>Tahoma</FontFamily>
                     <FontSize>11pt</FontSize>

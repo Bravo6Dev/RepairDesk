@@ -76,7 +76,7 @@ internal sealed class ArabicReportViewerMessages : IReportViewerMessages4
     public string HideParameterAreaButtonToolTip => "إخفاء خيارات التقرير";
 
     public string GetLocalizedNameForRenderingExtension(string format) =>
-        format == "PDF" ? "مستند PDF" : format;
+        format == "PDF" ? Strings.PdfDocument : format;
 
     public string ParameterMissingSelectionError(string parameterPrompt) => $"اختر قيمة لـ «{parameterPrompt}».";
     public string ParameterMissingValueError(string parameterPrompt) => $"أدخل قيمة لـ «{parameterPrompt}».";

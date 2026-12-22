@@ -2,6 +2,7 @@ using RepairDesk.Business;
 using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Forms;
 using RepairDesk.Presentation.Infrastructure;
+using RepairDesk.Presentation.Reporting;
 
 namespace RepairDesk.Presentation.Controls;
 
@@ -193,7 +194,9 @@ internal sealed class ReportsPage : ShellPage
 
     private async Task PreviewAsync()
     {
-        if (_kind != Kind.Outstanding || _preview.Loading) return;
+        bool CanPreview() => !IsDisposed && Visible && _kind == Kind.Outstanding;
+
+        if (!CanPreview() || _preview.Loading) return;
 
         var (from, to) = (From, To);
         if (from > to)
@@ -209,18 +212,18 @@ internal sealed class ReportsPage : ShellPage
             await Dialogs.RunAsync(this, async () =>
             {
                 var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
-                if (IsDisposed || !Visible || _kind != Kind.Outstanding) return;
+                if (!CanPreview()) return;
 
-                using var preview = new OutstandingInvoicesPreview(
-                    data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
+                var input = new OutstandingInvoicesReportInput(data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
+                using var preview = new OutstandingInvoicesPreview(input);
                 await preview.PrepareAsync();
-                if (IsDisposed || !Visible || _kind != Kind.Outstanding) return;
+                if (!CanPreview()) return;
 
                 if (preview.ShowDialog(this) == DialogResult.Abort)
                     Dialogs.Error(this, Strings.ReportPreviewFailed);
             }, error =>
             {
-                if (!IsDisposed && Visible && _kind == Kind.Outstanding)
+                if (CanPreview())
                     Dialogs.Error(this, error);
             });
         }
@@ -475,7 +478,7 @@ internal sealed class ReportsPage : ShellPage
                             row.InvoiceNumber, row.RepairNumber, row.CustomerName, Day(row.IssuedAtUtc), Format.Money(row.Total), Format.Money(row.PaidAmount), Format.Money(row.Remaining));
                     }
 
-                    SummarizePayments(report.Rows.Sum(r => r.Total), report.Rows.Sum(r => r.PaidAmount), report.TotalRemaining);
+                    SummarizePayments(report.Total, report.PaidAmount, report.TotalRemaining);
                 };
             }
         }

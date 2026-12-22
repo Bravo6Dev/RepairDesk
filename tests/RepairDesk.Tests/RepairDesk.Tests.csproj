@@ -17,10 +17,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\src\RepairDesk.Business\RepairDesk.Business.csproj" />
     <ProjectReference Include="..\..\src\RepairDesk.DataAccess\RepairDesk.DataAccess.csproj" />
