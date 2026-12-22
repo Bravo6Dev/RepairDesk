@@ -10,7 +10,7 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
     private readonly TechnicianService _technicians;
 
     public TechniciansPage(TechnicianService technicians)
-        : this(technicians, Buttons.Default(Strings.Edit), Buttons.DangerText(Strings.Delete)) { }
+        : this(technicians, Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete)) { }
 
     private TechniciansPage(TechnicianService technicians, Button edit, Button delete)
         : base(Strings.TechniciansTitle, Strings.TechnicianSearchHint, Strings.TechnicianNew, Strings.NoTechnicians, edit, delete)

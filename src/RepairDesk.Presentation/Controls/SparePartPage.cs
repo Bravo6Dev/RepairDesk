@@ -38,10 +38,10 @@ internal sealed class SparePartPage : ShellPage
         BackColor = Theme.Colors.AppBackground;
         Padding = new(Theme.Space.Lg);
 
-        var stockIn = Buttons.Primary(Strings.StockIn, "PlusOutlined");
+        var stockIn = Buttons.Primary(Strings.StockIn, OutlineIcons.Add);
         var adjust = Buttons.Default(Strings.StockAdjust);
         var edit = Buttons.Default(Strings.Edit);
-        var delete = Buttons.DangerText(Strings.Delete);
+        var delete = Buttons.Danger(Strings.Delete);
         var actions = ListControls.Row(Theme.Sizes.ControlHeight, _identity, stockIn, adjust, edit, delete);
         var metrics = ListControls.Row(Theme.Sizes.PageHeader, _quantity, _minimum, _purchase, _selling, _badge);
         metrics.Dock = DockStyle.Bottom;
@@ -50,7 +50,7 @@ internal sealed class SparePartPage : ShellPage
         _badge.Paint += (_, e) =>
         {
             if (_part != null)
-                InventoryPage.StockBadge(_part.Quantity, _part.IsLowStock).Paint(_badge, e.Graphics, _badge.ClientRectangle);
+                StatusBadge.Stock(_part.Quantity, _part.IsLowStock).Paint(_badge, e.Graphics, _badge.ClientRectangle);
         };
 
         var title = new Label
@@ -155,24 +155,12 @@ internal sealed class SparePartPage : ShellPage
         {
             var delta = movement.QuantityDelta.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);
             _grid.Rows.Add("\u200e" + Format.Date(movement.CreatedAtUtc.ToLocalTime(), includeTime: true),
-                MovementBadge(movement.Type), "\u200e" + delta, movement.Reason ?? "", movement.StaffDisplayName);
+                StatusBadge.Movement(movement.Type), "\u200e" + delta, movement.Reason ?? "", movement.StaffDisplayName);
         }
         _grid.Visible = movements.Count > 0;
         if (movements.Count == 0)
             _empty.Display(Strings.NoMovements, Strings.StockIn, () => ChangeStock(false));
         else _empty.Hide();
-    }
-
-    private static StatusBadge MovementBadge(StockMovementType type)
-    {
-        var text = Strings.MovementTypeName(type);
-        return type switch
-        {
-            StockMovementType.StockIn => new(text, Theme.Colors.Success, Theme.Colors.SuccessTint),
-            StockMovementType.Return => new(text, Theme.Colors.Info, Theme.Colors.InfoTint),
-            StockMovementType.RepairConsumption => new(text, Theme.Colors.Brown800, Theme.Colors.Brown100),
-            _ => new(text, Theme.Colors.Warning, Theme.Colors.WarningTint),
-        };
     }
 
     protected override void Dispose(bool disposing)

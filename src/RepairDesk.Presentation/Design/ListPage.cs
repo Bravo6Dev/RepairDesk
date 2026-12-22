@@ -43,7 +43,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
         AutoScaleMode = AutoScaleMode.Dpi;
         RightToLeft = RightToLeft.Yes;
         BackColor = Theme.Colors.AppBackground;
-        CreateButton = Buttons.Primary(create, "PlusOutlined");
+        CreateButton = Buttons.Primary(create, OutlineIcons.Add);
         var heading = new Label { Text = title, Font = Theme.Type.PageTitle, AutoSize = true, Anchor = AnchorStyles.Left };
         CreateButton.Anchor = AnchorStyles.None;
         var header = ListControls.Row(Theme.Sizes.PageHeader, heading, _count, CreateButton);

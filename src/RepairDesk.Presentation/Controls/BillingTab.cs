@@ -73,7 +73,7 @@ internal sealed class BillingTab : Panel
         var summary = ListControls.Row(Theme.Sizes.NavItem * 2, Labeled(Strings.InvoiceNumber, _number),
             Wrap(_badge), Labeled(Strings.InvoiceTotal, _invoiceTotal), Labeled(Strings.PaidAmount, _paid),
             Labeled(Strings.OutstandingAmount, _outstanding));
-        var delivery = ListControls.Row(Theme.Sizes.NavItem, _deliver, _deliverHint);
+        var delivery = ListControls.Row(Theme.Sizes.ControlHeight, _deliver, _deliverHint);
         _issued = Stack(summary, delivery, Title(Strings.InvoiceLinesTitle), _lines,
             Title(Strings.PaymentsTitle), _payments, _noPayments);
         Controls.AddRange([_issued, _preview]);
@@ -137,12 +137,7 @@ internal sealed class BillingTab : Panel
         _invoiceTotal.Text = Format.Total(i.Total);
         _paid.Text = Format.Total(i.PaidAmount);
         _outstanding.Text = Format.Total(i.Outstanding);
-        _outstanding.ForeColor = i.PaymentStatus switch
-        {
-            InvoicePaymentStatus.Unpaid => Theme.Colors.Error,
-            InvoicePaymentStatus.PartiallyPaid => Theme.Colors.Warning,
-            _ => Theme.Colors.Success,
-        };
+        _outstanding.ForeColor = StatusBadge.Payment(i.PaymentStatus).Ink;
         _lines.Rows.Clear();
         foreach (var l in i.Lines) _lines.Rows.Add(l.PartName, l.Sku, l.Quantity, Format.Money(l.UnitPrice), Format.Money(l.LineTotal));
         _lines.ClearSelection();

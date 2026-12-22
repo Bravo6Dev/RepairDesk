@@ -1,8 +1,4 @@
 using System.Drawing.Drawing2D;
-using RepairDesk.DataAccess.Entities;
-using RepairDesk.Presentation.Infrastructure;
-
-
 namespace RepairDesk.Presentation.Design;
 
 internal sealed class Card : Panel
@@ -22,60 +18,11 @@ internal sealed class Card : Panel
         e.Graphics.Clear(Parent?.BackColor ?? Theme.Colors.AppBackground);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
-        var radius = Theme.ScaleRadius(this);
+        var corners = Theme.ScaleCornerDiameter(this, Theme.Sizes.CardRadius);
         using var fill = new SolidBrush(BackColor);
         using var border = new Pen(Theme.Colors.Border);
-        e.Graphics.FillRoundedRectangle(fill, bounds, radius);
-        e.Graphics.DrawRoundedRectangle(border, bounds, radius);
-    }
-}
-
-internal readonly record struct StatusBadge(string Text, Color Ink, Color Tint, bool Outline = false)
-{
-    public static StatusBadge Repair(RepairStatus status)
-    {
-        var text = Strings.RepairStatusName(status);
-        return status switch
-        {
-            RepairStatus.Received => new(text, Theme.Colors.Brown800, Theme.Colors.Divider),
-            RepairStatus.Diagnosing => new(text, Theme.Colors.Info, Theme.Colors.InfoTint),
-            RepairStatus.AwaitingApproval => new(text, Theme.Colors.Warning, Theme.Colors.WarningTint),
-            RepairStatus.InProgress => new(text, Theme.Colors.Brown800, Theme.Colors.Brown100),
-            RepairStatus.Completed => new(text, Theme.Colors.Success, Theme.Colors.SuccessTint),
-            RepairStatus.Delivered => new(text, Theme.Colors.TextSecondary, Theme.Colors.Surface, Outline: true),
-            _ => new(text, Theme.Colors.Error, Theme.Colors.ErrorTint),
-        };
-    }
-
-    public static StatusBadge Payment(InvoicePaymentStatus status)
-    {
-        var text = Strings.PaymentStatusName(status);
-        return status switch
-        {
-            InvoicePaymentStatus.Unpaid => new(text, Theme.Colors.Error, Theme.Colors.ErrorTint),
-            InvoicePaymentStatus.PartiallyPaid => new(text, Theme.Colors.Warning, Theme.Colors.WarningTint),
-            _ => new(text, Theme.Colors.Success, Theme.Colors.SuccessTint),
-        };
-    }
-
-    public override string ToString() => Text;
-
-    public void Paint(Control grid, Graphics graphics, Rectangle cell)
-    {
-        var font = Theme.Type.Emphasis;
-        var width = Math.Min(cell.Width, TextRenderer.MeasureText(Text, font).Width + Theme.Scale(grid, Theme.Space.Lg));
-        var height = Theme.Scale(grid, Theme.Space.Xl);
-        var bounds = new Rectangle(cell.X + (cell.Width - width) / 2, cell.Y + (cell.Height - height) / 2, width, height);
-        var radius = Theme.ScaleRadius(grid);
-        using var fill = new SolidBrush(Tint);
-        graphics.FillRoundedRectangle(fill, bounds, radius);
-        if (Outline)
-        {
-            using var border = new Pen(Theme.Colors.Border);
-            graphics.DrawRoundedRectangle(border, bounds, radius);
-        }
-        TextRenderer.DrawText(graphics, Text, font, bounds, Ink, TextFormatFlags.RightToLeft |
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        e.Graphics.FillRoundedRectangle(fill, bounds, corners);
+        e.Graphics.DrawRoundedRectangle(border, bounds, corners);
     }
 }
 
@@ -87,20 +34,23 @@ internal static class Grids
         grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Colors.AppBackground;
-        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.Colors.TextPrimary;
-        grid.ColumnHeadersDefaultCellStyle.Padding = grid.DefaultCellStyle.Padding = new Padding(Theme.Space.Xs, 0, Theme.Space.Xs, 0);
+        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Colors.TableHeader;
+        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.Colors.TableHeaderText;
         grid.CellPainting += (_, e) =>
         {
             if (e.RowIndex < 0 || e.Value is not StatusBadge badge) return;
-            e.PaintBackground(e.CellBounds, true);
-            badge.Paint(grid, e.Graphics!, e.CellBounds);
+            e.Paint(e.ClipBounds, e.PaintParts & ~(DataGridViewPaintParts.ContentForeground | DataGridViewPaintParts.Focus));
+            var badgeArea = Rectangle.Inflate(e.CellBounds, -Theme.Scale(grid, Theme.Space.Xs), 0);
+            badge.Paint(grid, e.Graphics!, badgeArea);
+            e.Paint(e.ClipBounds, e.PaintParts & DataGridViewPaintParts.Focus);
             e.Handled = true;
         };
         void ResizeColumns()
         {
             grid.ColumnHeadersHeight = Theme.Scale(grid, Theme.Sizes.GridHeader);
             grid.RowTemplate.Height = Theme.Scale(grid, Theme.Sizes.GridRow);
+            var inset = Theme.Scale(grid, Theme.Sizes.GridInset);
+            grid.ColumnHeadersDefaultCellStyle.Padding = grid.DefaultCellStyle.Padding = new Padding(inset, 0, inset, 0);
             ApplyColumnPriorities(grid);
         }
         grid.Resize += (_, _) => ResizeColumns();
@@ -123,7 +73,7 @@ internal static class Grids
         }
     }
 
-    public static DataGridView CreateBaseGrid() => new()
+    private static DataGridView CreateBaseGrid() => new()
     {
         Dock = DockStyle.Fill,
         ReadOnly = true,
@@ -145,12 +95,13 @@ internal static class Grids
         ColumnHeadersDefaultCellStyle =
         {
             Font = Theme.Type.TableHeader,
-            BackColor = Theme.Colors.AppBackground,
-            ForeColor = Theme.Colors.TextPrimary,
+            BackColor = Theme.Colors.TableHeader,
+            ForeColor = Theme.Colors.TableHeaderText,
         },
         DefaultCellStyle =
         {
             Font = Theme.Type.TableCell,
+            BackColor = Theme.Colors.Surface,
             ForeColor = Theme.Colors.TextPrimary,
             SelectionBackColor = Theme.Colors.Selected,
             SelectionForeColor = Theme.Colors.TextPrimary,

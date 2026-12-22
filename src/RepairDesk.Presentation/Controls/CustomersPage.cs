@@ -9,7 +9,7 @@ internal sealed class CustomersPage : ListPage<CustomerListItem>
     private readonly CustomerService _customers;
 
     public CustomersPage(CustomerService customers, Func<CustomerListItem, Task> open)
-        : this(customers, open, Buttons.Default(Strings.Details), Buttons.Default(Strings.Edit), Buttons.DangerText(Strings.Delete)) { }
+        : this(customers, open, Buttons.Default(Strings.Details), Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete)) { }
 
     private CustomersPage(CustomerService customers, Func<CustomerListItem, Task> open,
         AntdUI.Button details, AntdUI.Button edit, AntdUI.Button delete)

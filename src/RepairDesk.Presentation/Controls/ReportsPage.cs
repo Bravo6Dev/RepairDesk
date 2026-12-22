@@ -251,21 +251,6 @@ internal sealed class ReportsPage : ShellPage
     private static DataGridViewColumn Money(string title, int priority = 0) =>
         Number(Format.MoneyHeader(title), 1.3f, priority);
 
-    private static StatusBadge Badge(RepairStatus status)
-    {
-        var text = Strings.RepairStatusName(status);
-        return status switch
-        {
-            RepairStatus.Received => new(text, Theme.Colors.Brown800, Theme.Colors.Brown100),
-            RepairStatus.Diagnosing => new(text, Theme.Colors.Info, Theme.Colors.InfoTint),
-            RepairStatus.AwaitingApproval => new(text, Theme.Colors.Warning, Theme.Colors.WarningTint),
-            RepairStatus.InProgress => new(text, Theme.Colors.Brown800, Theme.Colors.Selected),
-            RepairStatus.Completed => new(text, Theme.Colors.Success, Theme.Colors.SuccessTint),
-            RepairStatus.Delivered => new(text, Theme.Colors.TextSecondary, Theme.Colors.Surface, true),
-            _ => new(text, Theme.Colors.Error, Theme.Colors.ErrorTint),
-        };
-    }
-
     private void SummarizePayments(decimal total, decimal paid, decimal remaining) =>
         _summary.Text = $"{Strings.TotalLabel} {Format.Total(total)}    {Strings.PaidLabel} {Format.Total(paid)}    {Strings.RemainingLabel} {Format.Total(remaining)}";
 
@@ -350,7 +335,7 @@ internal sealed class ReportsPage : ShellPage
                     _summary.Text = $"{Strings.RepairsCount} {rows.Sum(r => r.Count)}";
                     foreach (var row in rows)
                     {
-                        _grid.Rows.Add(Badge(row.Status), row.Count);
+                        _grid.Rows.Add(StatusBadge.Repair(row.Status), row.Count);
                     }
                 };
             }
@@ -403,7 +388,7 @@ internal sealed class ReportsPage : ShellPage
                     foreach (var row in report.Repairs)
                     {
                         _grid.Rows.Add(
-                            row.RepairNumber, row.DeviceName, Badge(row.Status), Day(row.ReceivedAtUtc),
+                            row.RepairNumber, row.DeviceName, StatusBadge.Repair(row.Status), Day(row.ReceivedAtUtc),
                             Day(row.CompletedAtUtc), Day(row.DeliveredAtUtc), row.InvoiceNumber ?? "-", row.InvoiceTotal is { } t ? Format.Money(t) : "-");
                     }
 

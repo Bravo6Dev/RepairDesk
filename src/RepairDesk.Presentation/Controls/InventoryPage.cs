@@ -15,7 +15,7 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
         {
             Text = Strings.LowStockOnly, Checked = lowOnly, AutoSize = true,
             Margin = new Padding(Theme.Space.Sm),
-        }, Buttons.Default(Strings.OpenPart), Buttons.DangerText(Strings.Delete)) { }
+        }, Buttons.Default(Strings.OpenPart), Buttons.Danger(Strings.Delete)) { }
 
     private InventoryPage(MainForm shell, InventoryService inventory, int staffAccountId, CheckBox lowOnly, Button open, Button delete)
         : base(Strings.InventoryTitle, Strings.InventorySearchHint, Strings.SparePartNew, Strings.NoSpareParts,
@@ -74,12 +74,7 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
 
     protected override object[] Cells(SparePartListItem item) =>
         [item.Name, item.Sku, item.Category, Format.Money(item.SellingPrice), item.Quantity, item.MinStock,
-            StockBadge(item.Quantity, item.IsLowStock)];
-
-    internal static StatusBadge StockBadge(int quantity, bool low) => quantity == 0
-        ? new(Strings.StockOut, Theme.Colors.Error, Theme.Colors.ErrorTint)
-        : low ? new(Strings.StockLow, Theme.Colors.Warning, Theme.Colors.WarningTint)
-              : new(Strings.StockOk, Theme.Colors.Success, Theme.Colors.SuccessTint);
+            StatusBadge.Stock(item.Quantity, item.IsLowStock)];
 
     internal static ConfirmDialog ConfirmDelete(InventoryService inventory, int id, string name, uint version)
         => new(Strings.DeletePart, string.Format(Strings.SparePartDeleteConfirm, name), Strings.Delete,

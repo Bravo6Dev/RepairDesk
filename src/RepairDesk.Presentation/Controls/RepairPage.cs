@@ -33,7 +33,7 @@ internal sealed class RepairPage : ShellPage
     private readonly Button _primary = Buttons.Primary("");
     private readonly Button _revise = Buttons.Default(Strings.ReviseEstimate, Theme.Sizes.ButtonCompact);
     private readonly Button _reopen = Buttons.Default(Strings.ReopenRepair, Theme.Sizes.ButtonCompact);
-    private readonly Button _cancel = Buttons.DangerText(Strings.CancelRepair);
+    private readonly Button _cancel = Buttons.Danger(Strings.CancelRepair);
     private readonly Label _hint = Caption(Strings.AssignFirst);
     private readonly InlineAlert _error = new();
     private readonly TableLayoutPanel _steps = ListControls.Row(Theme.Sizes.PageHeader, Strings.RepairSteps.Select(Caption).ToArray());

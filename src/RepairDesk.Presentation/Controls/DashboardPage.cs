@@ -10,7 +10,7 @@ internal sealed class DashboardPage : ShellPage
     private readonly Panel _body = new() { Dock = DockStyle.Fill, AutoScroll = true };
     private readonly EmptyState _failure = new();
     private readonly LoadingOverlay _loading;
-    private readonly AntdUI.Button _refresh = Buttons.Primary(Strings.Refresh, "ReloadOutlined");
+    private readonly AntdUI.Button _refresh = Buttons.Primary(Strings.Refresh, OutlineIcons.Refresh);
 
     public DashboardPage(DashboardService dashboard, Func<DateOnly?, RepairStatus?, Task> repairs,
         Func<(DateOnly First, DateOnly Last), Task> revenue, Func<Task> lowStock)
@@ -60,7 +60,8 @@ internal sealed class DashboardPage : ShellPage
             var first = new DateOnly(last.Year, last.Month, 1);
             var cards = new TableLayoutPanel
             {
-                Dock = DockStyle.Top, Height = Theme.Scale(this, Theme.Sizes.KpiCardHeight), ColumnCount = 4, RowCount = 1,
+                Dock = DockStyle.Top, Height = Theme.Scale(this, Theme.Sizes.KpiCardHeight + 2 * Theme.Space.Xs),
+                ColumnCount = 4, RowCount = 1,
             };
             for (var i = 0; i < 4; i++) cards.ColumnStyles.Add(new(SizeType.Percent, 25));
             cards.Controls.AddRange([
@@ -184,7 +185,7 @@ internal sealed class DashboardPage : ShellPage
 
     private Card Metric(string title, string value, Func<Task> open, string? caption = null)
     {
-        var card = new Card { Padding = new(1), Margin = new(Theme.Scale(this, Theme.Space.Xs)) };
+        var card = new Card { Padding = new(Theme.Scale(this, Theme.Space.Xs)), Margin = new(Theme.Scale(this, Theme.Space.Xs)) };
         var button = ChartButton($"{title} {value} {caption}", open);
         button.Paint += (_, e) =>
         {

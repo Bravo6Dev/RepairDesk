@@ -12,7 +12,7 @@ internal partial class AuthForm : AppForm
         brand.Margin = nameLabel.Margin = Padding.Empty;
         icon.Margin = new Padding(Theme.Space.Sm, 0, 0, 0);
         icon.Size = new Size(Theme.Space.Xxl, Theme.Space.Xxl);
-        ListControls.SetIcon(icon, "ToolOutlined", Theme.Space.Xl);
+        ListControls.SetIcon(icon, OutlineIcons.Repair, Theme.Space.Xl);
         nameLabel.Text = Strings.AppName;
         nameLabel.Font = Theme.Type.BrandMark;
         nameLabel.ForeColor = Theme.Colors.Primary;

@@ -30,12 +30,7 @@ internal abstract class AppDialog : AppForm
         MinimizeBox = MaximizeBox = ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Theme.Colors.Surface;
-        _primary = Buttons.Primary(verb);
-        if (danger)
-        {
-            _primary.Type = AntdUI.TTypeMini.Error;
-            _primary.BackColor = Theme.Colors.Error;
-        }
+        _primary = danger ? Buttons.Danger(verb, Theme.Sizes.ButtonAction) : Buttons.Primary(verb);
         _primary.Anchor = _cancel.Anchor = AnchorStyles.None;
         _footer = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Xxl,
             new Panel { Dock = DockStyle.Fill }, _primary, _cancel);

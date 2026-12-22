@@ -24,7 +24,7 @@ internal sealed class CustomerPage : ShellPage
     private readonly Label _noRepairs = Caption(Strings.NoRepairs);
     private readonly Button _receive = Buttons.Default(Strings.ReceiveForRepair, Theme.Sizes.ButtonWide);
     private readonly Button _editDevice = Buttons.Default(Strings.Edit);
-    private readonly Button _deleteDevice = Buttons.DangerText(Strings.Delete);
+    private readonly Button _deleteDevice = Buttons.Danger(Strings.Delete);
     private readonly Button _open = Buttons.Default(Strings.OpenRepair);
     private readonly TableLayoutPanel _content = new()
     {
@@ -57,7 +57,7 @@ internal sealed class CustomerPage : ShellPage
 
         var create = Buttons.Default(Strings.CustomerNew);
         var edit = Buttons.Default(Strings.Edit);
-        var delete = Buttons.DangerText(Strings.Delete);
+        var delete = Buttons.Danger(Strings.Delete);
         create.Click += async (_, _) => await EditCustomerAsync(null);
         edit.Click += async (_, _) => await EditCustomerAsync(_detail);
         delete.Click += async (_, _) => await DeleteCustomerAsync();
@@ -72,7 +72,7 @@ internal sealed class CustomerPage : ShellPage
             Grids.Column("model", Strings.Model, 1.5f),
             Grids.Column("serial", Strings.SerialNumber, 1.6f),
             Grids.Number("repairs", Strings.RepairsCount, 1.4f));
-        var add = Buttons.Primary(Strings.DeviceNew, "PlusOutlined");
+        var add = Buttons.Primary(Strings.DeviceNew, OutlineIcons.Add);
         Bind(Keys.Control | Keys.N, add);
         Bind(Keys.Delete, _deleteDevice);
         add.Click += async (_, _) => await EditDeviceAsync(null);

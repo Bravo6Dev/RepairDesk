@@ -1,0 +1,23 @@
+namespace RepairDesk.Presentation.Design;
+
+internal static class OutlineIcons
+{
+    public const string Dashboard = "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z";
+    public const string Repair = "M14 6a5 5 0 0 0-6 6L3 17a2.8 2.8 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-4-4z";
+    public const string Customers = "M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 3a4 4 0 1 0 .01 0M17 4a4 4 0 0 1 0 7M21 21v-2a4 4 0 0 0-3-4";
+    public const string Stock = "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5";
+    public const string Person = "M12 3a4 4 0 1 0 .01 0M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2";
+    public const string Reports = "M4 3v18h17M8 16v-5M13 16V5M18 16V9";
+    public const string Add = "M12 5v14M5 12h14";
+    public const string Search = "M10 3a7 7 0 1 0 .01 0M15 15l6 6";
+    public const string Menu = "M4 6h16M4 12h16M4 18h16";
+    public const string Refresh = "M20 7a8 8 0 1 0 0 10M20 3v5h-5";
+    public const string Logout = "M10 4H4v16h6M9 12h12m-4-4 4 4-4 4";
+    public const string Settings = "M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4";
+
+    public static Bitmap? Render(string path, int size, Color ink) =>
+        AntdUI.SvgExtend.SvgToBmp(Svg(path, ink), size, size, null);
+
+    public static string Svg(string path, Color ink) =>
+        $"""<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="{path}" fill="none" stroke="#{ink.R:X2}{ink.G:X2}{ink.B:X2}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>""";
+}

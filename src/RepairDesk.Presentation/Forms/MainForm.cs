@@ -41,37 +41,37 @@ internal sealed partial class MainForm : AppForm
         _back.LinkClicked += async (_, _) => await BackAsync();
         contentPanel.Controls.Add(_back);
         contentPanel.Controls.Add(_success);
-        var toggle = new SidebarButton(Strings.AppName, "MenuOutlined")
+        var toggle = new SidebarButton(Strings.AppName, OutlineIcons.Menu)
         {
             Font = Theme.Type.SectionTitle,
         };
         navPanel.Controls.Add(toggle);
-        var home = AddModule(Strings.Dashboard, "DashboardOutlined");
-        var repairNav = AddModule(Strings.Repairs, "ToolOutlined",
+        var home = AddModule(Strings.Dashboard, OutlineIcons.Dashboard);
+        var repairNav = AddModule(Strings.Repairs, OutlineIcons.Repair,
             () => new RepairsPage(repairs, OpenRepair, () => Receive()));
-        AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, item =>
+        AddModule(Strings.Customers, OutlineIcons.Customers, () => new CustomersPage(customers, item =>
             OpenCustomer(item.Id, item.FullName)));
-        var stockNav = AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, _session.StaffAccountId));
-        AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
-        var reportNav = AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
+        var stockNav = AddModule(Strings.Inventory, OutlineIcons.Stock, () => new InventoryPage(this, inventory, _session.StaffAccountId));
+        AddModule(Strings.Technicians, OutlineIcons.Person, () => new TechniciansPage(technicians));
+        var reportNav = AddModule(Strings.Reports, OutlineIcons.Reports, () => new ReportsPage(reportQueries, repairs, customers));
 
         home.Click += async (_, _) => await SwitchModuleAsync(home, CreateDashboard);
 
-        var logout = new SidebarButton(Strings.Logout, "LogoutOutlined")
+        var logout = new SidebarButton(Strings.Logout, OutlineIcons.Logout)
         {
-            Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
+            Dock = DockStyle.Bottom, ForeColor = Theme.Colors.SidebarText,
         };
         logout.Click += (_, _) => DialogResult = DialogResult.Retry;
         navPanel.Controls.Add(logout);
         var user = new Label
         {
-            Text = _session.DisplayName, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
+            Text = _session.DisplayName, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.SidebarText,
             TextAlign = ContentAlignment.MiddleCenter,
             AutoEllipsis = true, UseMnemonic = false,
         };
         navPanel.Controls.Add(user);
         user.BringToFront();
-        AddModule(Strings.Settings, "SettingOutlined", () => new SettingsPage(this, auth, _session, UpdateSession));
+        AddModule(Strings.Settings, OutlineIcons.Settings, () => new SettingsPage(this, auth, _session, UpdateSession));
         logout.TabIndex = navPanel.Controls.Count;
         toggle.Click += (_, _) =>
         {

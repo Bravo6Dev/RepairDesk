@@ -8,9 +8,9 @@ namespace RepairDesk.Presentation.Controls;
 internal sealed class RepairsPage : ListPage<RepairListItem>
 {
     private readonly RepairService _repairs;
-    private readonly Button _active = Buttons.Default(Strings.ActiveFilter);
-    private readonly Button _all = Buttons.Default(Strings.AllFilter);
-    private readonly Button _chip = Buttons.Default(Strings.MonthChip, Theme.Sizes.ChipWidth);
+    private readonly Button _active = Buttons.Filter(Strings.ActiveFilter);
+    private readonly Button _all = Buttons.Filter(Strings.AllFilter);
+    private readonly Button _chip = Buttons.Filter(Strings.MonthChip, Theme.Sizes.ChipWidth);
     private readonly (Button Button, RepairStatus? Status)[] _filters;
     private readonly DateOnly? _completedMonth;
     private readonly RepairStatus? _chipStatus;
@@ -38,9 +38,9 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         _filters =
         [
             (_active, null),
-            (Buttons.Default(Strings.RepairStatusName(RepairStatus.AwaitingApproval), Theme.Sizes.ButtonFilterLarge), RepairStatus.AwaitingApproval),
-            (Buttons.Default(Strings.RepairStatusName(RepairStatus.InProgress), Theme.Sizes.ButtonFilterMedium), RepairStatus.InProgress),
-            (Buttons.Default(Strings.CompletedCount, Theme.Sizes.ButtonFilterSmall), RepairStatus.Completed),
+            (Buttons.Filter(Strings.RepairStatusName(RepairStatus.AwaitingApproval), Theme.Sizes.ButtonFilterLarge), RepairStatus.AwaitingApproval),
+            (Buttons.Filter(Strings.RepairStatusName(RepairStatus.InProgress), Theme.Sizes.ButtonFilterMedium), RepairStatus.InProgress),
+            (Buttons.Filter(Strings.CompletedCount, Theme.Sizes.ButtonFilterSmall), RepairStatus.Completed),
             (_all, null),
         ];
         _selected = completedMonth.HasValue ? _chip : _active;
@@ -57,7 +57,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         }
         _chip.Visible = _selected == _chip;
         _chip.Click += (_, _) => ClearChip();
-        AddFilterRow(ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Md,
+        AddFilterRow(ListControls.Row(Theme.Sizes.FilterButtonHeight + Theme.Space.Md,
             [_chip, .._filters.Select(f => f.Button)]));
         CreateButton.Click += (_, _) => receive();
         details.Click += (_, _) =>
