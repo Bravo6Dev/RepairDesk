@@ -680,6 +680,10 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("phone_number");
 
+                    b.Property<byte[]>("ProfilePhoto")
+                        .HasColumnType("bytea")
+                        .HasColumnName("profile_photo");
+
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()

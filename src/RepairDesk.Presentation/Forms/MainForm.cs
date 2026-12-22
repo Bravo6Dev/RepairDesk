@@ -19,16 +19,18 @@ internal sealed partial class MainForm : AppForm
         ForeColor = Theme.Colors.Success, BackColor = Theme.Colors.SuccessTint, Font = Theme.Type.Emphasis,
     };
     private readonly System.Windows.Forms.Timer _hideSuccess = new() { Interval = 4000 };
+    private StaffSession _session;
     private bool _leaving;
     private bool _closeApproved;
     private SidebarButton? _selected;
     private Rectangle _workingArea;
     private bool _collapsed;
 
-    public MainForm(StaffSession session, CustomerService customers, DeviceService devices,
+    public MainForm(StaffSession session, AuthService auth, CustomerService customers, DeviceService devices,
         TechnicianService technicians, InventoryService inventory, RepairService repairs,
         BillingService billing, DashboardService dashboard, ReportQueries reportQueries)
     {
+        _session = session;
         InitializeComponent();
         Text = Strings.AppTitle;
         _hideSuccess.Tick += (_, _) =>
@@ -49,7 +51,7 @@ internal sealed partial class MainForm : AppForm
             () => new RepairsPage(repairs, OpenRepair, () => Receive()));
         AddModule(Strings.Customers, "TeamOutlined", () => new CustomersPage(customers, item =>
             OpenCustomer(item.Id, item.FullName)));
-        var stockNav = AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, session.StaffAccountId));
+        var stockNav = AddModule(Strings.Inventory, "InboxOutlined", () => new InventoryPage(this, inventory, _session.StaffAccountId));
         AddModule(Strings.Technicians, "UserOutlined", () => new TechniciansPage(technicians));
         var reportNav = AddModule(Strings.Reports, "BarChartOutlined", () => new ReportsPage(reportQueries, repairs, customers));
 
@@ -57,18 +59,20 @@ internal sealed partial class MainForm : AppForm
 
         var logout = new SidebarButton(Strings.Logout, "LogoutOutlined")
         {
-            Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100, TabIndex = navPanel.Controls.Count,
+            Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
         };
         logout.Click += (_, _) => DialogResult = DialogResult.Retry;
         navPanel.Controls.Add(logout);
         var user = new Label
         {
-            Text = session.DisplayName, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
+            Text = _session.DisplayName, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.Brown100,
             TextAlign = ContentAlignment.MiddleCenter,
             AutoEllipsis = true, UseMnemonic = false,
         };
         navPanel.Controls.Add(user);
         user.BringToFront();
+        AddModule(Strings.Settings, "SettingOutlined", () => new SettingsPage(this, auth, _session, UpdateSession));
+        logout.TabIndex = navPanel.Controls.Count;
         toggle.Click += (_, _) =>
         {
             _collapsed = !_collapsed;
@@ -80,15 +84,22 @@ internal sealed partial class MainForm : AppForm
             home.PerformClick();
         };
         DpiChanged += (_, _) => BeginInvoke(UpdateSidebar);
+        ClientSizeChanged += (_, _) => UpdateSidebar();
+
+        void UpdateSession(StaffSession updated)
+        {
+            _session = updated;
+            user.Text = updated.DisplayName;
+        }
 
         ShellPage CreateDashboard() => new DashboardPage(dashboard,
             (month, status) => SwitchModuleAsync(repairNav, () => new RepairsPage(repairs, OpenRepair, () => Receive(), month, status)),
             period => SwitchModuleAsync(reportNav, () => new ReportsPage(reportQueries, repairs, customers, ReportsPage.Kind.Revenue, period)),
-            () => SwitchModuleAsync(stockNav, () => new InventoryPage(this, inventory, session.StaffAccountId, lowOnly: true)));
+            () => SwitchModuleAsync(stockNav, () => new InventoryPage(this, inventory, _session.StaffAccountId, lowOnly: true)));
 
         void Receive(CustomerDetail? customer = null, DeviceSummary? device = null)
         {
-            using var dialog = new ReceptionDialog(repairs, customers, devices, session.StaffAccountId, customer, device);
+            using var dialog = new ReceptionDialog(repairs, customers, devices, _session.StaffAccountId, customer, device);
             if (dialog.ShowDialog(this) == DialogResult.OK) OpenRepair(dialog.CreatedId);
         }
 
@@ -97,7 +108,7 @@ internal sealed partial class MainForm : AppForm
 
         async void OpenRepair(int repairId) =>
             await PushAsync(Strings.RepairDetailsTitle, () => new RepairPage(this, repairs, technicians, devices,
-                inventory, billing, repairId, session.StaffAccountId, OpenCustomer));
+                inventory, billing, repairId, _session.StaffAccountId, OpenCustomer));
 
         void UpdateSidebar()
         {
@@ -109,9 +120,13 @@ internal sealed partial class MainForm : AppForm
             _back.Height = Theme.Scale(this, Theme.Sizes.ControlHeight);
             _success.Height = Theme.Scale(this, Theme.Sizes.NavItem);
             toggle.AccessibleName = _collapsed ? Strings.Expand : Strings.Collapse;
-            foreach (var button in navPanel.Controls.OfType<SidebarButton>())
+            var buttons = navPanel.Controls.OfType<SidebarButton>().ToArray();
+            var availableHeight = navPanel.ClientSize.Height - toggle.Height - user.Height;
+            var buttonHeight = Math.Clamp(availableHeight / (buttons.Length - 1),
+                Theme.Scale(this, Theme.Sizes.CompactButtonHeight), Theme.Scale(this, Theme.Sizes.NavItem));
+            foreach (var button in buttons)
             {
-                if (button != toggle) button.Height = Theme.Scale(this, Theme.Sizes.NavItem);
+                if (button != toggle) button.Height = buttonHeight;
                 tips.SetToolTip(button, button == toggle ? toggle.AccessibleName : _collapsed ? button.Text : null);
             }
         }

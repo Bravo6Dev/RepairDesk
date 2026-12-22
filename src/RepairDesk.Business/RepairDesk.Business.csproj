@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RepairDesk.DataAccess\RepairDesk.DataAccess.csproj" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
   </ItemGroup>
 
 </Project>

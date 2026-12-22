@@ -27,6 +27,7 @@ public class StaffAccount
     public byte[] PasswordSalt { get; private set; }
     public int Iterations { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public byte[]? ProfilePhoto { get; private set; }
 
     public static string? NormalizePhoneNumber(string? phoneNumber)
     {
@@ -53,11 +54,7 @@ public class StaffAccount
 
     public static StaffAccount Create(string displayName, string phoneNumber, string password, DateTime createdAtUtc)
     {
-        var name = displayName.Trim();
-        if (name.Length == 0 || name.Length > MaxDisplayNameLength)
-        {
-            throw new ArgumentException($"Display name must be 1-{MaxDisplayNameLength} characters.", nameof(displayName));
-        }
+        var name = RequireDisplayName(displayName);
 
         var normalizedPhone = NormalizePhoneNumber(phoneNumber)
             ?? throw new ArgumentException("Enter a local Libyan mobile phone number.", nameof(phoneNumber));
@@ -72,18 +69,94 @@ public class StaffAccount
             throw new ArgumentException("Timestamp must be UTC.", nameof(createdAtUtc));
         }
 
-        var hashed = PasswordHasher.Hash(password);
-        return new StaffAccount
+        var account = new StaffAccount
         {
             DisplayName = name,
             PhoneNumber = normalizedPhone,
-            PasswordHash = hashed.Hash,
-            PasswordSalt = hashed.Salt,
-            Iterations = hashed.Iterations,
             CreatedAt = createdAtUtc,
         };
+        account.SetPassword(password);
+        return account;
     }
 
     public bool VerifyPassword(string password) =>
         PasswordHasher.Verify(password, PasswordHash, PasswordSalt, Iterations);
+
+    public void Rename(string displayName) => DisplayName = RequireDisplayName(displayName);
+
+    public void ChangeProfilePhoto(byte[]? processedPhoto) => ProfilePhoto = processedPhoto;
+
+    public bool TryChangePhoneNumber(string phoneNumber, string? currentPassword)
+    {
+        var normalizedPhone = NormalizePhoneNumber(phoneNumber)
+            ?? throw new ArgumentException("Enter a local Libyan mobile phone number.", nameof(phoneNumber));
+        if (normalizedPhone == PhoneNumber)
+        {
+            return true;
+        }
+
+        if (currentPassword is null || currentPassword.Length is < MinPasswordLength or > MaxPasswordLength
+            || !VerifyPassword(currentPassword))
+        {
+            return false;
+        }
+
+        PhoneNumber = normalizedPhone;
+        return true;
+    }
+
+    private static string RequireDisplayName(string displayName)
+    {
+        var name = displayName?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > MaxDisplayNameLength)
+        {
+            throw new ArgumentException($"Display name must be 1-{MaxDisplayNameLength} characters.", nameof(displayName));
+        }
+
+        return name;
+    }
+
+    public PasswordChangeResult ChangePassword(string? currentPassword, string? newPassword, string? confirmation)
+    {
+        if (currentPassword is not { Length: >= MinPasswordLength and <= MaxPasswordLength }
+            || !VerifyPassword(currentPassword))
+        {
+            return PasswordChangeResult.IncorrectCurrentPassword;
+        }
+
+        if (newPassword is not { Length: >= MinPasswordLength and <= MaxPasswordLength })
+        {
+            return PasswordChangeResult.InvalidLength;
+        }
+
+        if (newPassword != confirmation)
+        {
+            return PasswordChangeResult.ConfirmationMismatch;
+        }
+
+        if (newPassword == currentPassword)
+        {
+            return PasswordChangeResult.ReusedPassword;
+        }
+
+        SetPassword(newPassword);
+        return PasswordChangeResult.Changed;
+    }
+
+    private void SetPassword(string password)
+    {
+        var hashed = PasswordHasher.Hash(password);
+        PasswordHash = hashed.Hash;
+        PasswordSalt = hashed.Salt;
+        Iterations = hashed.Iterations;
+    }
+
+    public enum PasswordChangeResult
+    {
+        Changed,
+        IncorrectCurrentPassword,
+        InvalidLength,
+        ConfirmationMismatch,
+        ReusedPassword,
+    }
 }
