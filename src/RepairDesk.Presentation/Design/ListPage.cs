@@ -104,6 +104,8 @@ internal abstract class ListPage<T> : ShellPage where T : class
         return true;
     }
 
+    public override void OnReturned() => RefreshList();
+
     protected abstract Task<IReadOnlyList<T>> LoadItemsAsync(string term, CancellationToken token);
     protected abstract int Id(T item);
     protected abstract object[] Cells(T item);
@@ -154,6 +156,12 @@ internal abstract class ListPage<T> : ShellPage where T : class
         if (_loading) return;
         var term = _search.Text;
         var selectedId = Selected is { } current ? Id(current) : (int?)null;
+        var selectedColumn = Grid.CurrentCell?.ColumnIndex ?? -1;
+        var firstRow = Grid.FirstDisplayedScrollingRowIndex;
+        var firstId = firstRow >= 0 && Grid.Rows[firstRow].Tag is T first ? Id(first) : (int?)null;
+        var horizontalOffset = Grid.HorizontalScrollingOffset;
+        DataGridViewRow? selection = null;
+        var restoredFirstRow = -1;
         Grid.Rows.Clear();
         _count.Text = $"({items.Count})";
         if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
@@ -170,10 +178,20 @@ internal abstract class ListPage<T> : ShellPage where T : class
             {
                 var row = Grid.Rows[Grid.Rows.Add(Cells(item))];
                 row.Tag = item;
-                if (Id(item) == selectedId) Grid.CurrentCell = row.Cells[0];
+                var id = Id(item);
+                if (id == selectedId) selection = row;
+                if (id == firstId) restoredFirstRow = row.Index;
             }
         }
         Grid.Visible = items.Count > 0;
+        if (selection != null)
+        {
+            var column = selectedColumn >= 0 && Grid.Columns[selectedColumn].Visible
+                ? Grid.Columns[selectedColumn] : Grid.Columns.GetFirstColumn(DataGridViewElementStates.Visible);
+            if (column != null) Grid.CurrentCell = selection.Cells[column.Index];
+        }
+        if (restoredFirstRow >= 0) Grid.FirstDisplayedScrollingRowIndex = restoredFirstRow;
+        if (horizontalOffset > 0 && items.Count > 0) Grid.HorizontalScrollingOffset = horizontalOffset;
         UpdateActions();
     }
 

@@ -6,6 +6,15 @@ namespace RepairDesk.Tests.Unit;
 public class FormatTests
 {
     [Theory]
+    [InlineData(21, "الثلاثاء، 22 ديسمبر 2026")]
+    [InlineData(22, "الأربعاء، 23 ديسمبر 2026")]
+    public void ShellDate_ShowsTheArabicGregorianDateInTripoli(int utcHour, string expected)
+    {
+        var utc = new DateTime(2026, 12, 22, utcHour, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(expected, Format.ShellDate(utc));
+    }
+
+    [Theory]
     [InlineData("12.5", 12.5)]
     [InlineData(" 0 ", 0)]
     [InlineData("999999999.999", 999999999.999)]

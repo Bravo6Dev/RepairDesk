@@ -67,8 +67,6 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         };
     }
 
-    public override void OnReturned() => RefreshList();
-
     protected override void ShowLoadFailure(string error)
     {
         _results = null;

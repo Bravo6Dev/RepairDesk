@@ -50,6 +50,9 @@ internal static class Theme
         public static readonly Color Sidebar = Hex(0x30231E);
         public static readonly Color SidebarHover = Hex(0x49372F);
         public static readonly Color SidebarText = Hex(0xE7DBD3);
+        public static readonly Color SidebarCaption = Hex(0xB29A8B);
+        public static readonly Color SidebarDivider = Hex(0x55443A);
+        public static readonly Color SidebarLogo = Hex(0xBD8E6D);
         public static readonly Color Avatar = Hex(0xEEDED0);
         public static readonly Color TextPrimary = Hex(0x352B26);
         public static readonly Color TextSecondary = Hex(0x8B7C72);
@@ -87,7 +90,7 @@ internal static class Theme
         public const int ControlHeight = 46, CompactButtonHeight = 32, FilterButtonHeight = 38;
         public const int GridRow = 59, GridHeader = 49, GridInset = 17;
         public const int BadgeHeight = 28, BadgeInset = 10, BadgeGap = 6, BadgeDot = 6;
-        public const int Sidebar = 200, Rail = 64, NavItem = 44, PageHeader = 56;
+        public const int Sidebar = 204, Rail = 64, NavItem = 44, ShellHeader = 64, PageHeader = 56;
         public const int BadgeWidth = 132, MenuWidth = 164, ListBoxHeight = 160;
         public const int ButtonCompact = 116, ButtonWide = 140, ButtonAction = 144, ButtonLong = 160;
         public const int ButtonShort = 76, ButtonFilterSmall = 112, ButtonFilterMedium = 128, ButtonFilterLarge = 156, TabWidth = 164, ChipWidth = 184;

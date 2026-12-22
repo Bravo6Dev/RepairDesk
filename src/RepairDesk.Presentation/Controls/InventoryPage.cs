@@ -39,17 +39,9 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
             using var form = new SparePartEditForm(inventory, staffAccountId);
             if (form.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
         };
-        bool returning = false;
-        VisibleChanged += (_, _) =>
-        {
-            if (!Visible || !returning) return;
-            returning = false;
-            RefreshList();
-        };
         open.Click += async (_, _) =>
         {
             if (Selected is not { } item) return;
-            returning = true;
             await shell.PushAsync(item.Name, () => new SparePartPage(shell, inventory, staffAccountId, item.Id));
         };
         delete.Click += (_, _) =>

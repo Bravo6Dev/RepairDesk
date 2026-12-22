@@ -7,11 +7,20 @@ namespace RepairDesk.Presentation.Forms;
 internal sealed partial class MainForm : AppForm
 {
     private readonly Stack<(string Title, ShellPage Page)> _history = new();
-    private readonly LinkLabel _back = new()
+    private readonly LinkLabel _location = new()
     {
-        Dock = DockStyle.Top, TextAlign = ContentAlignment.MiddleLeft,
+        Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true,
         LinkColor = Theme.Colors.Primary, ActiveLinkColor = Theme.Colors.PrimaryHover,
-        Font = Theme.Type.Emphasis, Visible = false, UseMnemonic = false,
+        Font = Theme.Type.Emphasis, UseMnemonic = false, Margin = Padding.Empty, TabStop = false,
+    };
+    private readonly Label _date = new()
+    {
+        AutoSize = true, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft,
+        Font = Theme.Type.Caption, ForeColor = Theme.Colors.TextSecondary, Margin = Padding.Empty,
+    };
+    private readonly PictureBox _calendar = new()
+    {
+        Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.CenterImage, Margin = Padding.Empty,
     };
     private readonly Label _success = new()
     {
@@ -19,12 +28,12 @@ internal sealed partial class MainForm : AppForm
         ForeColor = Theme.Colors.Success, BackColor = Theme.Colors.SuccessTint, Font = Theme.Type.Emphasis,
     };
     private readonly System.Windows.Forms.Timer _hideSuccess = new() { Interval = 4000 };
+    private readonly System.Windows.Forms.Timer _refreshDate = new() { Interval = 30000 };
     private StaffSession _session;
     private bool _leaving;
     private bool _closeApproved;
     private SidebarButton? _selected;
     private Rectangle _workingArea;
-    private bool _collapsed;
 
     public MainForm(StaffSession session, AuthService auth, CustomerService customers, DeviceService devices,
         TechnicianService technicians, InventoryService inventory, RepairService repairs,
@@ -38,17 +47,19 @@ internal sealed partial class MainForm : AppForm
             _hideSuccess.Stop();
             _success.Hide();
         };
-        _back.LinkClicked += async (_, _) => await BackAsync();
-        contentPanel.Controls.Add(_back);
+        _location.LinkClicked += async (_, _) => await BackAsync();
+        header.Controls.Add(_location, 0, 0);
+        header.Controls.Add(_calendar, 1, 0);
+        header.Controls.Add(_date, 2, 0);
+        _refreshDate.Tick += (_, _) => UpdateDate();
         contentPanel.Controls.Add(_success);
-        var toggle = new SidebarButton(Strings.AppName, OutlineIcons.Menu)
-        {
-            Font = Theme.Type.SectionTitle,
-        };
-        navPanel.Controls.Add(toggle);
+
+        sidebar.AddCaption(Strings.Workspace);
         var home = AddModule(Strings.Dashboard, OutlineIcons.Dashboard);
+        sidebar.AddModule(Strings.Reception, OutlineIcons.Add).Click += (_, _) => Receive();
         var repairNav = AddModule(Strings.Repairs, OutlineIcons.Repair,
             () => new RepairsPage(repairs, OpenRepair, () => Receive()));
+        sidebar.AddCaption(Strings.Management);
         AddModule(Strings.Customers, OutlineIcons.Customers, () => new CustomersPage(customers, item =>
             OpenCustomer(item.Id, item.FullName)));
         var stockNav = AddModule(Strings.Inventory, OutlineIcons.Stock, () => new InventoryPage(this, inventory, _session.StaffAccountId));
@@ -56,49 +67,43 @@ internal sealed partial class MainForm : AppForm
         var reportNav = AddModule(Strings.Reports, OutlineIcons.Reports, () => new ReportsPage(reportQueries, repairs, customers));
 
         home.Click += async (_, _) => await SwitchModuleAsync(home, CreateDashboard);
-
-        var logout = new SidebarButton(Strings.Logout, OutlineIcons.Logout)
+        sidebar.LogoutRequested += (_, _) => DialogResult = DialogResult.Retry;
+        sidebar.SettingsRequested += async (_, _) => await SwitchModuleAsync(sidebar.SettingsButton,
+            () => new SettingsPage(this, auth, _session, UpdateProfile));
+        sidebar.ShowProfile(_session.DisplayName);
+        Load += async (_, _) =>
         {
-            Dock = DockStyle.Bottom, ForeColor = Theme.Colors.SidebarText,
-        };
-        logout.Click += (_, _) => DialogResult = DialogResult.Retry;
-        navPanel.Controls.Add(logout);
-        var user = new Label
-        {
-            Text = _session.DisplayName, Dock = DockStyle.Bottom, ForeColor = Theme.Colors.SidebarText,
-            TextAlign = ContentAlignment.MiddleCenter,
-            AutoEllipsis = true, UseMnemonic = false,
-        };
-        navPanel.Controls.Add(user);
-        user.BringToFront();
-        AddModule(Strings.Settings, OutlineIcons.Settings, () => new SettingsPage(this, auth, _session, UpdateSession));
-        logout.TabIndex = navPanel.Controls.Count;
-        toggle.Click += (_, _) =>
-        {
-            _collapsed = !_collapsed;
-            UpdateSidebar();
-        };
-        Load += (_, _) =>
-        {
-            UpdateSidebar();
+            ArrangeHeader();
+            sidebar.Arrange();
+            UpdateDate();
+            _refreshDate.Start();
             home.PerformClick();
+            try
+            {
+                var profile = await auth.GetProfileAsync(session);
+                if (!IsDisposed && ReferenceEquals(_session, session)) UpdateProfile(profile);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                FailureLog.Write("sidebar profile", ex);
+            }
         };
-        DpiChanged += (_, _) => BeginInvoke(UpdateSidebar);
-        ClientSizeChanged += (_, _) => UpdateSidebar();
+        ClientSizeChanged += (_, _) => ArrangeHeader();
 
-        void UpdateSession(StaffSession updated)
+        void UpdateProfile(StaffProfile profile)
         {
-            _session = updated;
-            user.Text = updated.DisplayName;
+            _session = profile.Session;
+            sidebar.ShowProfile(_session.DisplayName, profile.Photo);
         }
 
         ShellPage CreateDashboard() => new DashboardPage(dashboard,
-            (month, status) => SwitchModuleAsync(repairNav, () => new RepairsPage(repairs, OpenRepair, () => Receive(), month, status)),
-            period => SwitchModuleAsync(reportNav, () => new ReportsPage(reportQueries, repairs, customers, ReportsPage.Kind.Revenue, period)),
-            () => SwitchModuleAsync(stockNav, () => new InventoryPage(this, inventory, _session.StaffAccountId, lowOnly: true)));
+            (month, status) => SwitchModuleAsync(repairNav, () => new RepairsPage(repairs, OpenRepair, () => Receive(), month, status), reuseCurrent: false),
+            period => SwitchModuleAsync(reportNav, () => new ReportsPage(reportQueries, repairs, customers, ReportsPage.Kind.Revenue, period), reuseCurrent: false),
+            () => SwitchModuleAsync(stockNav, () => new InventoryPage(this, inventory, _session.StaffAccountId, lowOnly: true), reuseCurrent: false));
 
-        void Receive(CustomerDetail? customer = null, DeviceSummary? device = null)
+        async void Receive(CustomerDetail? customer = null, DeviceSummary? device = null)
         {
+            if (!await CanLeaveAsync()) return;
             using var dialog = new ReceptionDialog(repairs, customers, devices, _session.StaffAccountId, customer, device);
             if (dialog.ShowDialog(this) == DialogResult.OK) OpenRepair(dialog.CreatedId);
         }
@@ -109,41 +114,42 @@ internal sealed partial class MainForm : AppForm
         async void OpenRepair(int repairId) =>
             await PushAsync(Strings.RepairDetailsTitle, () => new RepairPage(this, repairs, technicians, devices,
                 inventory, billing, repairId, _session.StaffAccountId, OpenCustomer));
+    }
 
-        void UpdateSidebar()
+    private void UpdateDate() => _date.Text = Format.ShellDate(DateTime.UtcNow);
+
+    private void ArrangeHeader()
+    {
+        var inset = Theme.Scale(this, Theme.Space.Xl);
+        header.Height = Theme.Scale(this, ClientSize.Height < Theme.Scale(this, 600)
+            ? Theme.Sizes.ControlHeight : Theme.Sizes.ShellHeader);
+        header.Padding = new Padding(inset, 0, inset, Theme.Scale(this, Theme.Sizes.Border));
+        _success.Padding = new Padding(inset, 0, inset, 0);
+        _success.Height = Theme.Scale(this, Theme.Sizes.NavItem);
+        header.ColumnStyles[1].Width = Theme.Scale(this, Theme.Space.Xl);
+        var iconSize = Theme.Scale(this, 16);
+        if (_calendar.Image?.Width != iconSize)
         {
-            var inset = Theme.Scale(this, Theme.Space.Lg);
-            _back.Padding = _success.Padding = new Padding(inset, 0, inset, 0);
-            navPanel.Width = Theme.Scale(this, _collapsed ? Theme.Sizes.Rail : Theme.Sizes.Sidebar);
-            toggle.Height = Theme.Scale(this, Theme.Sizes.Rail);
-            user.Height = Theme.Scale(this, Theme.Sizes.ControlHeight);
-            _back.Height = Theme.Scale(this, Theme.Sizes.ControlHeight);
-            _success.Height = Theme.Scale(this, Theme.Sizes.NavItem);
-            toggle.AccessibleName = _collapsed ? Strings.Expand : Strings.Collapse;
-            var buttons = navPanel.Controls.OfType<SidebarButton>().ToArray();
-            var availableHeight = navPanel.ClientSize.Height - toggle.Height - user.Height;
-            var buttonHeight = Math.Clamp(availableHeight / (buttons.Length - 1),
-                Theme.Scale(this, Theme.Sizes.CompactButtonHeight), Theme.Scale(this, Theme.Sizes.NavItem));
-            foreach (var button in buttons)
-            {
-                if (button != toggle) button.Height = buttonHeight;
-                tips.SetToolTip(button, button == toggle ? toggle.AccessibleName : _collapsed ? button.Text : null);
-            }
+            var previous = _calendar.Image;
+            _calendar.Image = OutlineIcons.Render(OutlineIcons.Calendar, iconSize, Theme.Colors.TextSecondary);
+            previous?.Dispose();
         }
     }
 
     private SidebarButton AddModule(string title, string icon, Func<ShellPage>? create = null)
     {
-        var button = new SidebarButton(title, icon) { Font = Theme.Type.Emphasis, TabIndex = navPanel.Controls.Count };
-        navPanel.Controls.Add(button);
-        button.BringToFront();
+        var button = sidebar.AddModule(title, icon);
         if (create != null) button.Click += async (_, _) => await SwitchModuleAsync(button, create);
         return button;
     }
 
-    private async Task SwitchModuleAsync(SidebarButton button, Func<ShellPage> create)
+    private async Task SwitchModuleAsync(SidebarButton button, Func<ShellPage> create, bool reuseCurrent = true)
     {
-        if (button == _selected && _history.Count == 1) return;
+        if (reuseCurrent && button == _selected)
+        {
+            await ReturnToAsync(1);
+            return;
+        }
         if (!await CanLeaveAsync()) return;
 
         ShellPage next;
@@ -198,7 +204,7 @@ internal sealed partial class MainForm : AppForm
     private void ShowPage(string title, ShellPage page)
     {
         page.Dock = DockStyle.Fill;
-        contentPanel.Controls.Add(page);
+        pagePanel.Controls.Add(page);
         page.BringToFront();
         _history.Push((title, page));
         UpdateBreadcrumb();
@@ -213,10 +219,12 @@ internal sealed partial class MainForm : AppForm
         UpdateBreadcrumb();
     }
 
-    public async Task BackAsync()
+    public Task BackAsync() => ReturnToAsync(_history.Count - 1);
+
+    private async Task ReturnToAsync(int depth)
     {
-        if (_history.Count < 2 || !await CanLeaveAsync()) return;
-        _history.Pop().Page.Dispose();
+        if (depth < 1 || _history.Count <= depth || !await CanLeaveAsync()) return;
+        while (_history.Count > depth) _history.Pop().Page.Dispose();
         UpdateBreadcrumb();
         var previous = _history.Peek().Page;
         previous.Show();
@@ -226,12 +234,11 @@ internal sealed partial class MainForm : AppForm
 
     private void UpdateBreadcrumb()
     {
-        _back.Visible = _history.Count > 1;
-        if (!_back.Visible) return;
-
-        var parent = _history.ElementAt(1).Title;
-        _back.Text = $"{parent}  ›  {_history.Peek().Title}";
-        _back.LinkArea = new LinkArea(0, parent.Length);
+        var prefix = $"{Strings.CenterLocation}  /  ";
+        var parent = _history.Count > 1 ? _history.ElementAt(1).Title : null;
+        _location.Text = parent == null ? prefix + _history.Peek().Title : $"{prefix}{parent}  /  {_history.Peek().Title}";
+        _location.LinkArea = new LinkArea(prefix.Length, parent?.Length ?? 0);
+        _location.TabStop = parent != null;
     }
 
     private async Task<bool> CanLeaveAsync()
@@ -298,6 +305,7 @@ internal sealed partial class MainForm : AppForm
     {
         base.OnDpiChanged(e);
         UpdateMinimumSize();
+        BeginInvoke(ArrangeHeader);
     }
 
     protected override void OnShown(EventArgs e)

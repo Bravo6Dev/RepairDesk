@@ -11,6 +11,7 @@ internal static class OutlineIcons
     public const string Add = "M12 5v14M5 12h14";
     public const string Search = "M10 3a7 7 0 1 0 .01 0M15 15l6 6";
     public const string Menu = "M4 6h16M4 12h16M4 18h16";
+    public const string Calendar = "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18";
     public const string Refresh = "M20 7a8 8 0 1 0 0 10M20 3v5h-5";
     public const string Logout = "M10 4H4v16h6M9 12h12m-4-4 4 4-4 4";
     public const string Settings = "M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4";

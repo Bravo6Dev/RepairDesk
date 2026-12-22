@@ -1,9 +1,15 @@
 using System.Globalization;
+using RepairDesk.Business;
 
 namespace RepairDesk.Presentation.Design;
 
 internal static class Format
 {
+    private static readonly CultureInfo ShellDateCulture = new("ar-LY", useUserOverride: false);
+
+    public static string ShellDate(DateTime utc) =>
+        ReportingCalendar.LocalDate(utc).ToString("dddd، d MMMM yyyy", ShellDateCulture);
+
     /// <summary>Editable money text: three decimals, a point, no grouping.</summary>
     public static string Input(decimal value) => value.ToString("F3", CultureInfo.InvariantCulture);
 

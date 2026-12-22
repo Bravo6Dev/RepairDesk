@@ -27,7 +27,6 @@ internal sealed class CustomersPage : ListPage<CustomerListItem>
         {
             if (Selected is not { } item) return;
             await open(item);
-            if (!IsDisposed && !Visible) VisibleChanged += RefreshOnReturn;
         };
         edit.Click += async (_, _) => await EditSelectedAsync(edit);
         delete.Click += (_, _) =>
@@ -36,13 +35,6 @@ internal sealed class CustomersPage : ListPage<CustomerListItem>
             using var dialog = CustomerEditForm.ConfirmDelete(customers, item.Id, item.FullName, item.Version);
             if (dialog.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
         };
-    }
-
-    private void RefreshOnReturn(object? sender, EventArgs e)
-    {
-        if (!Visible) return;
-        VisibleChanged -= RefreshOnReturn;
-        RefreshList();
     }
 
     protected override Task<IReadOnlyList<CustomerListItem>> LoadItemsAsync(string term, CancellationToken token)

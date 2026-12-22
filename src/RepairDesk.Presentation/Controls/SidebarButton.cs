@@ -33,7 +33,7 @@ internal sealed class SidebarButton : Button
         var hovered = ClientRectangle.Contains(PointToClient(MousePosition));
         var ink = _selected ? Theme.Colors.Surface : ForeColor;
         e.Graphics.Clear(Theme.Colors.Sidebar);
-        var face = Rectangle.Inflate(ClientRectangle, -Theme.Scale(this, Theme.Space.Sm), -Theme.Scale(this, 2));
+        var face = Rectangle.Inflate(ClientRectangle, -Theme.Scale(this, Dock == DockStyle.None ? 2 : 14), -Theme.Scale(this, 2));
         if ((_selected || hovered) && face.Width > 0 && face.Height > 0)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -42,7 +42,7 @@ internal sealed class SidebarButton : Button
         }
         var size = Theme.Scale(this, 20);
         var gap = Theme.Scale(this, Theme.Space.Md);
-        var x = compact ? (Width - size) / 2 : Width - Theme.Scale(this, Theme.Space.Lg) - size;
+        var x = compact ? (Width - size) / 2 : Width - Theme.Scale(this, 26) - size;
         if (_icon?.Width != size || _iconColor != ink)
         {
             _icon?.Dispose();

@@ -56,11 +56,15 @@ internal static class Strings
     public const string Collapse = "طي القائمة";
     public const string Expand = "توسيع القائمة";
 
-    public const string Dashboard = "لوحة المعلومات";
+    public const string CenterLocation = "مركز الصيانة";
+    public const string Workspace = "مساحة العمل";
+    public const string Management = "الإدارة";
+    public const string Dashboard = "لوحة التحكم";
+    public const string Reception = "استقبال جهاز";
     public const string Customers = "العملاء";
     public const string Technicians = "الفنيون";
     public const string Inventory = "المخزون";
-    public const string Repairs = "أوامر الإصلاح";
+    public const string Repairs = "أوامر الصيانة";
     public const string Reports = "التقارير";
     public const string Settings = "الإعدادات";
 
