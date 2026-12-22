@@ -95,3 +95,7 @@ _Avoid_: Engineer, mechanic
 **Staff**:
 The center employees who log in and operate the application.
 _Avoid_: User, operator, admin
+
+**Staff Account**:
+The identity a Staff member uses to sign in with a phone number and password. Its profile includes a display name and an optional profile photo.
+_Avoid_: Technician profile, customer account
