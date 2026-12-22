@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 using RepairDesk.DataAccess;
 
@@ -94,7 +95,9 @@ public sealed class TestDatabase : IAsyncDisposable
     public RepairDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<RepairDbContext>().UseNpgsql(ConnectionString).Options);
 
-    public IDbContextFactory<RepairDbContext> CreateContextFactory() => new Factory(this);
+    public IDbContextFactory<RepairDbContext> CreateContextFactory(params IInterceptor[] interceptors) =>
+        new Factory(new DbContextOptionsBuilder<RepairDbContext>().UseNpgsql(ConnectionString)
+            .AddInterceptors(interceptors).Options);
 
     public async Task ExecuteAsync(string sql)
     {
@@ -118,8 +121,8 @@ public sealed class TestDatabase : IAsyncDisposable
         await command.ExecuteNonQueryAsync();
     }
 
-    private sealed class Factory(TestDatabase database) : IDbContextFactory<RepairDbContext>
+    private sealed class Factory(DbContextOptions<RepairDbContext> options) : IDbContextFactory<RepairDbContext>
     {
-        public RepairDbContext CreateDbContext() => database.CreateContext();
+        public RepairDbContext CreateDbContext() => new(options);
     }
 }

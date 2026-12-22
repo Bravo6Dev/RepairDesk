@@ -73,6 +73,8 @@ The design-time factory (`RepairDbContextFactory`) uses the same connection-stri
 
 The `StaffPhoneSignIn` migration clears old username-based staff accounts. If any old account is referenced by repair, stock, or payment history, PostgreSQL rolls back the migration. To start fresh in that case, point `REPAIRDESK_CONNECTION` at a new empty database and keep the old database for its history.
 
+The `StaffProfilePhoto` migration adds an optional photo to existing staff accounts. Apply it before running the updated app. Rolling it back drops saved profile photos.
+
 ## 4. Build, test, run
 
 ```powershell
@@ -117,12 +119,14 @@ After login, the maximized window opens on the dashboard. Select the RepairDesk 
 | DataAccess | Microsoft.Extensions.Configuration | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration.UserSecrets | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.16 |
+| Business | [SkiaSharp](https://www.nuget.org/packages/SkiaSharp/4.159.0) | 4.159.0 |
 | Presentation | AntdUI | 2.4.24 |
 | Presentation | Microsoft.Extensions.DependencyInjection | 10.0.16 |
 | Presentation | ReportViewerCore.WinForms | 15.1.34 |
 | Tests | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Tests | xunit | 2.9.3 |
 | Tests | xunit.runner.visualstudio | 3.1.5 |
+| Tests (Linux only) | [SkiaSharp.NativeAssets.Linux.NoDependencies](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.159.0) | 4.159.0 |
 | Tool | dotnet-ef | 10.0.16 |
 | Docker | postgres | 18.7 |
 

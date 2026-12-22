@@ -11,8 +11,11 @@ internal static class Messages
     public static readonly string PasswordLength =
         $"كلمة المرور يجب أن تكون بين {StaffAccount.MinPasswordLength} و{StaffAccount.MaxPasswordLength} حرفًا.";
     public const string PasswordsMismatch = "كلمتا المرور غير متطابقتين.";
+    public const string PasswordChangeReused = "يجب أن تختلف كلمة المرور الجديدة عن كلمة المرور الحالية.";
+    public const string StaffAccountNotFound = "حساب الموظف غير موجود.";
     public const string AccountAlreadyExists = "تم إنشاء حساب مسبقًا. استخدم تسجيل الدخول.";
     public const string PhoneNumberTaken = "رقم الهاتف مستخدم مسبقًا.";
+    public const string IncorrectCurrentPassword = "كلمة المرور الحالية غير صحيحة.";
     public const string InvalidPhoneNumber = "أدخل رقم هاتف ليبيًا من 10 أرقام يبدأ بـ 091 أو 092 أو 093 أو 094.";
 
     // Demo seed
@@ -23,6 +26,9 @@ internal static class Messages
     public const string CustomerNotFound = "العميل غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string DeviceNotFound = "الجهاز غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string ConcurrencyConflict = "تم تعديل هذا السجل من مستخدم آخر. تم تحديث البيانات المعروضة، راجعها ثم أعد المحاولة.";
+    public const string InvalidProfilePhoto = "تعذر قراءة الصورة. اختر ملف JPEG أو PNG صالحًا.";
+    public const string ProfilePhotoTooLarge = "يجب ألا يتجاوز حجم الصورة ٥ ميغابايت.";
+    public const string ProfilePhotoDimensionsTooLarge = "يجب ألا يتجاوز عرض الصورة أو ارتفاعها ٤٠٩٦ بكسل.";
     public const string CustomerHasDevices =
         "لا يمكن حذف العميل لأن لديه أجهزة مسجلة. احذف أجهزته أولًا (الأجهزة التي لا تملك سجل صيانة).";
     public const string DeviceHasRepairs = "لا يمكن حذف الجهاز لأن له سجل صيانة. يبقى السجل محفوظًا.";
