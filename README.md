@@ -75,6 +75,8 @@ The `StaffPhoneSignIn` migration clears old username-based staff accounts. If an
 
 The `StaffProfilePhoto` migration adds an optional photo to existing staff accounts. Apply it before running the updated app. Rolling it back drops saved profile photos.
 
+The `BcryptPasswordHash` migration replaces the stored password format and **deletes all staff accounts** (with their profile photos); create the first account again after it. It fails on a database where payments, approvals, status history or stock movements reference a staff account: drop and recreate that database.
+
 ## 4. Build, test, run
 
 ```powershell
@@ -115,6 +117,7 @@ After login, the maximized window opens on the dashboard. Select the RepairDesk 
 | DataAccess | Microsoft.EntityFrameworkCore.Relational | 10.0.16 |
 | DataAccess | Microsoft.EntityFrameworkCore.Design (build-time only) | 10.0.16 |
 | DataAccess | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 |
+| DataAccess | BCrypt.Net-Next | 4.2.0 |
 | DataAccess | Microsoft.Extensions.DependencyInjection | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration.UserSecrets | 10.0.16 |
