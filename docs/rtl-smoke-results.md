@@ -268,4 +268,6 @@ The older "Passed" rows above rest on the owner's blanket report of 2026-12-12 a
 
 ## Outstanding Invoices RDLC preview (#37)
 
+For #38, PDFs rendered directly on Windows showed the Arabic empty state, open bounds, mixed Arabic/Latin names and identifiers, totals, and repeated column headings and page numbers across three pages. This check used the report renderer with sample data. The Visual Studio 2022 RDLC designer was not tested.
+
 Manual Windows checks are pending for the preview button and date filters, the preview window, Arabic right-to-left column order and mixed Arabic/Latin content, pagination, printing and PDF export. The renderer test exercises PDF generation with sample rows without opening a window.

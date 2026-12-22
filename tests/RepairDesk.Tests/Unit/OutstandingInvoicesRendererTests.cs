@@ -6,7 +6,22 @@ namespace RepairDesk.Tests.Unit;
 public class OutstandingInvoicesRendererTests
 {
     [Fact]
-    public void OutstandingInvoicesProducePdfWithoutWarnings()
+    public void NoMatchingInvoicesProducePdfWithoutWarnings()
+    {
+        var (pdf, warnings) = OutstandingInvoicesRenderer.Render(
+            new OutstandingInvoicesReport([]),
+            new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), new DateOnly(2026, 12, 23));
+
+        Assert.True(pdf.AsSpan().StartsWith("%PDF-"u8));
+        Assert.Empty(warnings);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void OutstandingInvoicesProducePdfWithoutWarnings(bool hasStartDate, bool hasEndDate)
     {
         var data = new OutstandingInvoicesReport(
         [
@@ -17,7 +32,10 @@ public class OutstandingInvoicesRendererTests
         ]);
 
         var (pdf, warnings) = OutstandingInvoicesRenderer.Render(
-            data, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), new DateOnly(2026, 12, 23));
+            data,
+            hasStartDate ? new DateOnly(2026, 12, 1) : null,
+            hasEndDate ? new DateOnly(2026, 12, 31) : null,
+            new DateOnly(2026, 12, 23));
 
         Assert.True(pdf.AsSpan().StartsWith("%PDF-"u8));
         Assert.Empty(warnings);

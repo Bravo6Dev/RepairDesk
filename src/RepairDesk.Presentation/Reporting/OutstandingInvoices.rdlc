@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition">
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition"
+        xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
   <Language>ar-LY</Language>
   <DataSources>
     <DataSource Name="RepairDesk">
@@ -16,14 +17,19 @@
         <CommandText />
       </Query>
       <Fields>
-        <Field Name="InvoiceNumber"><DataField>InvoiceNumber</DataField></Field>
-        <Field Name="RepairNumber"><DataField>RepairNumber</DataField></Field>
-        <Field Name="CustomerName"><DataField>CustomerName</DataField></Field>
-        <Field Name="IssueDate"><DataField>IssueDate</DataField></Field>
-        <Field Name="Total"><DataField>Total</DataField></Field>
-        <Field Name="PaidAmount"><DataField>PaidAmount</DataField></Field>
-        <Field Name="Remaining"><DataField>Remaining</DataField></Field>
+        <Field Name="InvoiceNumber"><DataField>InvoiceNumber</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="RepairNumber"><DataField>RepairNumber</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CustomerName"><DataField>CustomerName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="IssueDate"><DataField>IssueDate</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Total"><DataField>Total</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="PaidAmount"><DataField>PaidAmount</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Remaining"><DataField>Remaining</DataField><rd:TypeName>System.String</rd:TypeName></Field>
       </Fields>
+      <rd:DataSetInfo>
+        <rd:DataSetName>RepairDesk</rd:DataSetName>
+        <rd:SchemaPath>Reporting\OutstandingInvoices.xsd</rd:SchemaPath>
+        <rd:TableName>OutstandingInvoices</rd:TableName>
+      </rd:DataSetInfo>
     </DataSet>
   </DataSets>
   <ReportParameters>
@@ -45,11 +51,32 @@
       <Prompt>تاريخ الطباعة</Prompt>
       <Hidden>true</Hidden>
     </ReportParameter>
+    <ReportParameter Name="InvoiceTotal">
+      <DataType>String</DataType>
+      <Prompt>إجمالي الفواتير</Prompt>
+      <Hidden>true</Hidden>
+    </ReportParameter>
+    <ReportParameter Name="PaidTotal">
+      <DataType>String</DataType>
+      <Prompt>إجمالي المدفوع</Prompt>
+      <Hidden>true</Hidden>
+    </ReportParameter>
+    <ReportParameter Name="OutstandingTotal">
+      <DataType>String</DataType>
+      <Prompt>إجمالي المتبقي</Prompt>
+      <Hidden>true</Hidden>
+    </ReportParameter>
+    <ReportParameter Name="HasInvoices">
+      <DataType>Boolean</DataType>
+      <Prompt>وجود فواتير مطابقة</Prompt>
+      <Hidden>true</Hidden>
+    </ReportParameter>
   </ReportParameters>
   <Body>
     <ReportItems>
       <Tablix Name="Invoices">
         <DataSetName>OutstandingInvoices</DataSetName>
+        <NoRowsMessage>لا توجد فواتير غير مسددة مطابقة للفترة المحددة.</NoRowsMessage>
         <LayoutDirection>RTL</LayoutDirection>
         <TablixBody>
           <TablixColumns>
@@ -62,221 +89,6 @@
             <TablixColumn><Width>2.6cm</Width></TablixColumn>
           </TablixColumns>
           <TablixRows>
-            <TablixRow>
-              <Height>0.75cm</Height>
-              <TablixCells>
-                <TablixCell>
-                  <CellContents>
-                    <Textbox Name="HeaderInvoiceNumber">
-                      <CanGrow>true</CanGrow>
-                      <Paragraphs>
-                        <Paragraph>
-                          <TextRuns>
-                            <TextRun>
-                              <Value>رقم الفاتورة</Value>
-                              <Style>
-                                <FontFamily>Tahoma</FontFamily>
-                                <FontWeight>Bold</FontWeight>
-                              </Style>
-                            </TextRun>
-                          </TextRuns>
-                          <Style><TextAlign>Right</TextAlign></Style>
-                        </Paragraph>
-                      </Paragraphs>
-                      <Style>
-                        <Direction>RTL</Direction>
-                        <VerticalAlign>Middle</VerticalAlign>
-                        <PaddingLeft>3pt</PaddingLeft>
-                        <PaddingRight>3pt</PaddingRight>
-                        <PaddingTop>2pt</PaddingTop>
-                        <PaddingBottom>2pt</PaddingBottom>
-                        <BackgroundColor>#E8EDF3</BackgroundColor>
-                      </Style>
-                    </Textbox>
-                  </CellContents>
-                </TablixCell>
-                <TablixCell>
-                  <CellContents>
-                    <Textbox Name="HeaderRepairNumber">
-                      <CanGrow>true</CanGrow>
-                      <Paragraphs>
-                        <Paragraph>
-                          <TextRuns>
-                            <TextRun>
-                              <Value>رقم الإصلاح</Value>
-                              <Style>
-                                <FontFamily>Tahoma</FontFamily>
-                                <FontWeight>Bold</FontWeight>
-                              </Style>
-                            </TextRun>
-                          </TextRuns>
-                          <Style><TextAlign>Right</TextAlign></Style>
-                        </Paragraph>
-                      </Paragraphs>
-                      <Style>
-                        <Direction>RTL</Direction>
-                        <VerticalAlign>Middle</VerticalAlign>
-                        <PaddingLeft>3pt</PaddingLeft>
-                        <PaddingRight>3pt</PaddingRight>
-                        <PaddingTop>2pt</PaddingTop>
-                        <PaddingBottom>2pt</PaddingBottom>
-                        <BackgroundColor>#E8EDF3</BackgroundColor>
-                      </Style>
-                    </Textbox>
-                  </CellContents>
-                </TablixCell>
-                <TablixCell>
-                  <CellContents>
-                    <Textbox Name="HeaderCustomerName">
-                      <CanGrow>true</CanGrow>
-                      <Paragraphs>
-                        <Paragraph>
-                          <TextRuns>
-                            <TextRun>
-                              <Value>العميل</Value>
-                              <Style>
-                                <FontFamily>Tahoma</FontFamily>
-                                <FontWeight>Bold</FontWeight>
-                              </Style>
-                            </TextRun>
-                          </TextRuns>
-                          <Style><TextAlign>Right</TextAlign></Style>
-                        </Paragraph>
-                      </Paragraphs>
-                      <Style>
-                        <Direction>RTL</Direction>
-                        <VerticalAlign>Middle</VerticalAlign>
-                        <PaddingLeft>3pt</PaddingLeft>
-                        <PaddingRight>3pt</PaddingRight>
-                        <PaddingTop>2pt</PaddingTop>
-                        <PaddingBottom>2pt</PaddingBottom>
-                        <BackgroundColor>#E8EDF3</BackgroundColor>
-                      </Style>
-                    </Textbox>
-                  </CellContents>
-                </TablixCell>
-                <TablixCell>
-                  <CellContents>
-                    <Textbox Name="HeaderIssueDate">
-                      <CanGrow>true</CanGrow>
-                      <Paragraphs>
-                        <Paragraph>
-                          <TextRuns>
-                            <TextRun>
-                              <Value>تاريخ الإصدار</Value>
-                              <Style>
-                                <FontFamily>Tahoma</FontFamily>
-                                <FontWeight>Bold</FontWeight>
-                              </Style>
-                            </TextRun>
-                          </TextRuns>
-                          <Style><TextAlign>Right</TextAlign></Style>
-                        </Paragraph>
-                      </Paragraphs>
-                      <Style>
-                        <Direction>RTL</Direction>
-                        <VerticalAlign>Middle</VerticalAlign>
-                        <PaddingLeft>3pt</PaddingLeft>
-                        <PaddingRight>3pt</PaddingRight>
-                        <PaddingTop>2pt</PaddingTop>
-                        <PaddingBottom>2pt</PaddingBottom>
-                        <BackgroundColor>#E8EDF3</BackgroundColor>
-                      </Style>
-                    </Textbox>
-                  </CellContents>
-                </TablixCell>
-                <TablixCell>
-                  <CellContents>
-                    <Textbox Name="HeaderTotal">
-                      <CanGrow>true</CanGrow>
-                      <Paragraphs>
-                        <Paragraph>
-                          <TextRuns>
-                            <TextRun>
-                              <Value>الإجمالي (د.ل)</Value>
-                              <Style>
-                                <FontFamily>Tahoma</FontFamily>
-                                <FontWeight>Bold</FontWeight>
-                              </Style>
-                            </TextRun>
-                          </TextRuns>
-                          <Style><TextAlign>Right</TextAlign></Style>
-                        </Paragraph>
-                      </Paragraphs>
-                      <Style>
-                        <Direction>RTL</Direction>
-                        <VerticalAlign>Middle</VerticalAlign>
-                        <PaddingLeft>3pt</PaddingLeft>
-                        <PaddingRight>3pt</PaddingRight>
-                        <PaddingTop>2pt</PaddingTop>
-                        <PaddingBottom>2pt</PaddingBottom>
-                        <BackgroundColor>#E8EDF3</BackgroundColor>
-                      </Style>
-                    </Textbox>
-                  </CellContents>
-                </TablixCell>
-                <TablixCell>
-                  <CellContents>
-                    <Textbox Name="HeaderPaidAmount">
-                      <CanGrow>true</CanGrow>
-                      <Paragraphs>
-                        <Paragraph>
-                          <TextRuns>
-                            <TextRun>
-                              <Value>المدفوع (د.ل)</Value>
-                              <Style>
-                                <FontFamily>Tahoma</FontFamily>
-                                <FontWeight>Bold</FontWeight>
-                              </Style>
-                            </TextRun>
-                          </TextRuns>
-                          <Style><TextAlign>Right</TextAlign></Style>
-                        </Paragraph>
-                      </Paragraphs>
-                      <Style>
-                        <Direction>RTL</Direction>
-                        <VerticalAlign>Middle</VerticalAlign>
-                        <PaddingLeft>3pt</PaddingLeft>
-                        <PaddingRight>3pt</PaddingRight>
-                        <PaddingTop>2pt</PaddingTop>
-                        <PaddingBottom>2pt</PaddingBottom>
-                        <BackgroundColor>#E8EDF3</BackgroundColor>
-                      </Style>
-                    </Textbox>
-                  </CellContents>
-                </TablixCell>
-                <TablixCell>
-                  <CellContents>
-                    <Textbox Name="HeaderRemaining">
-                      <CanGrow>true</CanGrow>
-                      <Paragraphs>
-                        <Paragraph>
-                          <TextRuns>
-                            <TextRun>
-                              <Value>المتبقي (د.ل)</Value>
-                              <Style>
-                                <FontFamily>Tahoma</FontFamily>
-                                <FontWeight>Bold</FontWeight>
-                              </Style>
-                            </TextRun>
-                          </TextRuns>
-                          <Style><TextAlign>Right</TextAlign></Style>
-                        </Paragraph>
-                      </Paragraphs>
-                      <Style>
-                        <Direction>RTL</Direction>
-                        <VerticalAlign>Middle</VerticalAlign>
-                        <PaddingLeft>3pt</PaddingLeft>
-                        <PaddingRight>3pt</PaddingRight>
-                        <PaddingTop>2pt</PaddingTop>
-                        <PaddingBottom>2pt</PaddingBottom>
-                        <BackgroundColor>#E8EDF3</BackgroundColor>
-                      </Style>
-                    </Textbox>
-                  </CellContents>
-                </TablixCell>
-              </TablixCells>
-            </TablixRow>
             <TablixRow>
               <Height>0.65cm</Height>
               <TablixCells>
@@ -485,6 +297,135 @@
                 </TablixCell>
               </TablixCells>
             </TablixRow>
+            <TablixRow>
+              <Height>0.75cm</Height>
+              <TablixCells>
+                <TablixCell>
+                  <CellContents>
+                    <Textbox Name="TotalsLabel">
+                      <CanGrow>true</CanGrow>
+                      <Paragraphs>
+                        <Paragraph>
+                          <TextRuns>
+                            <TextRun>
+                              <Value>إجمالي الفواتير</Value>
+                              <Style>
+                                <FontFamily>Tahoma</FontFamily>
+                                <FontWeight>Bold</FontWeight>
+                              </Style>
+                            </TextRun>
+                          </TextRuns>
+                          <Style><TextAlign>Right</TextAlign></Style>
+                        </Paragraph>
+                      </Paragraphs>
+                      <Style>
+                        <Direction>RTL</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
+                        <PaddingLeft>3pt</PaddingLeft>
+                        <PaddingRight>3pt</PaddingRight>
+                        <PaddingTop>2pt</PaddingTop>
+                        <PaddingBottom>2pt</PaddingBottom>
+                        <BackgroundColor>#E8EDF3</BackgroundColor>
+                      </Style>
+                    </Textbox>
+                    <ColSpan>4</ColSpan>
+                  </CellContents>
+                </TablixCell>
+                <TablixCell />
+                <TablixCell />
+                <TablixCell />
+                <TablixCell>
+                  <CellContents>
+                    <Textbox Name="InvoiceTotalValue">
+                      <CanGrow>true</CanGrow>
+                      <Paragraphs>
+                        <Paragraph>
+                          <TextRuns>
+                            <TextRun>
+                              <Value>=Parameters!InvoiceTotal.Value</Value>
+                              <Style>
+                                <FontFamily>Tahoma</FontFamily>
+                                <FontWeight>Bold</FontWeight>
+                              </Style>
+                            </TextRun>
+                          </TextRuns>
+                          <Style><TextAlign>Center</TextAlign></Style>
+                        </Paragraph>
+                      </Paragraphs>
+                      <Style>
+                        <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
+                        <PaddingLeft>3pt</PaddingLeft>
+                        <PaddingRight>3pt</PaddingRight>
+                        <PaddingTop>2pt</PaddingTop>
+                        <PaddingBottom>2pt</PaddingBottom>
+                        <BackgroundColor>#E8EDF3</BackgroundColor>
+                      </Style>
+                    </Textbox>
+                  </CellContents>
+                </TablixCell>
+                <TablixCell>
+                  <CellContents>
+                    <Textbox Name="PaidTotalValue">
+                      <CanGrow>true</CanGrow>
+                      <Paragraphs>
+                        <Paragraph>
+                          <TextRuns>
+                            <TextRun>
+                              <Value>=Parameters!PaidTotal.Value</Value>
+                              <Style>
+                                <FontFamily>Tahoma</FontFamily>
+                                <FontWeight>Bold</FontWeight>
+                              </Style>
+                            </TextRun>
+                          </TextRuns>
+                          <Style><TextAlign>Center</TextAlign></Style>
+                        </Paragraph>
+                      </Paragraphs>
+                      <Style>
+                        <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
+                        <PaddingLeft>3pt</PaddingLeft>
+                        <PaddingRight>3pt</PaddingRight>
+                        <PaddingTop>2pt</PaddingTop>
+                        <PaddingBottom>2pt</PaddingBottom>
+                        <BackgroundColor>#E8EDF3</BackgroundColor>
+                      </Style>
+                    </Textbox>
+                  </CellContents>
+                </TablixCell>
+                <TablixCell>
+                  <CellContents>
+                    <Textbox Name="OutstandingTotalValue">
+                      <CanGrow>true</CanGrow>
+                      <Paragraphs>
+                        <Paragraph>
+                          <TextRuns>
+                            <TextRun>
+                              <Value>=Parameters!OutstandingTotal.Value</Value>
+                              <Style>
+                                <FontFamily>Tahoma</FontFamily>
+                                <FontWeight>Bold</FontWeight>
+                              </Style>
+                            </TextRun>
+                          </TextRuns>
+                          <Style><TextAlign>Center</TextAlign></Style>
+                        </Paragraph>
+                      </Paragraphs>
+                      <Style>
+                        <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
+                        <PaddingLeft>3pt</PaddingLeft>
+                        <PaddingRight>3pt</PaddingRight>
+                        <PaddingTop>2pt</PaddingTop>
+                        <PaddingBottom>2pt</PaddingBottom>
+                        <BackgroundColor>#E8EDF3</BackgroundColor>
+                      </Style>
+                    </Textbox>
+                  </CellContents>
+                </TablixCell>
+              </TablixCells>
+            </TablixRow>
           </TablixRows>
         </TablixBody>
         <TablixColumnHierarchy>
@@ -500,18 +441,349 @@
         </TablixColumnHierarchy>
         <TablixRowHierarchy>
           <TablixMembers>
-            <TablixMember />
             <TablixMember><Group Name="InvoiceDetails" /></TablixMember>
+            <TablixMember><KeepWithGroup>Before</KeepWithGroup></TablixMember>
           </TablixMembers>
         </TablixRowHierarchy>
         <Height>1.4cm</Height>
         <Width>18.9cm</Width>
+        <Style>
+          <FontFamily>Tahoma</FontFamily>
+          <Direction>RTL</Direction>
+          <TextAlign>Right</TextAlign>
+          <VerticalAlign>Middle</VerticalAlign>
+        </Style>
       </Tablix>
     </ReportItems>
     <Height>1.4cm</Height>
   </Body>
   <Width>18.9cm</Width>
   <Page>
+    <PageHeader>
+      <Height>3.45cm</Height>
+      <PrintOnFirstPage>true</PrintOnFirstPage>
+      <PrintOnLastPage>true</PrintOnLastPage>
+      <ReportItems>
+        <Textbox Name="ApplicationName">
+          <Paragraphs>
+            <Paragraph>
+              <TextRuns>
+                <TextRun>
+                  <Value>ريبير ديسك</Value>
+                  <Style>
+                    <FontFamily>Tahoma</FontFamily>
+                    <FontSize>11pt</FontSize>
+                  </Style>
+                </TextRun>
+              </TextRuns>
+              <Style><TextAlign>Right</TextAlign></Style>
+            </Paragraph>
+          </Paragraphs>
+          <Top>0cm</Top>
+          <Left>0cm</Left>
+          <Height>0.55cm</Height>
+          <Width>18.9cm</Width>
+          <Style><Direction>RTL</Direction><VerticalAlign>Middle</VerticalAlign></Style>
+        </Textbox>
+        <Textbox Name="ReportTitle">
+          <Paragraphs>
+            <Paragraph>
+              <TextRuns>
+                <TextRun>
+                  <Value>الفواتير غير المسددة</Value>
+                  <Style>
+                    <FontFamily>Tahoma</FontFamily>
+                    <FontSize>18pt</FontSize>
+                    <FontWeight>Bold</FontWeight>
+                  </Style>
+                </TextRun>
+              </TextRuns>
+              <Style><TextAlign>Right</TextAlign></Style>
+            </Paragraph>
+          </Paragraphs>
+          <Top>0.55cm</Top>
+          <Left>0cm</Left>
+          <Height>1cm</Height>
+          <Width>18.9cm</Width>
+          <Style><Direction>RTL</Direction><VerticalAlign>Middle</VerticalAlign></Style>
+        </Textbox>
+        <Textbox Name="LowerBound">
+          <Paragraphs>
+            <Paragraph>
+              <TextRuns>
+                <TextRun>
+                  <Value>="من تاريخ: " &amp; IIf(Parameters!FromDate.Value = "", "غير محدد", Parameters!FromDate.Value)</Value>
+                  <Style>
+                    <FontFamily>Tahoma</FontFamily>
+                    <FontSize>10pt</FontSize>
+                  </Style>
+                </TextRun>
+              </TextRuns>
+              <Style><TextAlign>Right</TextAlign></Style>
+            </Paragraph>
+          </Paragraphs>
+          <Top>1.65cm</Top>
+          <Left>12.6cm</Left>
+          <Height>0.65cm</Height>
+          <Width>6.3cm</Width>
+          <Style><Direction>RTL</Direction><VerticalAlign>Middle</VerticalAlign></Style>
+        </Textbox>
+        <Textbox Name="UpperBound">
+          <Paragraphs>
+            <Paragraph>
+              <TextRuns>
+                <TextRun>
+                  <Value>="إلى تاريخ: " &amp; IIf(Parameters!ToDate.Value = "", "غير محدد", Parameters!ToDate.Value)</Value>
+                  <Style>
+                    <FontFamily>Tahoma</FontFamily>
+                    <FontSize>10pt</FontSize>
+                  </Style>
+                </TextRun>
+              </TextRuns>
+              <Style><TextAlign>Right</TextAlign></Style>
+            </Paragraph>
+          </Paragraphs>
+          <Top>1.65cm</Top>
+          <Left>6.3cm</Left>
+          <Height>0.65cm</Height>
+          <Width>6.3cm</Width>
+          <Style><Direction>RTL</Direction><VerticalAlign>Middle</VerticalAlign></Style>
+        </Textbox>
+        <Textbox Name="PrintDateLabel">
+          <Paragraphs>
+            <Paragraph>
+              <TextRuns>
+                <TextRun>
+                  <Value>="تاريخ الطباعة: " &amp; Parameters!PrintDate.Value</Value>
+                  <Style>
+                    <FontFamily>Tahoma</FontFamily>
+                    <FontSize>10pt</FontSize>
+                  </Style>
+                </TextRun>
+              </TextRuns>
+              <Style><TextAlign>Right</TextAlign></Style>
+            </Paragraph>
+          </Paragraphs>
+          <Top>1.65cm</Top>
+          <Left>0cm</Left>
+          <Height>0.65cm</Height>
+          <Width>6.3cm</Width>
+          <Style><Direction>RTL</Direction><VerticalAlign>Middle</VerticalAlign></Style>
+        </Textbox>
+        <!-- The print renderer skips repeated RTL tablix headers. Match these positions to the RTL tablix columns. -->
+        <Rectangle Name="InvoiceColumnHeaders">
+          <ReportItems>
+            <Textbox Name="HeaderInvoiceNumber">
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>رقم الفاتورة</Value>
+                      <Style>
+                        <FontFamily>Tahoma</FontFamily>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Center</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Left>16.2cm</Left>
+              <Height>0.8cm</Height>
+              <Width>2.7cm</Width>
+              <Style>
+                <Direction>RTL</Direction>
+                <VerticalAlign>Middle</VerticalAlign>
+                <BackgroundColor>#E8EDF3</BackgroundColor>
+              </Style>
+            </Textbox>
+            <Textbox Name="HeaderRepairNumber">
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>رقم الإصلاح</Value>
+                      <Style>
+                        <FontFamily>Tahoma</FontFamily>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Center</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Left>13.6cm</Left>
+              <Height>0.8cm</Height>
+              <Width>2.6cm</Width>
+              <Style>
+                <Direction>RTL</Direction>
+                <VerticalAlign>Middle</VerticalAlign>
+                <BackgroundColor>#E8EDF3</BackgroundColor>
+              </Style>
+            </Textbox>
+            <Textbox Name="HeaderCustomerName">
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>العميل</Value>
+                      <Style>
+                        <FontFamily>Tahoma</FontFamily>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Center</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Left>10.3cm</Left>
+              <Height>0.8cm</Height>
+              <Width>3.3cm</Width>
+              <Style>
+                <Direction>RTL</Direction>
+                <VerticalAlign>Middle</VerticalAlign>
+                <BackgroundColor>#E8EDF3</BackgroundColor>
+              </Style>
+            </Textbox>
+            <Textbox Name="HeaderIssueDate">
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>تاريخ الإصدار</Value>
+                      <Style>
+                        <FontFamily>Tahoma</FontFamily>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Center</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Left>7.8cm</Left>
+              <Height>0.8cm</Height>
+              <Width>2.5cm</Width>
+              <Style>
+                <Direction>RTL</Direction>
+                <VerticalAlign>Middle</VerticalAlign>
+                <BackgroundColor>#E8EDF3</BackgroundColor>
+              </Style>
+            </Textbox>
+            <Textbox Name="HeaderTotal">
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>الإجمالي (د.ل)</Value>
+                      <Style>
+                        <FontFamily>Tahoma</FontFamily>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Center</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Left>5.2cm</Left>
+              <Height>0.8cm</Height>
+              <Width>2.6cm</Width>
+              <Style>
+                <Direction>RTL</Direction>
+                <VerticalAlign>Middle</VerticalAlign>
+                <BackgroundColor>#E8EDF3</BackgroundColor>
+              </Style>
+            </Textbox>
+            <Textbox Name="HeaderPaidAmount">
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>المدفوع (د.ل)</Value>
+                      <Style>
+                        <FontFamily>Tahoma</FontFamily>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Center</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Left>2.6cm</Left>
+              <Height>0.8cm</Height>
+              <Width>2.6cm</Width>
+              <Style>
+                <Direction>RTL</Direction>
+                <VerticalAlign>Middle</VerticalAlign>
+                <BackgroundColor>#E8EDF3</BackgroundColor>
+              </Style>
+            </Textbox>
+            <Textbox Name="HeaderRemaining">
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>المتبقي (د.ل)</Value>
+                      <Style>
+                        <FontFamily>Tahoma</FontFamily>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Center</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Left>0cm</Left>
+              <Height>0.8cm</Height>
+              <Width>2.6cm</Width>
+              <Style>
+                <Direction>RTL</Direction>
+                <VerticalAlign>Middle</VerticalAlign>
+                <BackgroundColor>#E8EDF3</BackgroundColor>
+              </Style>
+            </Textbox>
+          </ReportItems>
+          <Top>2.65cm</Top>
+          <Height>0.8cm</Height>
+          <Width>18.9cm</Width>
+          <Visibility><Hidden>=Not Parameters!HasInvoices.Value</Hidden></Visibility>
+        </Rectangle>
+      </ReportItems>
+    </PageHeader>
+    <PageFooter>
+      <Height>0.7cm</Height>
+      <PrintOnFirstPage>true</PrintOnFirstPage>
+      <PrintOnLastPage>true</PrintOnLastPage>
+      <ReportItems>
+        <Textbox Name="PageNumber">
+          <Paragraphs>
+            <Paragraph>
+              <TextRuns>
+                <TextRun>
+                  <Value>="صفحة " &amp; Globals!PageNumber &amp; " من " &amp; Globals!TotalPages</Value>
+                  <Style>
+                    <FontFamily>Tahoma</FontFamily>
+                    <FontSize>9pt</FontSize>
+                  </Style>
+                </TextRun>
+              </TextRuns>
+              <Style><TextAlign>Right</TextAlign></Style>
+            </Paragraph>
+          </Paragraphs>
+          <Top>0cm</Top>
+          <Left>0cm</Left>
+          <Height>0.7cm</Height>
+          <Width>18.9cm</Width>
+          <Style><Direction>RTL</Direction><VerticalAlign>Middle</VerticalAlign></Style>
+        </Textbox>
+      </ReportItems>
+    </PageFooter>
     <PageHeight>29.7cm</PageHeight>
     <PageWidth>21cm</PageWidth>
     <LeftMargin>1cm</LeftMargin>

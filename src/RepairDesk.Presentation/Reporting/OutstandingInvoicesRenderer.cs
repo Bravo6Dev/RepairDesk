@@ -39,6 +39,10 @@ internal static class OutstandingInvoicesRenderer
             new ReportParameter("FromDate", from is { } first ? Format.Date(first) : ""),
             new ReportParameter("ToDate", to is { } last ? Format.Date(last) : ""),
             new ReportParameter("PrintDate", Format.Date(printDate)),
+            new ReportParameter("InvoiceTotal", Format.Money(data.Rows.Sum(row => row.Total))),
+            new ReportParameter("PaidTotal", Format.Money(data.Rows.Sum(row => row.PaidAmount))),
+            new ReportParameter("OutstandingTotal", Format.Money(data.TotalRemaining)),
+            new ReportParameter("HasInvoices", (rows.Length > 0).ToString()),
         ]);
     }
 }
