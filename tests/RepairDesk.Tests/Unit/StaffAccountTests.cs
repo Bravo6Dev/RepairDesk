@@ -14,10 +14,8 @@ public class StaffAccountTests
         Assert.Equal("Admin", account.DisplayName);
         Assert.Equal("0910000001", account.PhoneNumber);
         Assert.Equal(Now, account.CreatedAt);
-        Assert.NotEmpty(account.PasswordHash);
-        Assert.NotEmpty(account.PasswordSalt);
-        Assert.True(account.Iterations > 0);
-        Assert.NotEqual(System.Text.Encoding.UTF8.GetBytes("pa55word"), account.PasswordHash);
+        Assert.StartsWith("$2", account.PasswordHash);
+        Assert.DoesNotContain("pa55word", account.PasswordHash);
     }
 
     [Fact]

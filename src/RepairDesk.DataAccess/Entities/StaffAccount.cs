@@ -16,16 +16,13 @@ public class StaffAccount
     {
         DisplayName = string.Empty;
         PhoneNumber = string.Empty;
-        PasswordHash = [];
-        PasswordSalt = [];
+        PasswordHash = string.Empty;
     }
 
     public int Id { get; private set; }
     public string DisplayName { get; private set; }
     public string PhoneNumber { get; private set; }
-    public byte[] PasswordHash { get; private set; }
-    public byte[] PasswordSalt { get; private set; }
-    public int Iterations { get; private set; }
+    public string PasswordHash { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public byte[]? ProfilePhoto { get; private set; }
 
@@ -80,7 +77,7 @@ public class StaffAccount
     }
 
     public bool VerifyPassword(string password) =>
-        PasswordHasher.Verify(password, PasswordHash, PasswordSalt, Iterations);
+        PasswordHasher.Verify(password, PasswordHash);
 
     public void Rename(string displayName) => DisplayName = RequireDisplayName(displayName);
 
@@ -143,13 +140,7 @@ public class StaffAccount
         return PasswordChangeResult.Changed;
     }
 
-    private void SetPassword(string password)
-    {
-        var hashed = PasswordHasher.Hash(password);
-        PasswordHash = hashed.Hash;
-        PasswordSalt = hashed.Salt;
-        Iterations = hashed.Iterations;
-    }
+    private void SetPassword(string password) => PasswordHash = PasswordHasher.Hash(password);
 
     public enum PasswordChangeResult
     {

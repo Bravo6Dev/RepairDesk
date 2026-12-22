@@ -18,9 +18,8 @@ public class StaffAccountConfiguration : IEntityTypeConfiguration<StaffAccount>
             .HasMaxLength(StaffAccount.MaxDisplayNameLength).IsRequired();
         builder.Property(x => x.PhoneNumber).HasColumnName("phone_number")
             .HasMaxLength(StaffAccount.PhoneNumberLength).IsRequired();
-        builder.Property(x => x.PasswordHash).HasColumnName("password_hash").IsRequired();
-        builder.Property(x => x.PasswordSalt).HasColumnName("password_salt").IsRequired();
-        builder.Property(x => x.Iterations).HasColumnName("iterations");
+        builder.Property(x => x.PasswordHash).HasColumnName("password_hash")
+            .HasColumnType("text").IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone");
         builder.Property(x => x.ProfilePhoto).HasColumnName("profile_photo").HasColumnType("bytea");
 

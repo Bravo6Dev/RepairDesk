@@ -23,7 +23,7 @@ Business owns services, DTOs, `BusinessRuleException` (Arabic message) and DB-er
 
 | Table | Key columns and constraints |
 |---|---|
-| `staff_accounts` | display_name, phone_number (unique local Libyan mobile), password_hash, password_salt, iterations, created_at |
+| `staff_accounts` | display_name, phone_number (unique local Libyan mobile), password_hash (BCrypt), created_at |
 | `customers` | full_name, phone (index), email, address, notes, created_at; xmin |
 | `devices` | customer_id FK Restrict, type (enum), brand, model, serial_number (index), notes; xmin |
 | `technicians` | full_name, phone, specialization; xmin |

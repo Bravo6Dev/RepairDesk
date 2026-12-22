@@ -1,4 +1,3 @@
-using System.Text;
 using RepairDesk.DataAccess.Security;
 
 namespace RepairDesk.Tests.Unit;
@@ -8,51 +7,52 @@ public class PasswordHasherTests
     [Fact]
     public void Verify_ReturnsTrue_ForTheOriginalPassword()
     {
-        var result = PasswordHasher.Hash("correct horse");
+        var hash = PasswordHasher.Hash("correct horse");
 
-        Assert.True(PasswordHasher.Verify("correct horse", result.Hash, result.Salt, result.Iterations));
+        Assert.True(PasswordHasher.Verify("correct horse", hash));
     }
 
     [Fact]
     public void Verify_ReturnsFalse_ForAWrongPassword()
     {
-        var result = PasswordHasher.Hash("correct horse");
+        var hash = PasswordHasher.Hash("correct horse");
 
-        Assert.False(PasswordHasher.Verify("wrong horse", result.Hash, result.Salt, result.Iterations));
+        Assert.False(PasswordHasher.Verify("wrong horse", hash));
+    }
+
+    [Fact]
+    public void Hash_ProducesABcryptStringWithWorkFactor12()
+    {
+        var hash = PasswordHasher.Hash("secret1");
+
+        Assert.Matches(@"\A\$2[ab]\$12\$[./A-Za-z0-9]{53}\z", hash);
     }
 
     [Fact]
     public void Hash_UsesAFreshSaltEachTime()
     {
-        var first = PasswordHasher.Hash("same password");
-        var second = PasswordHasher.Hash("same password");
-
-        Assert.NotEqual(first.Salt, second.Salt);
-        Assert.NotEqual(first.Hash, second.Hash);
+        Assert.NotEqual(PasswordHasher.Hash("same password"), PasswordHasher.Hash("same password"));
     }
 
-    [Fact]
-    public void Verify_ReturnsFalse_WhenStoredHashHasTheWrongLength()
+    // Plain BCrypt ignores everything after 72 bytes; 36 Arabic letters already fill them.
+    [Theory]
+    [InlineData('x', 72)]
+    [InlineData('س', 36)]
+    public void Verify_CountsCharactersBeyondBcryptsSeventyTwoByteLimit(char filler, int count)
     {
-        var result = PasswordHasher.Hash("secret1");
+        var prefix = new string(filler, count);
+        var hash = PasswordHasher.Hash(prefix + "first");
 
-        Assert.False(PasswordHasher.Verify("secret1", result.Hash[..8], result.Salt, result.Iterations));
+        Assert.False(PasswordHasher.Verify(prefix + "other", hash));
     }
 
-    [Fact]
-    public void Verify_ReturnsFalse_ForAnAbsurdStoredIterationCount()
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-a-hash")]
+    [InlineData("$2a$12$tooshort")]
+    [InlineData("$2a$99$abcdefghijklmnopqrstuuabcdefghijklmnopqrstuvwxyz01234")]
+    public void Verify_ReturnsFalse_ForAMalformedStoredHash(string storedHash)
     {
-        var result = PasswordHasher.Hash("secret1");
-
-        Assert.False(PasswordHasher.Verify("secret1", result.Hash, result.Salt, int.MaxValue));
-    }
-
-    [Fact]
-    public void Verify_MatchesPublishedPbkdf2Sha256Vector()
-    {
-        // Known-answer vector: PBKDF2-HMAC-SHA256, P="password", S="salt", c=1, dkLen=32.
-        var expected = Convert.FromHexString("120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b");
-
-        Assert.True(PasswordHasher.Verify("password", expected, Encoding.ASCII.GetBytes("salt"), iterations: 1));
+        Assert.False(PasswordHasher.Verify("secret1", storedHash));
     }
 }

@@ -37,8 +37,8 @@ public class AuthServiceTests(PostgresFixture fixture) : IAsyncLifetime
         await using var context = fixture.RequireDatabase().CreateContext();
         var stored = await context.StaffAccounts.AsNoTracking().SingleAsync();
         Assert.Equal(session.StaffAccountId, stored.Id);
-        Assert.Equal(32, stored.PasswordHash.Length);
-        Assert.NotEqual(System.Text.Encoding.UTF8.GetBytes("pa55word"), stored.PasswordHash);
+        Assert.Equal(60, stored.PasswordHash.Length);
+        Assert.DoesNotContain("pa55word", stored.PasswordHash);
         Assert.True(stored.VerifyPassword("pa55word"));
     }
 
