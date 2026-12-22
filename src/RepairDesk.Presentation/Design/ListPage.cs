@@ -24,8 +24,9 @@ internal abstract class ListPage<T> : ShellPage where T : class
 
     protected void AddFilterRow(Control row)
     {
+        row.TabIndex = 1;
         Controls.Add(row);
-        Controls.SetChildIndex(row, 1); // below the toolbar, before the fill card
+        Controls.SetChildIndex(row, Controls.Count - 2); // directly below the header
     }
 
     protected readonly DataGridView Grid = Grids.Create();
@@ -35,7 +36,8 @@ internal abstract class ListPage<T> : ShellPage where T : class
     protected ListPage(string title, string hint, string create, string firstUse, params Button[] actions)
         : this(title, hint, create, firstUse, null, actions) { }
 
-    protected ListPage(string title, string hint, string create, string firstUse, Control? filter, Button[] actions)
+    protected ListPage(string title, string hint, string create, string firstUse, Control? filter, Button[] actions,
+        (DataGridViewLinkColumn Column, Action<T> Open)? rowAction = null)
     {
         _firstUse = firstUse;
         _actions = actions;
@@ -46,23 +48,34 @@ internal abstract class ListPage<T> : ShellPage where T : class
         CreateButton = Buttons.Primary(create, OutlineIcons.Add);
         var heading = new Label { Text = title, Font = Theme.Type.PageTitle, AutoSize = true, Anchor = AnchorStyles.Left };
         CreateButton.Anchor = AnchorStyles.None;
-        var header = ListControls.Row(Theme.Sizes.PageHeader, heading, _count, CreateButton);
         _search.PlaceholderText = hint;
         var search = ListControls.SearchBox(_search, RefreshList);
+        var header = ListControls.Row(Theme.Sizes.PageHeader, heading,
+            rowAction == null ? _count : new Panel { Dock = DockStyle.Fill }, CreateButton);
+        if (rowAction != null)
+        {
+            _count.Dock = DockStyle.None;
+            _count.AutoSize = true;
+            _count.Anchor = AnchorStyles.None;
+        }
         var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg,
-            filter == null ? [search, ..actions] : [search, filter, ..actions]);
+            rowAction != null ? [search, _count] : filter == null ? [search, ..actions] : [search, filter, ..actions]);
         header.TabIndex = 0;
-        toolbar.TabIndex = 1;
-        var card = new Card { TabIndex = 2 };
+        toolbar.TabIndex = 2;
+        var card = new Card { TabIndex = 3 };
         card.Controls.AddRange([Grid, _empty, _overlay]);
-        Controls.AddRange([card, toolbar, header]);
+        if (rowAction != null)
+        {
+            card.Controls.Add(toolbar);
+            Controls.AddRange([card, header]);
+        }
+        else Controls.AddRange([card, toolbar, header]);
         Resize += (_, _) =>
         {
             Padding = new(Theme.Scale(this, Width < Theme.Scale(this, Theme.Sizes.NarrowWidth)
                 ? Theme.Sizes.NarrowPagePadding : Theme.Sizes.PagePadding));
         };
 
-        BindListShortcuts(_search, Grid, CreateButton, actions[0]);
         _tips.SetToolTip(Grid, "F5");
         foreach (var action in actions)
         {
@@ -78,8 +91,28 @@ internal abstract class ListPage<T> : ShellPage where T : class
         };
         Grid.CellDoubleClick += (_, e) =>
         {
-            if (e.RowIndex >= 0 && actions[0].Enabled) actions[0].PerformClick();
+            if (e.RowIndex >= 0 && (rowAction is not { } link || e.ColumnIndex != link.Column.Index))
+                OpenSelected();
         };
+        if (rowAction is { } inline)
+        {
+            BindListShortcuts(_search, Grid, CreateButton, OpenSelected);
+            _menu.Items.Add(inline.Column.Text, null, (_, _) => OpenSelected());
+            Grid.CellContentClick += (_, e) =>
+            {
+                if (!_loading && e.RowIndex >= 0 && e.ColumnIndex == inline.Column.Index && Grid.Rows[e.RowIndex].Tag is T item)
+                    inline.Open(item);
+            };
+        }
+        else BindListShortcuts(_search, Grid, CreateButton, actions[0]);
+
+        void OpenSelected()
+        {
+            if (_loading || Selected is not { } item) return;
+            if (rowAction is { } inline) inline.Open(item);
+            else if (actions[0].Enabled) actions[0].PerformClick();
+        }
+
         Grid.SelectionChanged += (_, _) => UpdateActions();
         _search.TextChanged += (_, _) =>
         {
