@@ -61,7 +61,7 @@ One invoice per repair, issued after repair completion. Invoice includes labor, 
 ## 7. Dashboard and reports
 Dashboard shows active repairs, repairs completed during current month, collected revenue during month, low-stock count, repair status distribution, and monthly revenue trend. Revenue means actual payments collected, not merely invoices issued. Use real EF Core/LINQ data, not hardcoded metrics. Define date boundaries consistently and distinguish completed work from delivered work.
 
-Report requirements (Arabic RTL, date/filter options where meaningful, eventual preview/printing; engine pending):
+Report requirements (Arabic RTL and date/filter options where meaningful):
 
 | Report | Data / expected LINQ demonstration |
 |---|---|
@@ -74,7 +74,7 @@ Report requirements (Arabic RTL, date/filter options where meaningful, eventual 
 | Customer repair history | Devices and related repair history; Where, Select/SelectMany |
 | Outstanding invoices | Invoice totals, collected amounts, remaining balance; Where, Sum |
 
-Prepare reusable report query DTOs/services; defer actual rendering library and report designer work until instructor confirmation. PDF export is a possible rendering capability, not yet a mandatory technology decision.
+Keep report query DTOs and services independent of rendering. The instructor approved RDLC. Outstanding Invoices is the first report with a printable preview. See [the reporting decision](adr/0003-rdlc-reporting.md).
 
 ## 8. Conceptual relationships (not final schema)
 - Customer 1 → many Devices; Device 1 → many RepairOrders.

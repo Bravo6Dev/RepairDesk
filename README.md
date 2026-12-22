@@ -119,6 +119,7 @@ After login, the maximized window opens on the dashboard. Select the RepairDesk 
 | DataAccess | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.16 |
 | Presentation | AntdUI | 2.4.24 |
 | Presentation | Microsoft.Extensions.DependencyInjection | 10.0.16 |
+| Presentation | ReportViewerCore.WinForms | 15.1.34 |
 | Tests | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Tests | xunit | 2.9.3 |
 | Tests | xunit.runner.visualstudio | 3.1.5 |
@@ -126,3 +127,5 @@ After login, the maximized window opens on the dashboard. Select the RepairDesk 
 | Docker | postgres | 18.7 |
 
 `Microsoft.EntityFrameworkCore.Relational` is referenced explicitly so every project resolves the same version as the Npgsql provider's transitive dependency.
+
+The optional Microsoft RDLC Report Designer extension for Visual Studio 2022 is for editing report layouts. The WinForms viewer is created in code. See [the reporting decision](docs/adr/0003-rdlc-reporting.md).

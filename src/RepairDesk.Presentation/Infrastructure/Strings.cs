@@ -277,6 +277,7 @@ internal static class Strings
     public const string ReportNoRows = "لا توجد بيانات لهذه الخيارات.";
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
+    public const string ReportPreview = "معاينة وطباعة";
     public const string ReportTotalPrefix = "الإجمالي: ";
 
     public const string ReportRepairInvoice = "فاتورة إصلاح";

@@ -265,3 +265,7 @@ Windows at 96 DPI with a disposable PostgreSQL demo database. A temporary launch
 | #24 Reports and #25 Dashboard | Merged into `feat/ui-redesign` (ab81e2f, 252e233) before this record. Their own interaction results are recorded above; the DPI and laptop checks listed here as Not run apply to them too. |
 
 The older "Passed" rows above rest on the owner's blanket report of 2026-12-12 and predate the redesign; they do not cover the redesigned pages.
+
+## Outstanding Invoices RDLC preview (#37)
+
+Manual Windows checks are pending for the preview button and date filters, the preview window, Arabic right-to-left column order and mixed Arabic/Latin content, pagination, printing and PDF export. The renderer test exercises PDF generation with sample rows without opening a window.

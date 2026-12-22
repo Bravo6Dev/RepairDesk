@@ -1,5 +1,6 @@
 using RepairDesk.Business;
 using RepairDesk.DataAccess.Entities;
+using RepairDesk.Presentation.Forms;
 using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Controls;
@@ -21,6 +22,7 @@ internal sealed class ReportsPage : ShellPage
     private readonly TableLayoutPanel _dates;
     private readonly Panel _picker;
     private readonly AntdUI.Button _run = Buttons.Primary(Strings.RunReport);
+    private readonly AntdUI.Button _preview = Buttons.Default(Strings.ReportPreview, 144);
     private readonly DataGridView _grid = Grids.Create();
     private readonly Label _invoiceHeader = new()
     {
@@ -74,7 +76,9 @@ internal sealed class ReportsPage : ShellPage
         _run.Width = 112;
         _run.Anchor = AnchorStyles.Bottom;
         _run.Margin = new(Theme.Space.Xs, 0, 0, Theme.Space.Md);
-        var filters = ListControls.Row(Theme.Sizes.PageHeader + Theme.Space.Sm, inputs, _run);
+        _preview.Anchor = _run.Anchor;
+        _preview.Margin = _run.Margin;
+        var filters = ListControls.Row(Theme.Sizes.PageHeader + Theme.Space.Sm, inputs, _run, _preview);
         var results = new Card { Padding = new(Theme.Space.Sm), TabIndex = 1 };
         results.Controls.AddRange([_grid, _message, _failure, _invoiceHeader]);
         var footer = new Card { Dock = DockStyle.Bottom, Height = Theme.Sizes.PageHeader, Padding = new(Theme.Space.Sm) };
@@ -88,6 +92,7 @@ internal sealed class ReportsPage : ShellPage
         Controls.AddRange([content, _menu, title]);
         Bind(Keys.F5, _run);
         _run.Click += async (_, _) => await RunAsync();
+        _preview.Click += async (_, _) => await PreviewAsync();
         _delay.Tick += (_, _) =>
         {
             _delay.Stop();
@@ -143,6 +148,7 @@ internal sealed class ReportsPage : ShellPage
         }
 
         _dates.Visible = UsesDates;
+        _preview.Visible = kind == Kind.Outstanding;
         _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
         if (kind == Kind.Revenue) _from.Checked = _to.Checked = true;
         _grouping.Parent!.Visible = kind == Kind.Revenue;
@@ -183,6 +189,36 @@ internal sealed class ReportsPage : ShellPage
         _message.Text = text;
         _message.Show();
         _message.BringToFront();
+    }
+
+    private async Task PreviewAsync()
+    {
+        if (_kind != Kind.Outstanding) return;
+
+        var (from, to) = (From, To);
+        if (from > to)
+        {
+            Dialogs.Error(this, Strings.ReportInvalidRange);
+            return;
+        }
+
+        _preview.Enabled = false;
+        try
+        {
+            await Dialogs.RunAsync(this, async () =>
+            {
+                var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
+                if (IsDisposed || _kind != Kind.Outstanding) return;
+
+                using var preview = new OutstandingInvoicesPreview(
+                    data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
+                preview.ShowDialog(this);
+            });
+        }
+        finally
+        {
+            if (!IsDisposed) _preview.Enabled = true;
+        }
     }
 
     private async Task RunAsync()
