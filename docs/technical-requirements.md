@@ -1,12 +1,12 @@
 # RepairDesk — Technical Requirements
 
-Status: approved baseline, except reporting technology and explicitly delegated implementation choices.
+Status: approved baseline, with explicitly delegated implementation choices.
 
 ## 1. Stack and runtime
 - C# 14, .NET 10, Windows Forms (`net10.0-windows`). Native Windows desktop application; no HTTP API, web frontend or mobile app.
 - EF Core 10, PostgreSQL, compatible Npgsql EF Core provider, LINQ, EF Core migrations.
 - PostgreSQL runs in one standalone Docker container, started with `docker run`, with a named persistent volume. No Docker Compose; do not containerize the desktop application. Configurable connection string; a native or remote PostgreSQL instance must also work. Document setup, migrations and startup in README. Keep credentials out of source control; bind local development database port to loopback by default.
-- AntdUI plus native WinForms controls. Reporting engine deliberately deferred until instructor confirmation (RDLC is a candidate, not approved). Keep report data queries independent of rendering; do not install or implement a reporting engine yet.
+- AntdUI plus native WinForms controls. The instructor approved RDLC through `ReportViewerCore.WinForms` 15.1.34. Keep report data queries independent of rendering and load only embedded report definitions in Presentation. See [the reporting decision](adr/0003-rdlc-reporting.md).
 
 ## 2. Architecture
 Use simple three-layer architecture with lightweight DDD, not full Clean Architecture.

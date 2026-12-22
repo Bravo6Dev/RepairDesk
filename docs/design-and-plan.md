@@ -72,7 +72,7 @@ Business services (each opens a context, loads roots, calls entity methods, save
 1. SDK installed is 11.0.101; project targets net10.0. A `global.json` pin to a 10.x SDK is added if one is installed, otherwise the build is verified under 11 with `net10.0` targets and this is documented.
 2. Npgsql EF Core 10 package version and its `xmin` mapping API are verified in slice 0 before anything depends on them.
 3. The RTL experiments are archived in `rtl-spike.md`. The current shell uses native navigation with AntdUI SVG icons. See `ui-redesign-spec.md` and `rtl-smoke-results.md` for current choices and verification.
-4. Reporting engine stays uninstalled. `ReportQueries` return DTOs only.
+4. Presentation uses the approved RDLC engine for printable reports. `ReportQueries` return DTOs only. See [the reporting decision](adr/0003-rdlc-reporting.md).
 5. Delivery of a zero-total invoice needs no payment.
 6. Repair status values are stored as English identifiers and shown in Arabic through a display mapping in Presentation.
 

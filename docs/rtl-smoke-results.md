@@ -265,3 +265,17 @@ Windows at 96 DPI with a disposable PostgreSQL demo database. A temporary launch
 | #24 Reports and #25 Dashboard | Merged into `feat/ui-redesign` (ab81e2f, 252e233) before this record. Their own interaction results are recorded above; the DPI and laptop checks listed here as Not run apply to them too. |
 
 The older "Passed" rows above rest on the owner's blanket report of 2026-12-12 and predate the redesign; they do not cover the redesigned pages.
+
+## Outstanding Invoices RDLC preview (#37)
+
+For #38, PDFs rendered directly on Windows showed the Arabic empty state, open bounds, mixed Arabic/Latin names and identifiers, totals, and repeated column headings and page numbers across three pages. This check used the report renderer with sample data. The Visual Studio 2022 RDLC designer was not tested.
+
+Manual Windows checks are pending for the preview button and date filters, the preview window, Arabic right-to-left column order and mixed Arabic/Latin content, pagination, printing and PDF export. The renderer test exercises PDF generation with sample rows without opening a window.
+
+## Outstanding Invoices preview controls (#39)
+
+A Windows smoke harness opened the preview with sample data. It rendered one page, showed the mirrored window and Arabic pagination and zoom tooltips, and enabled the Print and Save as PDF buttons. The viewer's built-in export menu was hidden. Removing the report's data source triggered the viewer error handler and returned control to the caller.
+
+ReportViewerCore hard-codes some accessibility names and descriptions in its resources outside the message interface. Those can fall back to English. Native print, file-save and message-box controls use Windows language and layout settings for their system labels and dialogs.
+
+The Reports page flow with PostgreSQL, filter preservation through that flow, actual printing, saving through the file dialog, and multi-page navigation were not run in this check.

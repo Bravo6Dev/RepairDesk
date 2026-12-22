@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -17,19 +17,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Compile pure Presentation helpers into the tests without referencing WinForms. -->
-    <Compile Include="..\..\src\RepairDesk.Presentation\Design\Format.cs" Link="Linked\Format.cs" />
-    <Compile Include="..\..\src\RepairDesk.Presentation\Controls\ProfileDraft.cs" Link="Linked\ProfileDraft.cs" />
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\src\RepairDesk.Business\RepairDesk.Business.csproj" />
     <ProjectReference Include="..\..\src\RepairDesk.DataAccess\RepairDesk.DataAccess.csproj" />
+    <ProjectReference Include="..\..\src\RepairDesk.Presentation\RepairDesk.Presentation.csproj" />
   </ItemGroup>
 
 </Project>
