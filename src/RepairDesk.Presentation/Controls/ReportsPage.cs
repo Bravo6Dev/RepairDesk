@@ -193,7 +193,7 @@ internal sealed class ReportsPage : ShellPage
 
     private async Task PreviewAsync()
     {
-        if (_kind != Kind.Outstanding) return;
+        if (_kind != Kind.Outstanding || _preview.Loading) return;
 
         var (from, to) = (From, To);
         if (from > to)
@@ -202,22 +202,35 @@ internal sealed class ReportsPage : ShellPage
             return;
         }
 
-        _preview.Enabled = false;
+        _preview.Text = Strings.Loading;
+        _preview.Loading = true;
         try
         {
             await Dialogs.RunAsync(this, async () =>
             {
                 var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
-                if (IsDisposed || _kind != Kind.Outstanding) return;
+                if (IsDisposed || !Visible || _kind != Kind.Outstanding) return;
 
                 using var preview = new OutstandingInvoicesPreview(
                     data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
-                preview.ShowDialog(this);
+                await preview.PrepareAsync();
+                if (IsDisposed || !Visible || _kind != Kind.Outstanding) return;
+
+                if (preview.ShowDialog(this) == DialogResult.Abort)
+                    Dialogs.Error(this, Strings.ReportPreviewFailed);
+            }, error =>
+            {
+                if (!IsDisposed && Visible && _kind == Kind.Outstanding)
+                    Dialogs.Error(this, error);
             });
         }
         finally
         {
-            if (!IsDisposed) _preview.Enabled = true;
+            if (!IsDisposed)
+            {
+                _preview.Loading = false;
+                _preview.Text = Strings.ReportPreview;
+            }
         }
     }
 

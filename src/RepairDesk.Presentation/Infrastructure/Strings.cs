@@ -278,6 +278,11 @@ internal static class Strings
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
     public const string ReportPreview = "معاينة وطباعة";
+    public const string ReportPreviewFailed = "تعذر إعداد معاينة التقرير. اضغط «معاينة وطباعة» للمحاولة مرة أخرى.";
+    public const string ReportPrint = "طباعة";
+    public const string ReportPrintFailed = "تعذرت طباعة التقرير. تحقق من الطابعة ثم حاول مرة أخرى.";
+    public const string ReportExportPdf = "حفظ بصيغة PDF";
+    public const string ReportExportFailed = "تعذر حفظ التقرير بصيغة PDF. حاول مرة أخرى.";
     public const string ReportTotalPrefix = "الإجمالي: ";
 
     public const string ReportRepairInvoice = "فاتورة إصلاح";

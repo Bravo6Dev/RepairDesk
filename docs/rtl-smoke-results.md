@@ -269,3 +269,11 @@ The older "Passed" rows above rest on the owner's blanket report of 2026-12-12 a
 ## Outstanding Invoices RDLC preview (#37)
 
 Manual Windows checks are pending for the preview button and date filters, the preview window, Arabic right-to-left column order and mixed Arabic/Latin content, pagination, printing and PDF export. The renderer test exercises PDF generation with sample rows without opening a window.
+
+## Outstanding Invoices preview controls (#39)
+
+A Windows smoke harness opened the preview with sample data. It rendered one page, showed the mirrored window and Arabic pagination and zoom tooltips, and enabled the Print and Save as PDF buttons. The viewer's built-in export menu was hidden. Removing the report's data source triggered the viewer error handler and returned control to the caller.
+
+ReportViewerCore hard-codes some accessibility names and descriptions in its resources outside the message interface. Those can fall back to English. Native print, file-save and message-box controls use Windows language and layout settings for their system labels and dialogs.
+
+The Reports page flow with PostgreSQL, filter preservation through that flow, actual printing, saving through the file dialog, and multi-page navigation were not run in this check.

@@ -8,6 +8,10 @@ internal static class OutstandingInvoicesRenderer
 {
     private const string Definition = "RepairDesk.Presentation.Reporting.OutstandingInvoices.rdlc";
 
+    public static Task<(byte[] Pdf, IReadOnlyList<Warning> Warnings)> RenderPdfAsync(
+        OutstandingInvoicesReport data, DateOnly? from, DateOnly? to, DateOnly printDate) =>
+        Task.Run(() => Render(data, from, to, printDate));
+
     public static (byte[] Pdf, IReadOnlyList<Warning> Warnings) Render(
         OutstandingInvoicesReport data, DateOnly? from, DateOnly? to, DateOnly printDate)
     {
