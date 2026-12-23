@@ -1,6 +1,5 @@
 namespace RepairDesk.DataAccess.Entities;
 
-/// <summary>An immutable audit row of one status change. Only <see cref="RepairOrder"/> creates them.</summary>
 public class RepairStatusHistory
 {
     public const int MaxNoteLength = 500;
@@ -12,7 +11,6 @@ public class RepairStatusHistory
     public int Id { get; private set; }
     public int RepairOrderId { get; private set; }
 
-    /// <summary>Null for the first entry (reception).</summary>
     public RepairStatus? FromStatus { get; private set; }
     public RepairStatus ToStatus { get; private set; }
     public DateTime ChangedAt { get; private set; }

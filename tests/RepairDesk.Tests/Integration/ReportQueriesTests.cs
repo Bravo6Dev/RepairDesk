@@ -62,7 +62,6 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         return device.Id;
     }
 
-    /// <summary>Receives a repair and moves it to InProgress (approved at <paramref name="approved"/>), stamping every step at <paramref name="receivedAt"/>.</summary>
     private async Task<int> InProgressAsync(int customerId, DeviceType type, int technicianId, DateTime receivedAt, decimal approved)
     {
         var repairs = Repairs;
@@ -91,13 +90,6 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         await Billing.RecordPaymentAsync(invoice.Id, amount, _staffId, invoice.Version);
     }
 
-    /// <summary>
-    /// Hand-computed data (Tripoli = UTC+2). R1: customer 1 laptop, technician 1, received 1 Dec 08:00, 2 SSD at 150, labor 100,
-    /// completed 3 Dec 08:00 (48 h), invoiced with discount 40 (total 360), paid 100 on 3 Dec 09:00 and 60 on 3 Dec 22:30 UTC
-    /// (= 4 Dec local). R2: customer 1 printer, technician 1, received 2 Dec 08:00, labor 200, completed 2 Dec 20:00 (12 h),
-    /// invoiced 200, paid in full 10 Dec and delivered. R3: customer 1, technician 1, received 8 Dec, in progress, 4 RAM consumed
-    /// and 1 returned. R4: customer 2, technician 2, received 10 Nov, cancelled. Low stock: a battery at its threshold and an empty cable.
-    /// </summary>
     private async Task SeedAsync()
     {
         _clock.Set(Utc(2026, 11, 1));
@@ -144,7 +136,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         context.Customers.Add(namesake);
         await context.SaveChangesAsync();
 
-        foreach (var term in new[] { "احمد", "أحمد", "إحمد", "آحمد" })
+        foreach (var term in new[] { "احمد", "أحمد", "إحمد", "آحمد", "حمد عل" })
         {
             var matches = await Reports.SearchCustomerActivityAsync($" {term} ");
             Assert.Equal(
@@ -156,6 +148,10 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Empty(await Reports.SearchCustomerActivityAsync("0911111111"));
         Assert.Empty(await Reports.SearchCustomerActivityAsync("%"));
+        Assert.Empty(await Reports.SearchCustomerActivityAsync(" "));
+        var choices = await Reports.ListCustomerActivityMatchesAsync();
+        Assert.Contains(choices, match => match.CustomerId == _customer1);
+        Assert.Contains(choices, match => match.CustomerId == namesake.Id);
     }
 
     [PostgresFact]
@@ -241,7 +237,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         var report = await Reports.RevenueByPeriodAsync(Dec1, Dec31, RevenueGrouping.Day);
 
         Assert.Equal(
-            [(new DateOnly(2026, 12, 3), 1, 100m), (new DateOnly(2026, 12, 4), 1, 60m), (new DateOnly(2026, 12, 10), 1, 200m)], // 22:30 UTC on 3 Dec is 4 Dec locally
+            [(new DateOnly(2026, 12, 3), 1, 100m), (new DateOnly(2026, 12, 4), 1, 60m), (new DateOnly(2026, 12, 10), 1, 200m)],
             report.Rows.Select(r => (r.PeriodStart, r.PaymentCount, r.Total)));
         Assert.Equal((3, 360m), (report.PaymentCount, report.Total));
     }
@@ -253,7 +249,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal([(new DateOnly(2026, 12, 1), 3, 360m)], monthly.Rows.Select(r => (r.PeriodStart, r.PaymentCount, r.Total)));
 
         var oneDay = await Reports.RevenueByPeriodAsync(new DateOnly(2026, 12, 3), new DateOnly(2026, 12, 3), RevenueGrouping.Day);
-        Assert.Equal(100m, oneDay.Total); // the 22:30 UTC payment belongs to 4 Dec
+        Assert.Equal(100m, oneDay.Total);
 
         var empty = await Reports.RevenueByPeriodAsync(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), RevenueGrouping.Day);
         Assert.Empty(empty.Rows);
@@ -316,7 +312,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var rows = await Reports.MostUsedPartsAsync(null, null);
 
-        Assert.Equal([("RAM-1", 3), ("SSD-1", 2)], rows.Select(r => (r.Sku, r.NetQuantity))); // 4 consumed, 1 returned
+        Assert.Equal([("RAM-1", 3), ("SSD-1", 2)], rows.Select(r => (r.Sku, r.NetQuantity)));
     }
 
     [PostgresFact]
@@ -400,7 +396,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var report = await Reports.OutstandingInvoicesAsync(null, null);
 
-        var row = Assert.Single(report.Rows); // R2 is fully paid
+        var row = Assert.Single(report.Rows);
         Assert.Equal((_r1, "أحمد علي", 360m, 160m, 200m), (row.RepairId, row.CustomerName, row.Total, row.PaidAmount, row.Remaining));
         Assert.Equal(200m, report.TotalRemaining);
     }

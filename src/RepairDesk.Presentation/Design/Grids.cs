@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using RepairDesk.Presentation.Infrastructure;
 namespace RepairDesk.Presentation.Design;
 
 internal sealed class Card : Panel
@@ -124,26 +125,139 @@ internal static class Grids
         return column;
     }
 
-    public static DataGridViewLinkColumn OpenArrow(string action) => new()
+    public static void BindRowOpen<T>(DataGridView grid, Action<T> open, bool doubleClick = false, Func<bool>? enabled = null)
     {
-        CellTemplate = new OpenArrowCell { ToolTipText = action },
-        Text = action, Name = "open", HeaderText = " ", UseColumnTextForLinkValue = true,
-        LinkBehavior = LinkBehavior.NeverUnderline, LinkColor = Theme.Colors.Primary,
-        ActiveLinkColor = Theme.Colors.PrimaryHover, TrackVisitedState = false, FillWeight = 48,
-        DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter },
-    };
-
-    private sealed class OpenArrowCell : DataGridViewLinkCell
-    {
-        protected override object GetValue(int rowIndex) => "←";
-
-        protected override AccessibleObject CreateAccessibilityInstance() => new OpenArrowAccessibleObject(this);
-
-        private sealed class OpenArrowAccessibleObject(OpenArrowCell owner) : DataGridViewLinkCellAccessibleObject(owner)
+        var hoveredRow = -1;
+        grid.CellFormatting += (_, e) =>
         {
-            private string Action => (owner.OwningColumn as DataGridViewLinkColumn)?.Text ?? "";
-            public override string? Name { get => Action; set => base.Name = value; }
-            public override string DefaultAction => Action;
+            if (e.RowIndex == hoveredRow && hoveredRow >= 0 && (enabled?.Invoke() ?? true))
+                e.CellStyle!.BackColor = Theme.Colors.AppBackground;
+        };
+        grid.MouseMove += (_, e) =>
+        {
+            var hit = grid.HitTest(e.X, e.Y);
+            SetHover(hit.Type == DataGridViewHitTestType.Cell && grid.Rows[hit.RowIndex].Tag is T
+                && (enabled?.Invoke() ?? true) ? hit.RowIndex : -1);
+        };
+        grid.MouseLeave += (_, _) => SetHover(-1);
+        grid.Scroll += (_, _) => SetHover(-1);
+
+        if (doubleClick) grid.CellMouseDoubleClick += Activate;
+        else grid.CellMouseClick += Activate;
+
+        void Activate(object? sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && e.RowIndex >= 0 && e.ColumnIndex >= 0
+                && grid.Columns[e.ColumnIndex] is not RowActionsColumn
+                && grid.Rows[e.RowIndex].Tag is T item && (enabled?.Invoke() ?? true))
+                open(item);
+        }
+
+        void SetHover(int row)
+        {
+            grid.Cursor = row >= 0 ? Cursors.Hand : Cursors.Default;
+            if (row == hoveredRow) return;
+            var previous = hoveredRow;
+            hoveredRow = row;
+            if (previous >= 0 && previous < grid.Rows.Count) grid.InvalidateRow(previous);
+            if (row >= 0) grid.InvalidateRow(row);
+        }
+    }
+
+    public static void AddRowActions<T>(DataGridView grid, Action<T> edit, Action<T> delete, Func<bool>? enabled = null) where T : class
+    {
+        var column = new RowActionsColumn();
+        grid.Columns.Add(column);
+        void SizeColumn() => column.Width = Theme.Scale(grid, Theme.Sizes.ControlHeight);
+        grid.HandleCreated += (_, _) => SizeColumn();
+        grid.DpiChangedAfterParent += (_, _) => SizeColumn();
+        SizeColumn();
+
+        Form? menu = null;
+        grid.Disposed += (_, _) => menu?.Close();
+        grid.CellContentClick += (_, e) =>
+        {
+            if (e.RowIndex >= 0 && e.ColumnIndex == column.Index) ShowMenu(grid.Rows[e.RowIndex]);
+        };
+        grid.CellMouseClick += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Right || e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            grid.CurrentCell = grid[e.ColumnIndex, e.RowIndex];
+            ShowMenu(grid.Rows[e.RowIndex]);
+        };
+        grid.KeyDown += (_, e) =>
+        {
+            if (grid.CurrentRow?.Tag is not T item || !CanAct()) return;
+            if (e.KeyData is Keys.Delete)
+            {
+                e.SuppressKeyPress = true;
+                delete(item);
+            }
+            else if (e.KeyData is Keys.Apps or (Keys.Shift | Keys.F10)
+                || e.KeyData == Keys.Space && grid.CurrentCell?.OwningColumn == column)
+            {
+                e.SuppressKeyPress = true;
+                ShowMenu(grid.CurrentRow);
+            }
+        };
+
+        bool CanAct() => !grid.IsDisposed && grid.Enabled && (enabled?.Invoke() ?? true);
+
+        void ShowMenu(DataGridViewRow row)
+        {
+            if (!CanAct() || row.Tag is not T item || menu is { IsDisposed: false }) return;
+            var cell = grid.GetCellDisplayRectangle(column.Index, row.Index, cutOverflow: true);
+            var anchor = cell.IsEmpty ? grid.GetRowDisplayRectangle(row.Index, cutOverflow: true) : cell;
+            var editItem = new AntdUI.ContextMenuStripItem(Strings.Edit)
+            {
+                IconSvg = OutlineIcons.Svg(OutlineIcons.Edit, Theme.Colors.TextPrimary),
+            };
+            var deleteItem = new AntdUI.ContextMenuStripItem(Strings.Delete)
+            {
+                IconSvg = OutlineIcons.Svg(OutlineIcons.Delete, Theme.Colors.Error),
+                Fore = Theme.Colors.Error,
+                BackHover = Theme.Colors.ErrorTint,
+            };
+            menu = AntdUI.ContextMenuStrip.open(new AntdUI.ContextMenuStrip.Config(grid, selected =>
+            {
+                if (!CanAct() || row.DataGridView != grid || !ReferenceEquals(row.Tag, item)) return;
+                if (ReferenceEquals(selected, editItem)) edit(item);
+                else if (ReferenceEquals(selected, deleteItem)) delete(item);
+            }, [editItem, deleteItem])
+            {
+                Font = Theme.Type.Body,
+                Radius = Theme.Sizes.ButtonRadius,
+                Location = grid.PointToScreen(new Point(anchor.Left, anchor.Bottom)),
+            });
+        }
+    }
+
+    private sealed class RowActionsColumn : DataGridViewButtonColumn
+    {
+        public RowActionsColumn()
+        {
+            Name = "actions";
+            HeaderText = " ";
+            CellTemplate = new RowActionsCell { ToolTipText = Strings.RowActions };
+            Text = "⋮";
+            UseColumnTextForButtonValue = true;
+            FlatStyle = FlatStyle.Flat;
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            Resizable = DataGridViewTriState.False;
+            SortMode = DataGridViewColumnSortMode.NotSortable;
+            DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            DefaultCellStyle.Padding = new Padding(Theme.Space.Xs);
+        }
+    }
+
+    private sealed class RowActionsCell : DataGridViewButtonCell
+    {
+        protected override AccessibleObject CreateAccessibilityInstance() => new RowActionsAccessibleObject(this);
+
+        private sealed class RowActionsAccessibleObject(RowActionsCell owner) : DataGridViewButtonCellAccessibleObject(owner)
+        {
+            public override string? Name { get => Strings.RowActions; set => base.Name = value; }
+            public override string DefaultAction => Strings.RowActions;
         }
     }
 }

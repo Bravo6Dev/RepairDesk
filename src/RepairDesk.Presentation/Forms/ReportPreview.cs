@@ -65,21 +65,17 @@ internal sealed class ReportPreview : AppForm
             }
             catch (InvalidOperationException) when (Disposing || IsDisposed || !IsHandleCreated)
             {
-                // The preview closed after the handle check.
             }
         };
         _viewer.StatusChanged += (_, _) => UpdateActions();
         _print.Click += (_, _) => PrintReport();
         _export.Click += async (_, _) => await ExportPdfAsync();
 
-        // Setting print layout starts the viewer's background render.
         Shown += (_, _) => _viewer.SetDisplayMode(DisplayMode.PrintLayout);
     }
 
     public Task PrepareAsync()
     {
-        // SetParameters compiles expressions. Only the local report is used on the
-        // worker, before the form is shown and the viewer can access it.
         var report = _viewer.LocalReport;
         return Task.Run(() => ReportRenderer.Bind(report, _document));
     }

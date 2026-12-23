@@ -13,15 +13,11 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
     private IReadOnlyList<RepairListItem>? _results;
 
     public RepairsPage(RepairService repairs, Action<int> open, Action receive, RepairListFilter filter = RepairListFilter.Active)
-        : this(repairs, open, receive, filter, OpenColumn()) { }
-
-    private RepairsPage(RepairService repairs, Action<int> open, Action receive, RepairListFilter filter,
-        DataGridViewLinkColumn openColumn)
         : base(Strings.RepairsTitle, Strings.RepairSearchHint, Strings.ReceiveDevice, Strings.NoRepairsYet,
-            filter: null, actions: [], rowAction: (openColumn, order => open(order.Id)))
+            order => open(order.Id))
     {
         _repairs = repairs;
-        ConfigureGrid(Grid, openColumn);
+        ConfigureGrid(Grid);
         _filters =
         [
             Filter(RepairListFilter.Active, Strings.ActiveFilter),
@@ -37,9 +33,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         CreateButton.Click += (_, _) => receive();
     }
 
-    internal static DataGridViewLinkColumn OpenColumn() => Grids.OpenArrow(Strings.OpenRepair);
-
-    internal static void ConfigureGrid(DataGridView grid, DataGridViewLinkColumn openColumn)
+    internal static void ConfigureGrid(DataGridView grid)
     {
         var number = Grids.Column("number", Strings.RepairListNumber, 1.20f);
         number.DefaultCellStyle.Font = Theme.Type.Emphasis;
@@ -50,15 +44,14 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
             Grids.Column("device", Strings.Device, 1.42f),
             Grids.Column("status", Strings.Status, 1.50f),
             Grids.Column("technician", Strings.Technician, 1.10f),
-            Grids.Column("received", Strings.ReceivedAt, 1.10f),
-            openColumn);
+            Grids.Column("received", Strings.ReceivedAt, 1.10f));
         grid.HandleCreated += (_, _) => SizeColumns(grid);
         grid.DpiChangedAfterParent += (_, _) => SizeColumns(grid);
     }
 
     private static void SizeColumns(DataGridView grid)
     {
-        int[] minimumWidths = [108, 84, 96, 132, 78, 90, 48];
+        int[] minimumWidths = [108, 84, 96, 132, 78, 90];
         var inset = new Padding(Theme.Scale(grid, Theme.Space.Sm), 0, Theme.Scale(grid, Theme.Space.Sm), 0);
         foreach (DataGridViewColumn column in grid.Columns)
         {

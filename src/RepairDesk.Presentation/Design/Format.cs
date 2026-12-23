@@ -10,10 +10,8 @@ internal static class Format
     public static string ShellDate(DateTime utc) =>
         ReportingCalendar.LocalDate(utc).ToString("dddd، d MMMM yyyy", ShellDateCulture);
 
-    /// <summary>Editable money text: three decimals, a point, no grouping.</summary>
     public static string Input(decimal value) => value.ToString("F3", CultureInfo.InvariantCulture);
 
-    /// <summary>Parses typed money: a non-negative amount below 1,000,000,000 with at most three decimals.</summary>
     public static bool TryParseMoney(string? text, out decimal amount) =>
         decimal.TryParse(text?.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount)
         && amount < 1_000_000_000m && decimal.Round(amount, 3) == amount;
@@ -24,10 +22,9 @@ internal static class Format
 
     public static string MoneyHeader(string label) => label + " (د.ل)";
 
-    /// <summary>The same pattern as <see cref="Date(DateOnly)"/>, escaped for DateTimePicker.CustomFormat.</summary>
-    public const string DatePickerFormat = "yyyy'/'MM'/'dd";
+    public const string DatePattern = "yyyy'/'MM'/'dd";
 
-    public static string Date(DateOnly date) => date.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+    public static string Date(DateOnly date) => date.ToString(DatePattern, CultureInfo.InvariantCulture);
 
     public static string Date(DateTime local, bool includeTime = false) =>
         local.ToString(includeTime ? "yyyy/MM/dd  HH:mm" : "yyyy/MM/dd", CultureInfo.InvariantCulture);

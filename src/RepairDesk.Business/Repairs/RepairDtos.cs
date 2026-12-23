@@ -2,7 +2,6 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary><see cref="Version"/> is the repair row's concurrency token (xmin) as read.</summary>
 public sealed record RepairListItem(
     int Id, string RepairNumber, RepairStatus Status, string CustomerName, string DeviceName,
     string? TechnicianName, string ReportedIssue, DateTime ReceivedAtUtc, uint Version);
@@ -12,7 +11,6 @@ public sealed record RepairHistoryItem(
 
 public sealed record RepairApprovalItem(decimal Amount, DateTime ApprovedAtUtc, string? Note, string StaffDisplayName);
 
-/// <summary>One part used by a repair. <see cref="UnitSellingPrice"/> is the snapshot taken at first consumption.</summary>
 public sealed record RepairPartItem(
     int SparePartId, string Name, string Sku, int QuantityConsumed, int QuantityReturned, decimal UnitSellingPrice)
 {
@@ -20,13 +18,8 @@ public sealed record RepairPartItem(
     public decimal LineTotal => NetQuantity * UnitSellingPrice;
 }
 
-/// <summary>A quantity of a used part to put back into stock when cancelling.</summary>
 public sealed record PartReturnInput(int SparePartId, int Quantity);
 
-/// <summary>
-/// <see cref="ActualCost"/> is labor plus net parts before discount; <see cref="RequiresReapproval"/> is true when it
-/// exceeds <see cref="LatestApprovedAmount"/>.
-/// </summary>
 public sealed record RepairDetail(
     int Id, string RepairNumber, RepairStatus Status, int DeviceId, string DeviceName, string CustomerName,
     int? TechnicianId, string? TechnicianName, string ReportedIssue, string? Diagnosis, decimal? EstimatedCost,

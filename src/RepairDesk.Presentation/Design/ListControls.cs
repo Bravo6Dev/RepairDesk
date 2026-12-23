@@ -63,7 +63,6 @@ internal static class ListControls
     {
         var box = new Panel
         {
-            Dock = DockStyle.Fill, MaximumSize = new(440, Theme.Sizes.ControlHeight),
             BackColor = Theme.Colors.Surface, Margin = Padding.Empty,
             Padding = new Padding(Theme.Space.Sm, Theme.Space.Sm, Theme.Space.Sm, Theme.Space.Xs),
         };
@@ -91,9 +90,16 @@ internal static class ListControls
             submit();
         };
         var host = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-        box.Dock = DockStyle.Right;
         host.Controls.Add(box);
-        host.Resize += (_, _) => box.Width = host.Width;
+        void CenterBox()
+        {
+            var width = Math.Min(host.ClientSize.Width, Theme.Scale(host, 440));
+            var height = Math.Min(host.ClientSize.Height, Theme.Scale(host, Theme.Sizes.ControlHeight));
+            box.SetBounds(host.ClientSize.Width - width, (host.ClientSize.Height - height) / 2, width, height);
+        }
+        host.Resize += (_, _) => CenterBox();
+        host.DpiChangedAfterParent += (_, _) => CenterBox();
+        CenterBox();
         return host;
     }
 

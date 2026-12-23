@@ -1,6 +1,5 @@
 namespace RepairDesk.DataAccess.Entities;
 
-/// <summary>Staff's record that the customer accepted <see cref="Amount"/>. Approvals accumulate; the latest governs billing.</summary>
 public class RepairApproval
 {
     public const int MaxNoteLength = 500;

@@ -238,7 +238,6 @@ internal sealed class DashboardPage : ShellPage
                 e.Graphics.DrawLine(line, 0, y, plot.Width, y);
             }
 
-            // WinForms mirrors the surrounding controls. Plot coordinates always run from oldest to newest.
             for (var i = 0; i < buckets.Count; i++)
             {
                 var x = i * plot.Width / buckets.Count;
@@ -292,8 +291,7 @@ internal sealed class DashboardPage : ShellPage
         }
 
         var grid = Grids.Create();
-        var openColumn = RepairsPage.OpenColumn();
-        RepairsPage.ConfigureGrid(grid, openColumn);
+        RepairsPage.ConfigureGrid(grid);
         grid.ScrollBars = ScrollBars.Horizontal;
         foreach (var order in orders)
         {
@@ -314,10 +312,7 @@ internal sealed class DashboardPage : ShellPage
             SetHeight();
         };
         grid.DpiChangedAfterParent += (_, _) => SetHeight();
-        grid.CellContentClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0 && e.ColumnIndex == openColumn.Index && grid.Rows[e.RowIndex].Tag is int id) _openOrder(id);
-        };
+        Grids.BindRowOpen(grid, _openOrder);
         grid.KeyDown += (_, e) =>
         {
             if (e.KeyData != Keys.Enter || grid.CurrentRow?.Tag is not int id) return;

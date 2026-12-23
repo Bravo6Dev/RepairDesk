@@ -4,7 +4,6 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
 
-/// <summary>Returns unused quantity of a part the repair already consumed.</summary>
 internal sealed class ReturnPartDialog : AppDialog
 {
     private readonly RepairService _repairs;

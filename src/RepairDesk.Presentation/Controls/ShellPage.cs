@@ -31,7 +31,6 @@ internal class ShellPage : UserControl
         Bind(Keys.Control | Keys.N, create);
         _shortcuts[Keys.Enter] = open;
 
-        // A grid can consume Enter and Delete as input keys before the form sees a command.
         grid.KeyDown += (_, e) =>
         {
             if (e.KeyData is Keys.Enter or Keys.Delete && HandleShortcut(e.KeyData))
@@ -66,7 +65,6 @@ internal class ShellPage : UserControl
 
     public virtual bool IsWriting => false;
     protected virtual bool HasUnsavedChanges => false;
-    /// <summary>False when the changes must be committed by their own button, so leaving only offers to discard them.</summary>
     protected virtual bool CanSaveChanges => true;
     protected virtual Task<bool> SaveChangesAsync() => Task.FromResult(false);
     protected virtual void DiscardChanges() { }
@@ -92,7 +90,6 @@ internal class ShellPage : UserControl
         var choice = TaskDialog.ShowDialog(this, page);
         if (choice == discard)
         {
-            // A pushed page can later return to this instance.
             DiscardChanges();
             return true;
         }

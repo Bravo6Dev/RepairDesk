@@ -4,34 +4,36 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>
-/// Reports as plain DTOs, independent of any rendering engine. Dates are Africa/Tripoli calendar days, inclusive on
-/// both ends and converted to half-open UTC ranges; a null bound is open. Read-only, no tracking.
-/// </summary>
 public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
 {
-    /// <summary>Finds customers by name with alef variants treated alike. Blank searches return no matches.</summary>
-    public async Task<IReadOnlyList<CustomerActivityMatch>> SearchCustomerActivityAsync(
-        string? name, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return [];
-        }
+    public Task<IReadOnlyList<CustomerActivityMatch>> SearchCustomerActivityAsync(
+        string? name, CancellationToken cancellationToken = default) =>
+        string.IsNullOrWhiteSpace(name)
+            ? Task.FromResult<IReadOnlyList<CustomerActivityMatch>>([])
+            : FindCustomerActivityMatchesAsync(name, cancellationToken);
 
-        var normalizedName = name.Trim().Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا');
-        var pattern = $"%{ServiceSupport.EscapeLike(normalizedName)}%";
+    public Task<IReadOnlyList<CustomerActivityMatch>> ListCustomerActivityMatchesAsync(
+        CancellationToken cancellationToken = default) => FindCustomerActivityMatchesAsync(null, cancellationToken);
+
+    private async Task<IReadOnlyList<CustomerActivityMatch>> FindCustomerActivityMatchesAsync(
+        string? name, CancellationToken cancellationToken)
+    {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await context.Customers.AsNoTracking()
-            .Where(c => EF.Functions.ILike(
-                c.FullName.Replace("أ", "ا").Replace("إ", "ا").Replace("آ", "ا"), pattern, "\\"))
+        var customers = context.Customers.AsNoTracking();
+        if (name != null)
+        {
+            var normalizedName = name.Trim().Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا');
+            var pattern = $"%{ServiceSupport.EscapeLike(normalizedName)}%";
+            customers = customers.Where(c => EF.Functions.ILike(
+                c.FullName.Replace("أ", "ا").Replace("إ", "ا").Replace("آ", "ا"), pattern, "\\"));
+        }
+        return await customers
             .OrderBy(c => c.FullName).ThenBy(c => c.Phone).ThenBy(c => c.Id)
             .Select(c => new CustomerActivityMatch(c.Id, c.FullName, c.Phone,
                 context.Invoices.Count(i => i.RepairOrder.Device.CustomerId == c.Id), c.Address))
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>All invoices for the selected customer, newest first.</summary>
     public async Task<CustomerActivityReport> CustomerActivityAsync(
         int customerId, CancellationToken cancellationToken = default)
     {
@@ -43,7 +45,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         return new CustomerActivityReport(invoices);
     }
 
-    /// <summary>Itemized invoice of a repair, or null when the repair has no invoice.</summary>
     public async Task<RepairInvoiceReport?> RepairInvoiceAsync(int repairId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -65,7 +66,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
                     .Select(p => new InvoicePaymentItem(p.Amount, p.PaidAt,
                         context.StaffAccounts.Where(s => s.Id == p.StaffAccountId).Select(s => s.DisplayName).Single())).ToList()));
 
-    /// <summary>Payments collected in the range, grouped by Tripoli day or month; periods without payments are omitted.</summary>
     public async Task<RevenueReport> RevenueByPeriodAsync(
         DateOnly from, DateOnly to, RevenueGrouping grouping, CancellationToken cancellationToken = default)
     {
@@ -76,7 +76,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             .Select(p => new { p.PaidAt, p.Amount })
             .ToListAsync(cancellationToken);
 
-        // The Tripoli day or month of each instant is computed here: the time zone rules live in one place (ReportingCalendar).
         var rows = payments
             .GroupBy(p => PeriodStart(ReportingCalendar.LocalDate(p.PaidAt), grouping))
             .OrderBy(g => g.Key)
@@ -85,7 +84,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         return new RevenueReport(rows);
     }
 
-    /// <summary>One row per technician (including those with no work), most completed repairs first.</summary>
     public async Task<IReadOnlyList<TechnicianPerformanceRow>> TechnicianPerformanceAsync(
         DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default)
     {
@@ -105,7 +103,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             .ToList();
     }
 
-    /// <summary>Every status with its count of repairs received in the range, in lifecycle order (zeros included).</summary>
     public async Task<IReadOnlyList<RepairsByStatusRow>> RepairsByStatusAsync(
         DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default)
     {
@@ -120,11 +117,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         return Enum.GetValues<RepairStatus>().Select(s => new RepairsByStatusRow(s, counts.GetValueOrDefault(s))).ToList();
     }
 
-    /// <summary>
-    /// Net quantity and value per part from the stock movements dated in the range, largest quantity first.
-    /// Consumption adds and returns subtract value at the linked usage's saved selling price.
-    /// Parts with no net use are omitted.
-    /// </summary>
     public async Task<IReadOnlyList<MostUsedPartRow>> MostUsedPartsAsync(
         DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default)
     {
@@ -147,7 +139,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         return rows.Select(r => new MostUsedPartRow(r.Id, r.Name, r.Sku, r.Net, r.NetValue)).ToList();
     }
 
-    /// <summary>Parts at or below their minimum, emptiest first.</summary>
     public async Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -158,7 +149,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>Every repair of every device of the customer, newest first, with the invoice figures when one exists.</summary>
     public async Task<CustomerRepairHistoryReport> CustomerRepairHistoryAsync(int customerId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -185,7 +175,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         return new CustomerRepairHistoryReport(customer.Id, customer.FullName, customer.Phone, repairs);
     }
 
-    /// <summary>Invoices with a remaining balance, oldest first, optionally limited to an issue-date range.</summary>
     public async Task<OutstandingInvoicesReport> OutstandingInvoicesAsync(
         DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default)
     {

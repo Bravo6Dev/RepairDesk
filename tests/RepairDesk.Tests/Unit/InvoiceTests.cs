@@ -12,9 +12,6 @@ public class InvoiceTests
     private static SparePart NewPart(string sku, decimal selling, int quantity = 10) =>
         SparePart.Create("قطعة " + sku, sku, "عام", 50m, selling, 1, quantity, Staff, Received);
 
-    /// <summary>
-    /// A Completed repair: labor 100 + 2 x 150 SSD (parts 300) = 400 actual cost, approved at <paramref name="approved"/>.
-    /// </summary>
     private static RepairOrder Completed(decimal approved = 450m, decimal labor = 100m)
     {
         var repair = RepairOrder.Receive(1, "لا يعمل", Staff, Received);
@@ -100,7 +97,7 @@ public class InvoiceTests
     [Fact]
     public void Create_RejectsAnActualCostAboveTheLatestApproval_UntilAReapprovalCoversIt()
     {
-        var repair = Completed(approved: 350m); // actual cost is 400
+        var repair = Completed(approved: 350m);
 
         AssertRule(RepairRule.ReapprovalRequired, () => Invoice.Create(repair, 0m, At(10)));
         Assert.Null(repair.InvoicedAt);
@@ -116,7 +113,7 @@ public class InvoiceTests
     {
         var repair = Completed(approved: 350m);
 
-        var invoice = Invoice.Create(repair, 50m, At(10)); // 400 - 50 = 350, covered
+        var invoice = Invoice.Create(repair, 50m, At(10));
 
         Assert.Equal(350m, invoice.Total);
     }
@@ -125,7 +122,7 @@ public class InvoiceTests
     public void Create_UsesTheLatestApproval_NotTheHighestOne()
     {
         var repair = Completed(approved: 450m);
-        repair.RecordReapproval(300m, "اتفاق على خفض", Staff, At(9)); // later and lower: it governs
+        repair.RecordReapproval(300m, "اتفاق على خفض", Staff, At(9));
 
         AssertRule(RepairRule.ReapprovalRequired, () => Invoice.Create(repair, 0m, At(10)));
     }

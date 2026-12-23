@@ -9,16 +9,14 @@ internal abstract class ListPage<T> : ShellPage where T : class
     private readonly TextBox _search = new();
     private readonly Label _count = new()
     {
-        Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Colors.TextSecondary,
+        AutoSize = true, Anchor = AnchorStyles.None, ForeColor = Theme.Colors.TextSecondary,
     };
     private readonly EmptyState _empty = new();
     private readonly LoadingOverlay _overlay = new();
     private readonly System.Windows.Forms.Timer _debounce = new() { Interval = 300 };
     private readonly ToolTip _tips = new();
-    private readonly ContextMenuStrip _menu = new() { RightToLeft = RightToLeft.Yes };
     private readonly CancellationTokenSource _lifetime = new();
     private readonly string _firstUse;
-    private readonly Button[] _actions;
     private int _sequence;
     private bool _loading;
 
@@ -26,21 +24,17 @@ internal abstract class ListPage<T> : ShellPage where T : class
     {
         row.TabIndex = 1;
         Controls.Add(row);
-        Controls.SetChildIndex(row, Controls.Count - 2); // directly below the header
+        Controls.SetChildIndex(row, Controls.Count - 2);
     }
 
     protected readonly DataGridView Grid = Grids.Create();
     protected readonly Button CreateButton;
     protected T? Selected => Grid.CurrentRow?.Tag as T;
 
-    protected ListPage(string title, string hint, string create, string firstUse, params Button[] actions)
-        : this(title, hint, create, firstUse, null, actions) { }
-
-    protected ListPage(string title, string hint, string create, string firstUse, Control? filter, Button[] actions,
-        (DataGridViewLinkColumn Column, Action<T> Open)? rowAction = null, string? subtitle = null, string? listTitle = null)
+    protected ListPage(string title, string hint, string create, string firstUse, Action<T> open,
+        Control? filter = null, string? subtitle = null, string? listTitle = null)
     {
         _firstUse = firstUse;
-        _actions = actions;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         RightToLeft = RightToLeft.Yes;
@@ -61,16 +55,8 @@ internal abstract class ListPage<T> : ShellPage where T : class
             }, 0, 1);
             titleControl = titles;
         }
-        var header = ListControls.Row(Theme.Sizes.PageHeader, titleControl,
-            rowAction == null ? _count : new Panel { Dock = DockStyle.Fill }, CreateButton);
-        if (rowAction != null)
-        {
-            _count.Dock = DockStyle.None;
-            _count.AutoSize = true;
-            _count.Anchor = AnchorStyles.None;
-        }
-        Control[] toolbarControls = filter != null ? [search, filter, ..actions]
-            : rowAction != null ? [search, _count, ..actions] : [search, ..actions];
+        var header = ListControls.Row(Theme.Sizes.PageHeader, titleControl, new Panel { Dock = DockStyle.Fill }, CreateButton);
+        Control[] toolbarControls = filter != null ? [search, filter] : [search, _count];
         if (listTitle != null)
         {
             var listHeading = new Label
@@ -80,19 +66,14 @@ internal abstract class ListPage<T> : ShellPage where T : class
             search.Dock = DockStyle.None;
             search.Anchor = AnchorStyles.None;
             search.Size = new Size(280, Theme.Sizes.ControlHeight);
-            toolbarControls = [listHeading, new Panel { Dock = DockStyle.Fill }, search, ..actions];
+            toolbarControls = [listHeading, new Panel { Dock = DockStyle.Fill }, search];
         }
         var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg, toolbarControls);
         header.TabIndex = 0;
         toolbar.TabIndex = 2;
         var card = new Card { TabIndex = 3 };
-        card.Controls.AddRange([Grid, _empty, _overlay]);
-        if (rowAction != null)
-        {
-            card.Controls.Add(toolbar);
-            Controls.AddRange([card, header]);
-        }
-        else Controls.AddRange([card, toolbar, header]);
+        card.Controls.AddRange([Grid, _empty, _overlay, toolbar]);
+        Controls.AddRange([card, header]);
         Resize += (_, _) =>
         {
             Padding = new(Theme.Scale(this, Width < Theme.Scale(this, Theme.Sizes.NarrowWidth)
@@ -100,58 +81,27 @@ internal abstract class ListPage<T> : ShellPage where T : class
         };
 
         _tips.SetToolTip(Grid, "F5");
-        foreach (var action in actions)
+        Grids.BindRowOpen(Grid, open, enabled: () => !_loading);
+        BindListShortcuts(_search, Grid, CreateButton, () =>
         {
-            var item = _menu.Items.Add(action.Text, null, (_, _) => action.PerformClick());
-            action.EnabledChanged += (_, _) => item.Enabled = action.Enabled;
-        }
-        Grid.ContextMenuStrip = _menu;
-        _menu.Opening += (_, e) => e.Cancel = _loading || Selected == null;
-        Grid.CellMouseDown += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Right && e.RowIndex >= 0 && e.ColumnIndex >= 0)
-                Grid.CurrentCell = Grid[e.ColumnIndex, e.RowIndex];
-        };
-        Grid.CellDoubleClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0 && (rowAction is not { } link || e.ColumnIndex != link.Column.Index))
-                OpenSelected();
-        };
-        if (rowAction is { } inline)
-        {
-            BindListShortcuts(_search, Grid, CreateButton, OpenSelected);
-            _menu.Items.Add(inline.Column.Text, null, (_, _) => OpenSelected());
-            Grid.CellContentClick += (_, e) =>
-            {
-                if (!_loading && e.RowIndex >= 0 && e.ColumnIndex == inline.Column.Index && Grid.Rows[e.RowIndex].Tag is T item)
-                    inline.Open(item);
-            };
-        }
-        else BindListShortcuts(_search, Grid, CreateButton, actions[0]);
+            if (!_loading && Selected is { } item) open(item);
+        });
 
-        void OpenSelected()
-        {
-            if (_loading || Selected is not { } item) return;
-            if (rowAction is { } inline) inline.Open(item);
-            else if (actions[0].Enabled) actions[0].PerformClick();
-        }
-
-        Grid.SelectionChanged += (_, _) => UpdateActions();
         _search.TextChanged += (_, _) =>
         {
-            // Invalidate pending results immediately, including during the debounce interval.
             _sequence++;
             _loading = true;
-            UpdateActions();
             _empty.Enabled = false;
             _debounce.Stop();
             if (_search.TextLength == 0) RefreshList();
             else _debounce.Start();
         };
         _debounce.Tick += (_, _) => RefreshList();
-        UpdateActions();
         Load += (_, _) => RefreshList();
     }
+
+    protected void AddRowActions(Action<T> edit, Action<T> delete) =>
+        Grids.AddRowActions(Grid, edit, delete, () => !_loading);
 
     public override bool HandleShortcut(Keys keys)
     {
@@ -169,18 +119,12 @@ internal abstract class ListPage<T> : ShellPage where T : class
     protected abstract object[] Cells(T item);
     protected virtual bool ShowFilteredEmpty(EmptyState empty) => false;
 
-    private void UpdateActions()
-    {
-        foreach (var button in _actions) button.Enabled = !_loading && Selected != null;
-    }
-
     protected virtual void ShowLoadFailure(string error)
     {
         Grid.Rows.Clear();
         Grid.Hide();
         _count.Text = "";
         _empty.Display(error, Strings.StartupRetry, RefreshList);
-        UpdateActions();
     }
 
     protected async void RefreshList()
@@ -190,7 +134,6 @@ internal abstract class ListPage<T> : ShellPage where T : class
         var term = _search.Text;
 
         _loading = true;
-        UpdateActions();
         _empty.Enabled = false;
         _overlay.Begin();
         string error = Strings.DatabaseError;
@@ -251,7 +194,6 @@ internal abstract class ListPage<T> : ShellPage where T : class
         }
         if (restoredFirstRow >= 0) Grid.FirstDisplayedScrollingRowIndex = restoredFirstRow;
         if (horizontalOffset > 0 && items.Count > 0) Grid.HorizontalScrollingOffset = horizontalOffset;
-        UpdateActions();
     }
 
     protected override void Dispose(bool disposing)
@@ -260,7 +202,6 @@ internal abstract class ListPage<T> : ShellPage where T : class
         {
             _lifetime.Cancel();
             _lifetime.Dispose();
-            _menu.Dispose();
             _tips.Dispose();
             _debounce.Dispose();
         }

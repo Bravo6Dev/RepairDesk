@@ -26,7 +26,6 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
         return customer.Id;
     }
 
-    /// <summary>Matches name, phone or the serial number of any of the customer's devices; blank returns everyone.</summary>
     public async Task<IReadOnlyList<CustomerListItem>> SearchAsync(string? term, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -97,12 +96,10 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
             throw new BusinessRuleException(Messages.ForInvalidArgument(ex));
         }
 
-        // The edit was based on the version the user saw; a newer row must not be overwritten.
         context.Entry(customer).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         await context.SaveTranslatedAsync(cancellationToken);
     }
 
-    /// <summary>A customer with devices cannot be deleted; delete eligible devices explicitly first.</summary>
     public async Task DeleteAsync(int id, uint version, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -116,7 +113,6 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
 
         context.Entry(customer).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Customers.Remove(customer);
-        // A dependent row added after the check is caught by the database restriction, the real guard.
         await context.SaveTranslatedAsync(
             cancellationToken, hasDependents: new BusinessRuleException(Messages.CustomerHasDevices, BusinessRuleCode.CustomerHasDevices));
     }

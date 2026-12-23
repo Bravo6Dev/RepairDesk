@@ -370,9 +370,6 @@ public class InventoryServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(BusinessRuleCode.NotFound, ex.Code);
     }
 
-    // ---- Concurrency (ADR 0002): stored quantity must equal the movement sum, never negative ----
-
-    /// <summary>Runs the actions together (released by a barrier) and returns how many succeeded; any non-business failure fails the test.</summary>
     private static async Task<int> RunTogetherAsync(IEnumerable<Func<Task>> actions)
     {
         var list = actions.ToList();

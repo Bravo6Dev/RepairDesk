@@ -1,7 +1,6 @@
 using RepairDesk.Business;
 using RepairDesk.Presentation.Forms;
 using RepairDesk.Presentation.Infrastructure;
-using Button = AntdUI.Button;
 
 namespace RepairDesk.Presentation.Controls;
 
@@ -13,14 +12,8 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
     private readonly Label _completedCount = MetricCard.Value();
 
     public TechniciansPage(TechnicianService technicians, Action<TechnicianListItem> open)
-        : this(technicians, open, Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete),
-            Grids.OpenArrow(Strings.TechnicianDetails)) { }
-
-    private TechniciansPage(TechnicianService technicians, Action<TechnicianListItem> open, Button edit, Button delete,
-        DataGridViewLinkColumn details)
         : base(Strings.TechniciansTitle, Strings.TechnicianSearchHint, Strings.TechnicianNew, Strings.NoTechnicians,
-            filter: null, actions: [edit, delete], rowAction: (details, open),
-            subtitle: Strings.TechniciansSubtitle, listTitle: Strings.TechnicianTeam)
+            open, subtitle: Strings.TechniciansSubtitle, listTitle: Strings.TechnicianTeam)
     {
         _technicians = technicians;
         var name = Grids.Column("name", Strings.TechnicianName, 1.65f);
@@ -31,7 +24,7 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
         completed.DefaultCellStyle.Font = Theme.Type.Emphasis;
         completed.DefaultCellStyle.Alignment = completed.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleLeft;
         Grid.Columns.AddRange(name, Grids.Column("phone", Strings.Phone, 1.35f),
-            Grids.Column("specialization", Strings.Specialization, 1.8f), active, completed, details);
+            Grids.Column("specialization", Strings.Specialization, 1.8f), active, completed);
 
         var cards = ListControls.Row(148,
             MetricCard.Create(Strings.TechnicianCount, Strings.RegisteredTechnicians, _technicianCount,
@@ -43,10 +36,8 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
                 Theme.Colors.Success, Theme.Colors.SuccessTint));
         AddHeaderRow(cards);
         ShowCounts(null);
-        Bind(Keys.Delete, delete);
         CreateButton.Click += (_, _) => Edit(null);
-        edit.Click += (_, _) => Edit(Selected);
-        delete.Click += (_, _) => Delete();
+        AddRowActions(Edit, Delete);
     }
 
     protected override async Task<ListResult> LoadItemsAsync(string term, CancellationToken token)
@@ -82,9 +73,8 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
         if (form.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
     }
 
-    private void Delete()
+    private void Delete(TechnicianListItem item)
     {
-        if (Selected is not { } item) return;
         using var dialog = new ConfirmDialog(Strings.DeleteTechnicianTitle, string.Format(Strings.TechnicianDeleteConfirm, item.FullName),
             Strings.Delete, () => _technicians.DeleteAsync(item.Id, item.Version), danger: true);
         if (dialog.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();

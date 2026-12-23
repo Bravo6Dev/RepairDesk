@@ -4,7 +4,6 @@ namespace RepairDesk.Presentation.Design;
 
 internal enum AlertKind { Error, Warning, Info, Success }
 
-/// <summary>Tinted inline message strip. Hidden until <see cref="Display"/> is called.</summary>
 internal sealed class InlineAlert : Label
 {
     public InlineAlert(AlertKind kind = AlertKind.Error)
@@ -31,7 +30,6 @@ internal sealed class InlineAlert : Label
     }
 }
 
-/// <summary>Centered "loading" label that appears only if the work outlasts 300 ms.</summary>
 internal sealed class LoadingOverlay : Label
 {
     private readonly System.Windows.Forms.Timer _delay = new() { Interval = Theme.Sizes.LoadingDelay };

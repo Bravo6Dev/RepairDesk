@@ -3,14 +3,12 @@ using RepairDesk.Presentation.Controls;
 
 namespace RepairDesk.Presentation.Infrastructure;
 
-/// <summary>All user-visible Arabic text of the Presentation layer lives here.</summary>
 internal static class Strings
 {
     public const string AppName = "RepairDesk";
     public const string AppSubtitle = "إدارة مركز الصيانة";
     public const string AppTitle = AppName + " - " + AppSubtitle;
 
-    // Startup
     public const string StartupTitle = "بدء التشغيل";
     public const string StartupLoading = "جارٍ الاتصال بقاعدة البيانات…";
     public const string StartupErrorTitle = "تعذر تشغيل التطبيق";
@@ -32,24 +30,20 @@ internal static class Strings
     public const string StartupUnexpected =
         "حدث خطأ غير متوقع أثناء تهيئة التطبيق.\r\nراجع إعدادات الاتصال وملف README، ثم أعد المحاولة.";
 
-    // Shared
     public const string Password = "كلمة المرور";
     public const string CapsLockWarning = "مفتاح الأحرف الكبيرة (Caps Lock) مفعّل";
     public const string ShowPassword = "إظهار كلمة المرور";
     public const string UnexpectedError = "حدث خطأ غير متوقع. حاول مرة أخرى.";
     public const string DatabaseError = "تعذر الاتصال بقاعدة البيانات. تحقق من تشغيل الخادم ثم حاول مرة أخرى.";
 
-    // First run
     public const string SetupTitle = "إعداد أول حساب";
     public const string SetupIntro = "لا يوجد أي حساب بعد. أنشئ حساب الموظف الأول للبدء.";
     public const string ConfirmPassword = "تأكيد كلمة المرور";
     public const string SetupSubmit = "إنشاء الحساب";
 
-    // Login
     public const string LoginTitle = "تسجيل الدخول";
     public const string LoginSubmit = "دخول";
 
-    // Main shell
     public const string UnsavedChanges = "هل تريد حفظ التغييرات قبل المغادرة؟";
     public const string Discard = "تجاهل التغييرات";
     public const string Stay = "البقاء";
@@ -69,7 +63,6 @@ internal static class Strings
     public const string Reports = "التقارير";
     public const string Settings = "الإعدادات";
 
-    // Staff account settings
     public const string PersonalInformation = "المعلومات الشخصية";
     public const string SignInPhone = "رقم هاتف تسجيل الدخول";
     public const string ConfirmSignInPhonePassword = "كلمة المرور الحالية لتغيير رقم الهاتف";
@@ -90,12 +83,12 @@ internal static class Strings
     public const string NewPassword = "كلمة المرور الجديدة";
     public const string PasswordChanged = "تم تغيير كلمة المرور.";
 
-    // Customers and devices
     public const string Search = "بحث";
     public const string SearchHint = "ابحث بالاسم أو الهاتف أو الرقم التسلسلي";
     public const string Add = "إضافة";
     public const string Edit = "تعديل";
     public const string Delete = "حذف";
+    public const string RowActions = "إجراءات الصف";
     public const string Details = "التفاصيل";
     public const string Save = "حفظ";
     public const string Cancel = "إلغاء";
@@ -137,7 +130,6 @@ internal static class Strings
     public const string ReportedIssue = "المشكلة المبلّغ عنها";
     public const string ReceivedAt = "تاريخ الاستلام";
 
-    // Technicians
     public const string TechniciansSubtitle = "متابعة فريق الصيانة وتوزيع أوامر العمل";
     public const string TechnicianTeam = "فريق الصيانة";
     public const string TechnicianName = "اسم الفني";
@@ -172,7 +164,6 @@ internal static class Strings
     public const string FieldRequired = "هذا الحقل مطلوب.";
     public static string NoMatchingResults(string term) => $"لا نتائج مطابقة لـ «{term}»";
 
-    // Repairs
     public const string RepairsTitle = "أوامر الصيانة";
     public const string RepairListNumber = "رقم الأمر";
     public const string RepairSearchHint = "ابحث برقم أمر الصيانة أو العميل أو الهاتف أو الجهاز أو المشكلة";
@@ -239,7 +230,6 @@ internal static class Strings
     public const string Amount = "المبلغ";
     public const string CancelledReason = "سبب الإلغاء";
 
-    // Parts, labor and completion
     public const string UsedPartsTitle = "القطع المستخدمة";
     public const string Consumed = "المستهلك";
     public const string Returned = "المُرجَع";
@@ -275,7 +265,6 @@ internal static class Strings
     public const string CancelReturnsHint = "حدّد الكمية المُرجعة فعليًا إلى المخزون لكل قطعة. ما لا يُرجَع يبقى مستهلكًا ولا يُفوتَر.";
     public const string ReturnQuantityInvalid = "كمية الإرجاع يجب أن تكون عددًا صحيحًا بين 0 والكمية القابلة للإرجاع.";
 
-    // Billing and delivery
     public const string InvoiceNumber = "رقم الفاتورة";
     public const string Subtotal = "المجموع الفرعي";
     public const string Discount = "الخصم (د.ل)";
@@ -313,7 +302,6 @@ internal static class Strings
         _ => "مدفوعة بالكامل",
     };
 
-    // Dashboard and reports
     public const string Refresh = "تحديث";
     public const string ActiveRepairsCard = "الأوامر النشطة";
     public static string DashboardGreeting(string name) => $"أهلاً، {name}";
@@ -347,6 +335,9 @@ internal static class Strings
     public const string ReportNoRows = "لا توجد بيانات لهذه الخيارات.";
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
+    public const string ReportInvalidDate = "أدخل تاريخاً صالحاً بصيغة سنة/شهر/يوم.";
+    public const string CalendarPreviousMonth = "الشهر السابق";
+    public const string CalendarNextMonth = "الشهر التالي";
     public const string ReportPreviewFailed = "تعذر إعداد معاينة التقرير. اضغط «طباعة» للمحاولة مرة أخرى.";
     public const string ReportPrint = "طباعة";
     public const string PrintInvoice = "طباعة الفاتورة";
@@ -410,7 +401,6 @@ internal static class Strings
     public const string DiscountLabel = "الخصم";
     public const string TotalLabel = "الإجمالي";
 
-    // Inventory
     public const string InventoryTitle = "المخزون";
     public const string InventorySearchHint = "ابحث بالاسم أو رمز SKU أو الفئة";
     public const string NoSpareParts = "لا توجد قطع في المخزون بعد.";

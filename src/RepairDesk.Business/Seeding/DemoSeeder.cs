@@ -4,16 +4,8 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>What the demo seed created.</summary>
 public sealed record DemoSeedResult(int Customers, int Devices, int Technicians, int Parts, int Repairs);
 
-/// <summary>
-/// Explicit demo seed. It goes through the real services, so every rule (lifecycle, stock, invoice, payment, delivery) is
-/// applied exactly as in the app. It creates no staff account and no credentials: the first account made in the app is the
-/// actor. It runs only against a database with no customers, technicians, parts or repairs, and it is all-or-nothing in
-/// intent: the emptiness check happens first, and a mid-way failure leaves the partial data for the operator to clear.
-/// All names, phones and serials are invented.
-/// </summary>
 public class DemoSeeder(
     IDbContextFactory<RepairDbContext> contextFactory,
     CustomerService customers,
@@ -60,7 +52,6 @@ public class DemoSeeder(
         var d5 = await devices.AddAsync(c3, new DeviceInput(DeviceType.Monitor, "Samsung", "S24", "DEMO-SN-0005", null), cancellationToken);
         var d6 = await devices.AddAsync(c3, new DeviceInput(DeviceType.Laptop, "HP", "ProBook 450", "DEMO-SN-0006", null), cancellationToken);
 
-        // 1. Delivered: SSD, labor, fully paid, then delivered.
         var delivered = await ApprovedAsync(d1, "بطء شديد في التشغيل", khaled, "القرص بحاجة لاستبدال", 400m, staff, cancellationToken);
         await repairs.ConsumePartAsync(delivered, ssd, 1, staff, await VersionAsync(delivered, cancellationToken), cancellationToken);
         await repairs.SetLaborCostAsync(delivered, 100m, await VersionAsync(delivered, cancellationToken), cancellationToken);
@@ -70,7 +61,6 @@ public class DemoSeeder(
         await billing.RecordPaymentAsync(invoice1, detail1.Total, staff, detail1.Version, cancellationToken);
         await billing.DeliverAsync(delivered, staff, await VersionAsync(delivered, cancellationToken), cancellationToken);
 
-        // 2. Completed and invoiced, partly paid: shows up as outstanding.
         var partial = await ApprovedAsync(d3, "الشاشة مكسورة", khaled, "استبدال الشاشة", 500m, staff, cancellationToken);
         await repairs.ConsumePartAsync(partial, screen, 2, staff, await VersionAsync(partial, cancellationToken), cancellationToken);
         await repairs.SetLaborCostAsync(partial, 120m, await VersionAsync(partial, cancellationToken), cancellationToken);
@@ -80,40 +70,33 @@ public class DemoSeeder(
         var detail2 = (await billing.GetByRepairAsync(partial, cancellationToken))!;
         await billing.RecordPaymentAsync(invoice2, 300m, staff, detail2.Version, cancellationToken);
 
-        // 3. Completed, not yet invoiced.
         var completed = await ApprovedAsync(d4, "لا يعمل الجهاز", yasser, "تنظيف وصيانة عامة", 150m, staff, cancellationToken);
         await repairs.SetLaborCostAsync(completed, 150m, await VersionAsync(completed, cancellationToken), cancellationToken);
         await repairs.CompleteAsync(completed, staff, await VersionAsync(completed, cancellationToken), cancellationToken);
 
-        // 4. In progress with a part consumed.
         var inProgress = await ApprovedAsync(d2, "الطابعة لا تسحب الورق", yasser, "استبدال الحبر وتنظيف الطابعة", 120m, staff, cancellationToken);
         await repairs.ConsumePartAsync(inProgress, toner, 1, staff, await VersionAsync(inProgress, cancellationToken), cancellationToken);
 
-        // 5. Awaiting customer approval.
         var awaiting = await repairs.ReceiveAsync(d5, "الشاشة لا تعرض صورة", staff, cancellationToken);
         await repairs.AssignTechnicianAsync(awaiting, yasser, await VersionAsync(awaiting, cancellationToken), cancellationToken);
         await repairs.StartDiagnosisAsync(awaiting, staff, await VersionAsync(awaiting, cancellationToken), cancellationToken);
         await repairs.RecordDiagnosisAsync(awaiting, "عطل في لوحة التغذية", 200m, await VersionAsync(awaiting, cancellationToken), cancellationToken);
         await repairs.SendForApprovalAsync(awaiting, staff, await VersionAsync(awaiting, cancellationToken), cancellationToken);
 
-        // 6. Cancelled after a part was consumed: the part goes back to stock.
         var cancelled = await ApprovedAsync(d6, "لا يقلع النظام", khaled, "استبدال الذاكرة", 180m, staff, cancellationToken);
         await repairs.ConsumePartAsync(cancelled, ram, 5, staff, await VersionAsync(cancelled, cancellationToken), cancellationToken);
         await repairs.CancelAsync(
             cancelled, "رفض العميل التكلفة", [new PartReturnInput(ram, 5)], staff, await VersionAsync(cancelled, cancellationToken), cancellationToken);
 
-        // 7. Freshly received, nothing done yet.
         var c4 = await customers.CreateAsync(new CustomerInput("ليلى إبراهيم", "0921000004", null, null, null), cancellationToken);
         var d7 = await devices.AddAsync(c4, new DeviceInput(DeviceType.Laptop, "Asus", "VivoBook 15", "DEMO-SN-0007", null), cancellationToken);
         var received = await repairs.ReceiveAsync(d7, "الجهاز يسخن ويتوقف", staff, cancellationToken);
 
-        // 8. Diagnosing: technician assigned and diagnosis started, estimate not recorded yet.
         var d8 = await devices.AddAsync(c4, new DeviceInput(DeviceType.Desktop, "Dell", "OptiPlex 3080", "DEMO-SN-0008", null), cancellationToken);
         var diagnosing = await repairs.ReceiveAsync(d8, "الجهاز لا يعمل بعد انقطاع الكهرباء", staff, cancellationToken);
         await repairs.AssignTechnicianAsync(diagnosing, yasser, await VersionAsync(diagnosing, cancellationToken), cancellationToken);
         await repairs.StartDiagnosisAsync(diagnosing, staff, await VersionAsync(diagnosing, cancellationToken), cancellationToken);
 
-        // Counts come from the ids the services actually returned, not from constants.
         return new DemoSeedResult(
             Customers: new[] { c1, c2, c3, c4 }.Distinct().Count(),
             Devices: new[] { d1, d2, d3, d4, d5, d6, d7, d8 }.Distinct().Count(),
@@ -125,7 +108,6 @@ public class DemoSeeder(
     private async Task<uint> VersionAsync(int repairId, CancellationToken cancellationToken) =>
         (await repairs.GetAsync(repairId, cancellationToken)).Version;
 
-    /// <summary>Receives a repair and takes it to InProgress with an approved estimate.</summary>
     private async Task<int> ApprovedAsync(
         int deviceId, string issue, int technician, string diagnosis, decimal estimate, int staff, CancellationToken cancellationToken)
     {

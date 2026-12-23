@@ -5,10 +5,6 @@ using Button = AntdUI.Button;
 
 namespace RepairDesk.Presentation.Controls;
 
-/// <summary>
-/// Invoice and Payment tab body. Before the Invoice exists it previews the bill with a Discount; afterwards it shows the
-/// summary, Invoice lines and Payments. It owns no writes: the repair page runs them and calls <see cref="Show"/> again.
-/// </summary>
 internal sealed class BillingTab : Panel
 {
     private readonly TextField _discount = TextField.Number(Strings.Discount, "0.000");
@@ -115,7 +111,6 @@ internal sealed class BillingTab : Panel
         Controls.AddRange([_issued, _preview, _unavailable]);
     }
 
-    /// <summary>Discount text changed (already validated); the page refreshes the header action.</summary>
     public event Action? DiscountChanged;
     public event Action? ReapproveRequested;
     public event Action<decimal>? PaymentRequested;
@@ -123,13 +118,11 @@ internal sealed class BillingTab : Panel
     public event Action? PrintRequested;
     public event Action? ExportRequested;
 
-    /// <summary>The Discount to invoice, or null while the field is invalid or above the subtotal.</summary>
     public decimal? Discount => DiscountProblem() is null ? ParsedDiscount : null;
 
     private decimal ParsedDiscount =>
         Format.TryParseMoney(_discount.Value, out var v) ? v : 0m;
 
-    /// <summary>True when the Discount is valid and still leaves the total above the latest approved amount.</summary>
     public bool NeedsReapproval => _invoice is null && _data is { } d && Discount is { } discount && d.NeedsReapproval(discount);
 
     public void Show(RepairStatus status, InvoicePreview? preview, InvoiceDetail? invoice)
@@ -233,7 +226,6 @@ internal sealed class BillingTab : Panel
         _deliver.Parent!.Visible = next == BillingAction.Deliver;
     }
 
-    /// <summary>The message under the Discount field for the current text, or null when it is acceptable.</summary>
     private string? DiscountProblem()
     {
         if (_data is not { } p) return null;

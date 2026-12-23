@@ -38,7 +38,6 @@ public class SparePartConfiguration : IEntityTypeConfiguration<SparePart>
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(x => x.Movements).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // PostgreSQL system column xmin as the optimistic concurrency token for the stored quantity (ADR 0002).
         builder.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid")
             .ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
     }

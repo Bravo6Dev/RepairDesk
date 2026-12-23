@@ -57,7 +57,6 @@ public class RepairPartsServiceTests(PostgresFixture fixture) : IAsyncLifetime
         return device.Id;
     }
 
-    /// <summary>A new repair on a fresh device, approved at <paramref name="approved"/> and InProgress.</summary>
     private async Task<int> InProgressAsync(RepairService service, decimal approved = 450m)
     {
         var deviceId = await NewDeviceAsync($"SN-{Guid.NewGuid():N}");
@@ -186,7 +185,7 @@ public class RepairPartsServiceTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var service = CreateService();
         var id = await InProgressAsync(service, approved: 450m);
-        await service.ConsumePartAsync(id, _partId, 2, _staffId, await VersionAsync(service, id)); // 300
+        await service.ConsumePartAsync(id, _partId, 2, _staffId, await VersionAsync(service, id));
         await service.SetLaborCostAsync(id, 100m, await VersionAsync(service, id));
         var detail = await service.GetAsync(id);
         Assert.Equal((100m, 300m, 400m, false), (detail.LaborCost, detail.PartsTotal, detail.ActualCost, detail.RequiresReapproval));
@@ -276,12 +275,10 @@ public class RepairPartsServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(RepairStatus.InProgress, (await service.GetAsync(id)).Status);
         Assert.Equal((4, 4), await StockAsync(_partId));
 
-        // Cancelling without naming returns keeps the part consumed.
         await service.CancelAsync(id, "لا إصلاح", _staffId, await VersionAsync(service, id));
         Assert.Equal((4, 4), await StockAsync(_partId));
     }
 
-    /// <summary>Runs the actions together (released by a barrier); returns the success count and the failure codes.</summary>
     private static async Task<(int Succeeded, List<BusinessRuleCode> Failures)> RunTogetherAsync(IEnumerable<Func<Task>> actions)
     {
         using var gate = new ManualResetEventSlim(false);
@@ -419,7 +416,6 @@ public class RepairPartsServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal((2, 2), await StockAsync(cable));
     }
 
-    /// <summary>Records every write command, then fails the commit: all writes were sent, none may survive.</summary>
     private sealed class FaultInjector
     {
         public List<string> Executed { get; } = [];

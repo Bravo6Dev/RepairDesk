@@ -9,7 +9,6 @@ public class ReportingCalendarTests
     [Fact]
     public void MonthRange_IsHalfOpenInTripoliTime_WhichIsTwoHoursAheadOfUtc()
     {
-        // Tripoli is UTC+2 all year: December 2026 local starts at 22:00 UTC on 30 November.
         var (start, end) = ReportingCalendar.MonthRange(2026, 12);
 
         Assert.Equal(Utc(2026, 11, 30, 22), start);
@@ -21,7 +20,6 @@ public class ReportingCalendarTests
     [Fact]
     public void MonthRange_OfAnInstant_UsesTheLocalMonth_AtTheMidnightBoundary()
     {
-        // 23:59:59 UTC on 30 Nov is already 01:59:59 on 1 Dec in Tripoli; 21:59:59 UTC is still November.
         Assert.Equal(ReportingCalendar.MonthRange(2026, 12), ReportingCalendar.MonthRange(Utc(2026, 11, 30, 22)));
         Assert.Equal(ReportingCalendar.MonthRange(2026, 12), ReportingCalendar.MonthRange(Utc(2026, 11, 30, 23, 59, 59)));
         Assert.Equal(ReportingCalendar.MonthRange(2026, 11), ReportingCalendar.MonthRange(Utc(2026, 11, 30, 21, 59, 59)));
@@ -82,7 +80,6 @@ public class ReportingCalendarTests
     [Fact]
     public void CurrentMonthDates_AreTheFirstAndLastTripoliDaysOfTheMonthContainingTheInstant()
     {
-        // 2026-11-30 22:30 UTC is already 1 December in Tripoli (UTC+2).
         var (first, last) = ReportingCalendar.CurrentMonthDates(Utc(2026, 11, 30, 22, 30));
 
         Assert.Equal(new DateOnly(2026, 12, 1), first);

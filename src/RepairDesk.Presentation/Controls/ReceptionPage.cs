@@ -6,10 +6,7 @@ namespace RepairDesk.Presentation.Controls;
 
 internal sealed class ReceptionPage : ShellPage
 {
-    private sealed record Choice(int Id, string Label)
-    {
-        public override string ToString() => Label;
-    }
+    private sealed record Choice(int Id, string Label);
 
     private readonly RepairService _repairs;
     private readonly CustomerService _customers;
@@ -32,13 +29,13 @@ internal sealed class ReceptionPage : ShellPage
     private readonly TextBox _deviceSearch = SearchInput(Strings.ReceiveDeviceSearch);
     private readonly Control _customerSearchBox;
     private readonly Control _deviceSearchBox;
-    private readonly ComboBox _customer = Picker(Strings.Customer);
-    private readonly ComboBox _device = Picker(Strings.Device);
+    private readonly SelectField<Choice> _customer = new(Strings.Customer, choice => choice.Label);
+    private readonly SelectField<Choice> _device = new(Strings.Device, choice => choice.Label);
     private readonly CheckBox _newCustomer = Toggle(Strings.CustomerNew);
     private readonly CheckBox _newDevice = Toggle(Strings.DeviceNew);
     private readonly TextField _name = new(Strings.FullName, null, Customer.MaxFullNameLength);
     private readonly TextField _phone = new(Strings.Phone, null, Customer.MaxPhoneLength);
-    private readonly ComboBox _type = Picker(Strings.DeviceTypeLabel);
+    private readonly SelectField<DeviceType> _type = new(Strings.DeviceTypeLabel, Strings.DeviceTypeName, required: true);
     private readonly TextField _brand = new(Strings.Brand, null, Device.MaxBrandLength);
     private readonly TextField _model = new(Strings.Model, null, Device.MaxModelLength);
     private readonly TextField _serial = new(Strings.SerialNumber, null, Device.MaxSerialNumberLength, required: false);
@@ -84,16 +81,9 @@ internal sealed class ReceptionPage : ShellPage
         _customerSearchBox = ListControls.SearchBox(_search, () => _ = SearchCustomersAsync());
         _deviceSearchBox = ListControls.SearchBox(_deviceSearch, FilterDevices);
         _customerFields = Fields(_name, _phone);
-        _type.FormattingEnabled = true;
-        _type.Format += (_, e) => e.Value = Strings.DeviceTypeName((DeviceType)e.ListItem!);
-        _type.Items.AddRange(Enum.GetValues<DeviceType>().Cast<object>().ToArray());
-        _type.SelectedItem = DeviceType.Desktop;
-        var typeField = StackRows();
-        var typeLabel = Caption(Strings.DeviceTypeLabel + " *", Theme.Type.Emphasis);
-        typeLabel.Margin = new Padding(0, 0, 0, Theme.Sizes.LabelGap);
-        AddRow(typeField, typeLabel);
-        AddRow(typeField, _type);
-        _deviceFields = Fields(typeField, _brand, _model, _serial);
+        _type.SetItems(Enum.GetValues<DeviceType>());
+        _type.SelectItem(DeviceType.Desktop);
+        _deviceFields = Fields(_type, _brand, _model, _serial);
         _phone.Input.RightToLeft = _serial.Input.RightToLeft = RightToLeft.No;
         _issue.Input.PlaceholderText = Strings.ReceiveIssueHint;
 
@@ -170,7 +160,7 @@ internal sealed class ReceptionPage : ShellPage
     public override bool IsWriting => _writing;
 
     protected override bool HasUnsavedChanges => !_createdId.HasValue && new ReceptionDraft(
-        _changedSelection || !_fixedDevice && _type.SelectedItem is DeviceType type && type != DeviceType.Desktop,
+        _changedSelection || !_fixedDevice && _type.SelectedItem != DeviceType.Desktop,
         _fixedCustomer ? "" : _name.Value, _fixedCustomer ? "" : _phone.Value,
         _fixedDevice ? "" : _brand.Value, _fixedDevice ? "" : _model.Value,
         _fixedDevice ? "" : _serial.Value, _issue.Value).HasUnsavedInput;
@@ -178,12 +168,6 @@ internal sealed class ReceptionPage : ShellPage
     private static CheckBox Toggle(string text) => new() { Text = text, AutoSize = true, Anchor = AnchorStyles.None };
 
     private static TextBox SearchInput(string hint) => new() { PlaceholderText = hint, AccessibleName = hint };
-
-    private static ComboBox Picker(string label) => new()
-    {
-        AccessibleName = label, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Type.Input,
-        Dock = DockStyle.Top, Margin = new Padding(0, 0, 0, Theme.Sizes.FieldGap),
-    };
 
     private static Label Caption(string text, Font font) => new()
     {
@@ -234,12 +218,15 @@ internal sealed class ReceptionPage : ShellPage
         _form.ResumeLayout();
     }
 
-    private static void ArrangePicker(ComboBox picker, Control search, bool showSearch)
+    private static void ArrangePicker(SelectField<Choice> picker, Control search, bool showSearch)
     {
         var row = (TableLayoutPanel)picker.Parent!;
         search.Visible = showSearch;
         row.SetColumn(picker, showSearch ? 2 : 0);
         row.SetColumnSpan(picker, showSearch ? 1 : row.ColumnCount);
+        search.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        search.Margin = new Padding(0, 0, 0, Theme.Sizes.FieldGap);
+        search.Height = Theme.Scale(search, Theme.Sizes.ControlHeight);
     }
 
     private void ResetCustomerSearch()
@@ -247,7 +234,7 @@ internal sealed class ReceptionPage : ShellPage
         _lookupVersion++;
         _debounce.Stop();
         _customerStatus.Hide();
-        _customer.Items.Clear();
+        _customer.SetItems([]);
         ResetDevices();
     }
 
@@ -255,7 +242,7 @@ internal sealed class ReceptionPage : ShellPage
     {
         _deviceChoices = [];
         _deviceSearch.Clear();
-        _device.Items.Clear();
+        _device.SetItems([]);
         _deviceStatus.Hide();
         _newDevice.Checked = false;
         UpdateFields();
@@ -278,7 +265,7 @@ internal sealed class ReceptionPage : ShellPage
             return;
         }
         _customerStatus.Hide();
-        foreach (var match in matches) _customer.Items.Add(new Choice(match.Id, $"{match.FullName} — {match.Phone}"));
+        _customer.SetItems(matches.Select(match => new Choice(match.Id, $"{match.FullName} — {match.Phone}")));
         _customer.SelectedIndex = 0;
         await LoadDevicesAsync();
     }
@@ -307,12 +294,11 @@ internal sealed class ReceptionPage : ShellPage
 
     private void FilterDevices()
     {
-        var selected = _device.SelectedItem as Choice;
+        var selected = _device.SelectedItem;
         var term = _deviceSearch.Text.Trim();
         var matches = _deviceChoices.Where(d => d.Label.Contains(term, StringComparison.CurrentCultureIgnoreCase)).ToArray();
-        _device.Items.Clear();
-        _device.Items.AddRange(matches);
-        if (matches.Contains(selected)) _device.SelectedItem = selected;
+        _device.SetItems(matches);
+        if (selected != null && matches.Contains(selected)) _device.SelectItem(selected);
         else if (matches.Length > 0) _device.SelectedIndex = 0;
         if (_deviceChoices.Length > 0 && matches.Length == 0) _deviceStatus.Display(Strings.NoSearchResults);
         else _deviceStatus.Hide();
@@ -335,10 +321,9 @@ internal sealed class ReceptionPage : ShellPage
         return valid;
     }
 
-    private static void SelectSaved(ComboBox picker, CheckBox toggle, Choice choice)
+    private static void SelectSaved(SelectField<Choice> picker, CheckBox toggle, Choice choice)
     {
-        picker.Items.Clear();
-        picker.Items.Add(choice);
+        picker.SetItems([choice]);
         picker.SelectedIndex = 0;
         picker.Enabled = toggle.Enabled = false;
         toggle.Hide();
@@ -393,16 +378,15 @@ internal sealed class ReceptionPage : ShellPage
         }
         if (_newDevice.Checked)
         {
-            var customer = (Choice)_customer.SelectedItem!;
-            var input = new DeviceInput((DeviceType)_type.SelectedItem!, _brand.Value, _model.Value, _serial.Value, null);
+            var customer = _customer.SelectedItem!;
+            var input = new DeviceInput(_type.SelectedItem, _brand.Value, _model.Value, _serial.Value, null);
             var id = await _devices.AddAsync(customer.Id, input);
-            // A retry must use the same customer and device even if the repair write fails.
             _fixedCustomer = _fixedDevice = true;
             SelectSaved(_customer, _newCustomer, customer);
             SelectSaved(_device, _newDevice, new(id, $"{Strings.DeviceTypeName(input.Type)} — {input.Brand} {input.Model} {input.SerialNumber}".TrimEnd()));
             UpdateFields();
         }
-        _createdId = await _repairs.ReceiveAsync(((Choice)_device.SelectedItem!).Id, _issue.Value, _staff);
+        _createdId = await _repairs.ReceiveAsync(_device.SelectedItem!.Id, _issue.Value, _staff);
     }
 
     protected override void Dispose(bool disposing)

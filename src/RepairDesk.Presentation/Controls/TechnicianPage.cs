@@ -121,12 +121,8 @@ internal sealed class TechnicianPage : ShellPage
 
     private Card OrdersCard(Action<int> openRepair)
     {
-        var openColumn = RepairsPage.OpenColumn();
-        RepairsPage.ConfigureGrid(_orders, openColumn);
-        _orders.CellContentClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0 && e.ColumnIndex == openColumn.Index && _orders.Rows[e.RowIndex].Tag is int id) openRepair(id);
-        };
+        RepairsPage.ConfigureGrid(_orders);
+        Grids.BindRowOpen(_orders, openRepair);
         _orders.KeyDown += (_, e) =>
         {
             if (e.KeyData != Keys.Enter || _orders.CurrentRow?.Tag is not int id) return;

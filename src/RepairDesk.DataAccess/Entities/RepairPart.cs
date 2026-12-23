@@ -1,10 +1,5 @@
 namespace RepairDesk.DataAccess.Entities;
 
-/// <summary>
-/// A repair order's usage of one spare part: quantity consumed and returned, plus the prices fixed at first
-/// consumption (later catalog price edits never change them). One row per (repair, part); only
-/// <see cref="RepairOrder"/> creates and changes it, together with the matching stock movement.
-/// </summary>
 public class RepairPart
 {
     private RepairPart()
@@ -21,10 +16,8 @@ public class RepairPart
     public decimal UnitSellingPrice { get; private set; }
     public decimal UnitPurchasePrice { get; private set; }
 
-    /// <summary>Consumed minus returned: what stays used (and billable) on the repair.</summary>
     public int NetQuantity => QuantityConsumed - QuantityReturned;
 
-    /// <summary>What could still be returned to stock.</summary>
     public int Returnable => NetQuantity;
 
     public decimal LineTotal => NetQuantity * UnitSellingPrice;

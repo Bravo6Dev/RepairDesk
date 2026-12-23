@@ -17,7 +17,6 @@ public enum RevenueGrouping
     Month,
 }
 
-// 1. Repair invoice
 public sealed record RepairInvoiceReport(
     int InvoiceId, string InvoiceNumber, int RepairId, string RepairNumber, string CustomerName, string CustomerPhone,
     string DeviceName, string? TechnicianName,
@@ -32,7 +31,6 @@ public sealed record RepairInvoiceReport(
         : InvoicePaymentStatus.PartiallyPaid;
 }
 
-// 2. Revenue by period (payments collected, grouped by Africa/Tripoli day or month)
 public sealed record RevenuePeriodRow(DateOnly PeriodStart, int PaymentCount, decimal Total);
 
 public sealed record RevenueReport(IReadOnlyList<RevenuePeriodRow> Rows)
@@ -41,27 +39,20 @@ public sealed record RevenueReport(IReadOnlyList<RevenuePeriodRow> Rows)
     public decimal Total => Rows.Sum(r => r.Total);
 }
 
-// 3. Technician performance
-/// <summary>Active work received in the period, plus completions and deliveries by their respective dates.</summary>
 public sealed record TechnicianPerformanceRow(int TechnicianId, string TechnicianName, int Active, int Completed, int Delivered);
 
-// 4. Repairs by status
 public sealed record RepairsByStatusRow(RepairStatus Status, int Count);
 
-// 5. Most-used parts
 public sealed record MostUsedPartRow(int SparePartId, string Name, string Sku, int NetQuantity, decimal NetValue);
 
-// 6. Low stock
 public sealed record LowStockRow(int SparePartId, string Name, string Sku, string Category, int Quantity, int MinStock);
 
-// 7. Customer repair history
 public sealed record CustomerRepairRow(
     int RepairId, string RepairNumber, string DeviceName, RepairStatus Status, DateTime ReceivedAtUtc,
     DateTime? CompletedAtUtc, DateTime? DeliveredAtUtc, string? InvoiceNumber, decimal? InvoiceTotal);
 
 public sealed record CustomerRepairHistoryReport(int CustomerId, string CustomerName, string Phone, IReadOnlyList<CustomerRepairRow> Repairs);
 
-// 8. Outstanding invoices
 public sealed record OutstandingInvoiceRow(
     int InvoiceId, string InvoiceNumber, int RepairId, string RepairNumber, string CustomerName, DateTime IssuedAtUtc,
     decimal Total, decimal PaidAmount)

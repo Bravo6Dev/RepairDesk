@@ -49,10 +49,6 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(code, ex.Code);
     }
 
-    /// <summary>
-    /// A Completed repair on a fresh device: approved at <paramref name="approved"/>, <paramref name="partQuantity"/> parts at 150
-    /// and <paramref name="labor"/> labor (default 100 + 2 x 150 = 400 against an approval of 450).
-    /// </summary>
     private async Task<int> CompletedAsync(RepairService repairs, decimal approved = 450m, decimal labor = 100m, int partQuantity = 2)
     {
         int deviceId;
@@ -99,7 +95,7 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var preview = await billing.PreviewAsync(id);
 
         Assert.Equal((100m, 300m, 400m, 350m), (preview.LaborAmount, preview.PartsTotal, preview.Subtotal, preview.LatestApprovedAmount));
-        Assert.Equal(50m, preview.MinimumDiscount); // cost after discount must be covered by the approval
+        Assert.Equal(50m, preview.MinimumDiscount);
         var line = Assert.Single(preview.Lines);
         Assert.Equal(("SSD-1", 2, 150m, 300m), (line.Sku, line.Quantity, line.UnitPrice, line.LineTotal));
         Assert.False(preview.HasInvoice);
@@ -137,7 +133,7 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var repairs = CreateRepairs();
         var billing = CreateBilling();
-        var id = await CompletedAsync(repairs, approved: 350m); // actual cost 400
+        var id = await CompletedAsync(repairs, approved: 350m);
 
         await AssertRuleAsync(BusinessRuleCode.ReapprovalRequired,
             async () => await billing.CreateInvoiceAsync(id, 0m, await VersionAsync(repairs, id)));
@@ -265,7 +261,6 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(RepairStatus.Delivered, (await repairs.GetAsync(id)).Status);
     }
 
-    /// <summary>Runs the actions together (released by a gate); returns the success count and the failure codes.</summary>
     private static async Task<(int Succeeded, List<BusinessRuleCode> Failures)> RunTogetherAsync(IEnumerable<Func<Task>> actions)
     {
         using var gate = new ManualResetEventSlim(false);
@@ -318,7 +313,7 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var billing = CreateBilling();
         for (var i = 0; i < 25; i++)
         {
-            var (repairId, invoiceId) = await InvoicedAsync(repairs, billing); // total 400
+            var (repairId, invoiceId) = await InvoicedAsync(repairs, billing);
             var version = await InvoiceVersionAsync(billing, repairId);
 
             var (succeeded, failures) = await RunTogetherAsync(
@@ -343,9 +338,8 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var repairs = CreateRepairs();
         var billing = CreateBilling();
-        var (repairId, invoiceId) = await InvoicedAsync(repairs, billing); // total 400
+        var (repairId, invoiceId) = await InvoicedAsync(repairs, billing);
 
-        // Each caller re-reads the version just before paying, as the UI does after a refresh.
         Task Pay(decimal amount) => Task.Run(async () =>
             await billing.RecordPaymentAsync(invoiceId, amount, _staffId, await InvoiceVersionAsync(billing, repairId)));
         var (_, _) = await RunTogetherAsync(Enumerable.Range(0, 12).Select<int, Func<Task>>(_ => () => Pay(100m)));
@@ -363,7 +357,7 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var billing = CreateBilling();
         for (var i = 0; i < 25; i++)
         {
-            var (repairId, invoiceId) = await InvoicedAsync(repairs, billing); // total 400
+            var (repairId, invoiceId) = await InvoicedAsync(repairs, billing);
             await billing.RecordPaymentAsync(invoiceId, 300m, _staffId, await InvoiceVersionAsync(billing, repairId));
             var repairVersion = await VersionAsync(repairs, repairId);
             var invoiceVersion = await InvoiceVersionAsync(billing, repairId);
@@ -405,7 +399,7 @@ public class BillingServiceTests(PostgresFixture fixture) : IAsyncLifetime
                 () => repairs.ReopenAsync(repairId, "عطل جديد", _staffId, version),
             ]);
 
-            Assert.Equal(1, succeeded); // the invoice exists, so only delivery can win
+            Assert.Equal(1, succeeded);
             Assert.Single(failures);
             var detail = await repairs.GetAsync(repairId);
             Assert.Equal(RepairStatus.Delivered, detail.Status);

@@ -398,7 +398,6 @@ internal sealed class RepairPage : ShellPage
         _hint.Visible = needsTechnician;
         _billingTab.Show(d.Status, preview, invoice);
         UpdatePrimary(d);
-        // Pick the tab on first load or a status change only, so a reload keeps the user's choice.
         if (_shownStatus != d.Status)
             SelectTab(RepairTabs.ForStatus(d.Status));
         _shownStatus = d.Status;
@@ -413,7 +412,6 @@ internal sealed class RepairPage : ShellPage
         _reasons.RowStyles.Clear();
         _reasons.RowCount = 0;
 
-        // The query orders by timestamp and history ID ascending. Reversing also puts the latest write first on ties.
         var hasCancellationReason = false;
         foreach (var entry in detail.History.Reverse())
         {
@@ -568,7 +566,6 @@ internal sealed class RepairPage : ShellPage
         UpdateMarker();
     }
 
-    // A payment is recorded only by its own button, never by the leave prompt.
     protected override bool CanSaveChanges => !_billingTab.HasPaymentDraft;
 
     protected override Task<bool> SaveChangesAsync() => _detail?.Status == RepairStatus.InProgress
@@ -586,7 +583,6 @@ internal sealed class RepairPage : ShellPage
         return await WriteAsync(_saveLabor, () => _repairs.SetLaborCostAsync(_id, amount, d.Version));
     }
 
-    // Completion carries the on-screen Labor Cost and the shown version in one atomic write.
     private async Task CompleteAsync()
     {
         if (_detail is not { Status: RepairStatus.InProgress } d) return;
@@ -746,7 +742,6 @@ internal sealed class RepairPage : ShellPage
 
     private async Task ReloadAsync(bool keepTypedInput = false)
     {
-        // After a conflict the record is refreshed but unsaved typing is carried over so the user can retry the save.
         var typedDiagnosis = keepTypedInput && DiagnosisDirty ? (_diagnosis.Input.Text, _estimate.Input.Text) : ((string, string)?)null;
         var typedLabor = keepTypedInput && LaborDirty ? _labor.Input.Text : null;
         _reading = true;

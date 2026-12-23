@@ -4,10 +4,8 @@
 
 namespace RepairDesk.DataAccess.Migrations
 {
-    /// <inheritdoc />
     public partial class StaffProfilePhoto : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<byte[]>(
@@ -17,7 +15,6 @@ namespace RepairDesk.DataAccess.Migrations
                 nullable: true);
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(

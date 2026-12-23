@@ -41,7 +41,6 @@ public class DashboardServiceTests(PostgresFixture fixture) : IAsyncLifetime
 
     private static async Task<uint> VersionAsync(RepairService service, int id) => (await service.GetAsync(id)).Version;
 
-    /// <summary>Receives a repair on a fresh device at <paramref name="receivedAt"/> and advances it through <paramref name="steps"/> (labor only, approved at <paramref name="approved"/>).</summary>
     private async Task<int> RepairAsync(DateTime receivedAt, RepairStatus upTo, decimal approved = 400m, decimal labor = 400m)
     {
         int deviceId;
@@ -148,7 +147,7 @@ public class DashboardServiceTests(PostgresFixture fixture) : IAsyncLifetime
         await DeliverAtAsync(Utc(2026, 12, 12, 21, 59, 59));
         await DeliverAtAsync(Utc(2026, 12, 12, 22));
         await RepairAsync(Utc(2026, 12, 8), RepairStatus.Completed);
-        _clock.Set(Utc(2026, 12, 11, 22)); // Midnight at the start of 12 December in Tripoli.
+        _clock.Set(Utc(2026, 12, 11, 22));
 
         var week = (await Dashboard.GetAsync()).DeliveredWeek;
 

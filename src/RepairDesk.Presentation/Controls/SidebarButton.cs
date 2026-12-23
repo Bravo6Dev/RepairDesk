@@ -2,7 +2,6 @@ using System.Drawing.Drawing2D;
 
 namespace RepairDesk.Presentation.Controls;
 
-/// <summary>Native focus, keyboard and accessibility semantics with a custom RTL face.</summary>
 internal sealed class SidebarButton : Button
 {
     private Bitmap? _icon;

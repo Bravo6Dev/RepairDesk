@@ -575,7 +575,6 @@
           <Width>6.3cm</Width>
           <Style><Direction>RTL</Direction><VerticalAlign>Middle</VerticalAlign></Style>
         </Textbox>
-        <!-- The print renderer skips repeated RTL tablix headers. Match these positions to the RTL tablix columns. -->
         <Rectangle Name="InvoiceColumnHeaders">
           <ReportItems>
             <Textbox Name="HeaderInvoiceNumber">

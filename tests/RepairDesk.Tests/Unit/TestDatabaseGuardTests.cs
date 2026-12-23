@@ -17,7 +17,6 @@ public class TestDatabaseGuardTests
     [Fact]
     public void Refuses_WhenTestConnectionOmitsTheDatabaseAndDefaultsToTheApplicationOne()
     {
-        // Npgsql defaults the database to the user name: user 'repairdesk' -> database 'repairdesk'.
         var test = "Host=127.0.0.1;Port=5436;Username=repairdesk;Password=x";
 
         Assert.Throws<InvalidOperationException>(() => TestDatabase.EnsureNotApplicationDatabase(test, App));

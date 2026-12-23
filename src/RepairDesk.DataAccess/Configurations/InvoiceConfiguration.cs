@@ -47,7 +47,6 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasMany(x => x.Payments).WithOne().HasForeignKey(p => p.InvoiceId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(x => x.Payments).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // PostgreSQL system column xmin as the optimistic concurrency token for the stored paid amount (ADR 0002).
         builder.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid")
             .ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
     }

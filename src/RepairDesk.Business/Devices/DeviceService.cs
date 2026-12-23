@@ -58,7 +58,6 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
         await context.SaveTranslatedAsync(cancellationToken);
     }
 
-    /// <summary>A device with any repair record cannot be deleted: repair history is never destroyed.</summary>
     public async Task DeleteAsync(int id, uint version, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -72,7 +71,6 @@ public class DeviceService(IDbContextFactory<RepairDbContext> contextFactory)
 
         context.Entry(device).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Devices.Remove(device);
-        // A dependent row added after the check is caught by the database restriction, the real guard.
         await context.SaveTranslatedAsync(
             cancellationToken, hasDependents: new BusinessRuleException(Messages.DeviceHasRepairs, BusinessRuleCode.DeviceHasRepairs));
     }

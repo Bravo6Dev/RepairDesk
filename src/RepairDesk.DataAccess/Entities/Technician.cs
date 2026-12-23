@@ -1,6 +1,5 @@
 namespace RepairDesk.DataAccess.Entities;
 
-/// <summary>A repair worker as a business record (not a login account). There is deliberately no active flag.</summary>
 public class Technician
 {
     public const int MaxFullNameLength = 150;
@@ -26,7 +25,6 @@ public class Technician
         return technician;
     }
 
-    /// <summary>Validates everything first, so a failure leaves the entity unchanged.</summary>
     public void Update(string fullName, string phone, string specialization)
     {
         var validName = Field.Required(fullName, MaxFullNameLength, nameof(fullName));

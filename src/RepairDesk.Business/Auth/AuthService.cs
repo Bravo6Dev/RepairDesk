@@ -7,9 +7,8 @@ namespace RepairDesk.Business;
 
 public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider timeProvider)
 {
-    private const long FirstAccountLockKey = 0x5245504149524445; // arbitrary app-specific advisory lock id
+    private const long FirstAccountLockKey = 0x5245504149524445;
 
-    // Verified against when the phone number is unknown to keep password verification work consistent.
     private static readonly string DummyHash = PasswordHasher.Hash("dummy-password");
 
     public async Task<bool> HasAnyAccountAsync(CancellationToken cancellationToken = default)
@@ -42,7 +41,6 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        // Serializes concurrent first-run setups: the check and the insert below must not interleave.
         await context.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock({FirstAccountLockKey})", cancellationToken);
 
@@ -110,7 +108,6 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
         CancellationToken cancellationToken = default) =>
         SaveProfileAsync(session, displayName, null, version, phoneNumber, currentPassword, cancellationToken);
 
-    /// <summary>Saves the profile in one write. Null phone and photo edits retain their saved values.</summary>
     public async Task<StaffProfile> SaveProfileAsync(StaffSession session, string? displayName,
         ProfilePhotoChange? photoChange, uint version, string? phoneNumber = null, string? currentPassword = null,
         CancellationToken cancellationToken = default)

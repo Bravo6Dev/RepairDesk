@@ -2,7 +2,6 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>Maps an entity rule refusal to the Arabic business error shown to the user; shared by repair and billing services.</summary>
 internal static class RepairRuleMapping
 {
     public static BusinessRuleException ToBusinessError(RepairRuleException ex) => ex.Rule switch

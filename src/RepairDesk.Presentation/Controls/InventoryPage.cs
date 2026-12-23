@@ -26,15 +26,13 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
             async item => await shell.PushAsync(item.Name, () => new SparePartPage(shell, inventory, staffAccountId, item.Id)),
             new FlowLayoutPanel
             {
-                AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Top, Margin = Padding.Empty,
-                Padding = new Padding(0, (Theme.Sizes.ControlHeight - Theme.Sizes.FilterButtonHeight) / 2, 0, 0),
-            },
-            Grids.OpenArrow(Strings.Details), Buttons.Danger(Strings.Delete, 74)) { }
+                AutoSize = true, WrapContents = false, Anchor = AnchorStyles.None, Margin = Padding.Empty,
+            }) { }
 
     private InventoryPage(InventoryService inventory, int staffAccountId, Action<SparePartListItem> open,
-        FlowLayoutPanel filters, DataGridViewLinkColumn details, Button delete)
+        FlowLayoutPanel filters)
         : base(Strings.InventoryTitle, Strings.InventorySearchHint, Strings.InventoryAdd, Strings.NoSpareParts,
-            filters, [delete], rowAction: (details, open), subtitle: Strings.InventorySubtitle)
+            open, filters, subtitle: Strings.InventorySubtitle)
     {
         _inventory = inventory;
         _filters =
@@ -60,7 +58,7 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
             Grids.Number("min", Strings.MinStock, .85f),
             Grids.Number("purchase", Format.MoneyHeader(Strings.InventoryPurchaseColumn)),
             Grids.Number("selling", Format.MoneyHeader(Strings.InventorySellingColumn)),
-            Grids.Column("status", Strings.StockStatus, 1.4f), details);
+            Grids.Column("status", Strings.StockStatus, 1.4f));
         Grid.HandleCreated += (_, _) => SizeColumns();
         Grid.DpiChangedAfterParent += (_, _) => SizeColumns();
         Grid.Parent!.Controls.Add(_resultCount);
@@ -77,27 +75,32 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
                 OutlineIcons.Stock, Theme.Colors.Error, Theme.Colors.ErrorTint, () => SelectFilter(InventoryFilter.OutOfStock))));
         ShowSummary(null);
 
-        Bind(Keys.Delete, delete);
         CreateButton.Click += (_, _) =>
         {
             using var form = new SparePartEditForm(inventory, staffAccountId);
             if (form.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
         };
-        delete.Click += (_, _) =>
+        AddRowActions(item =>
         {
-            if (Selected is not { } item) return;
+            var part = new SparePartDetail(item.Id, item.Name, item.Sku, item.Category, item.PurchasePrice,
+                item.SellingPrice, item.Quantity, item.MinStock, item.IsLowStock, item.Version);
+            using var form = new SparePartEditForm(inventory, staffAccountId, part);
+            if (form.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
+        }, item =>
+        {
             using var dialog = ConfirmDelete(inventory, item.Id, item.Name, item.Version);
             if (dialog.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
-        };
+        });
     }
 
     private void SizeColumns()
     {
-        int[] minimumWidths = [136, 94, 66, 80, 93, 93, 128, 44];
+        int[] minimumWidths = [136, 94, 66, 80, 93, 93, 128];
         var inset = new Padding(Theme.Scale(Grid, Theme.Space.Sm), 0, Theme.Scale(Grid, Theme.Space.Sm), 0);
-        foreach (DataGridViewColumn column in Grid.Columns)
+        for (var i = 0; i < minimumWidths.Length; i++)
         {
-            column.MinimumWidth = Theme.Scale(Grid, minimumWidths[column.Index]);
+            var column = Grid.Columns[i];
+            column.MinimumWidth = Theme.Scale(Grid, minimumWidths[i]);
             column.HeaderCell.Style.Padding = column.DefaultCellStyle.Padding = inset;
         }
     }

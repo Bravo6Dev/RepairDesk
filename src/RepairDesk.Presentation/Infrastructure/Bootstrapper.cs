@@ -6,10 +6,8 @@ using RepairDesk.DataAccess;
 
 namespace RepairDesk.Presentation.Infrastructure;
 
-/// <summary>Composition root: builds the service provider and applies pending migrations.</summary>
 internal static class Bootstrapper
 {
-    /// <summary>Builds the provider (throws <see cref="InvalidOperationException"/> if the connection is not configured).</summary>
     public static ServiceProvider BuildServices()
     {
         var services = new ServiceCollection();
@@ -25,7 +23,6 @@ internal static class Bootstrapper
         await context.Database.MigrateAsync(cancellationToken);
     }
 
-    /// <summary>English, fixed-text counterpart of <see cref="DescribeStartupFailure"/> for the console seed command.</summary>
     public static string DescribeStartupFailureForConsole(Exception exception)
     {
         FailureLog.Write("seed", exception);
@@ -37,7 +34,6 @@ internal static class Bootstrapper
             : "unexpected error (type logged to the debugger output).";
     }
 
-    /// <summary>Maps a startup failure to a fixed Arabic explanation and logs its type. Never shows exception text.</summary>
     public static string DescribeStartupFailure(Exception exception)
     {
         FailureLog.Write("startup", exception);
@@ -54,7 +50,6 @@ internal static class Bootstrapper
 
         if (FailureLog.Find<PostgresException>(exception) is { } postgres)
         {
-            // 28xxx: invalid authorization (bad user/password); 3D000: database does not exist.
             return postgres.SqlState is { } state && (state.StartsWith("28", StringComparison.Ordinal) || state == "3D000")
                 ? Strings.DatabaseUnreachable
                 : Strings.MigrationFailed;

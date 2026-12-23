@@ -4,7 +4,6 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
 
-/// <summary>Add or edit a customer. Closes with OK on success, Retry when the data went stale (caller reloads).</summary>
 internal sealed class CustomerEditForm : AppDialog
 {
     public static ConfirmDialog ConfirmDelete(CustomerService service, int id, string name, uint version) =>

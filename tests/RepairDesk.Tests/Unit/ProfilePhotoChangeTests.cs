@@ -40,7 +40,6 @@ public class ProfilePhotoChangeTests
         canvas.DrawRect(0, 0, 40, 30, paint);
         using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 100);
         var jpeg = encoded.ToArray();
-        // An EXIF APP1 segment with orientation 6 (rotate clockwise 90 degrees).
         byte[] orientation = [
             0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0,
             0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0,
@@ -93,7 +92,6 @@ public class ProfilePhotoChangeTests
         using var bitmap = new SKBitmap(40, 30);
         using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 100);
         var jpeg = encoded.ToArray();
-        // An APP segment may contain marker-like bytes, such as an embedded thumbnail's end marker.
         byte[] metadata = [0xff, 0xef, 0, 4, 0xff, 0xd9];
         using var stream = new MemoryStream(includeMetadata ? [..jpeg[..2], ..metadata, ..jpeg[2..^2]] : jpeg[..^2]);
 
@@ -118,7 +116,6 @@ public class ProfilePhotoChangeTests
         var original = jpg.ToArray();
         var padded = new byte[5 * 1024 * 1024];
         original.AsSpan(0, original.Length - 2).CopyTo(padded);
-        // JPEG permits fill bytes before a marker. Pad before the end marker.
         padded.AsSpan(original.Length - 2).Fill(0xff);
         padded[^1] = 0xd9;
         using var atLimit = new MemoryStream(padded);

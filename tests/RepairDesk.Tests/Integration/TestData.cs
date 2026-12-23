@@ -3,10 +3,8 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Tests.Integration;
 
-/// <summary>Seeding helpers shared by integration tests.</summary>
 internal static class TestData
 {
-    /// <summary>Inserts a staff account (history and approval rows reference one) and returns its id.</summary>
     public static async Task<int> SeedStaffAsync(RepairDbContext context, string displayName = "seed-staff")
     {
         const string phoneNumber = "0910000001";

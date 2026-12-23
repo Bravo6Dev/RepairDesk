@@ -44,7 +44,6 @@ public class RepairOrderConfiguration : IEntityTypeConfiguration<RepairOrder>
 
         builder.HasIndex(x => x.DeviceId).HasDatabaseName("ix_repair_orders_device_id");
 
-        // A device has at most one active repair (not Delivered, not Cancelled): the database is the guard.
         builder.HasIndex(x => x.DeviceId).IsUnique().HasDatabaseName(ConstraintNames.RepairOneActivePerDevice)
             .HasFilter("status NOT IN ('Delivered', 'Cancelled')");
 

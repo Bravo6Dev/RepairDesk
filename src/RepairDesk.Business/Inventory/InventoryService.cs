@@ -4,10 +4,6 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>
-/// Spare parts and their stock movements. Quantity is stored and only changed together with a movement row,
-/// guarded by xmin: a competing writer gets a conflict message, never a blind retry (ADR 0002).
-/// </summary>
 public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider timeProvider)
 {
     public async Task<int> CreateAsync(
@@ -31,7 +27,6 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         return part.Id;
     }
 
-    /// <summary>Matches name, SKU or category; blank returns everything. <paramref name="lowStockOnly"/> keeps parts at or below their threshold.</summary>
     public async Task<IReadOnlyList<SparePartListItem>> ListAsync(
         string? term, bool lowStockOnly, CancellationToken cancellationToken = default)
     {
@@ -47,7 +42,6 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         string? term, InventoryFilter filter, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        // Use the same stock snapshot for the catalog totals and the filtered rows.
         await using var transaction = await context.Database.BeginTransactionAsync(
             System.Data.IsolationLevel.RepeatableRead, cancellationToken);
         var parts = context.SpareParts.AsNoTracking();
@@ -105,7 +99,6 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
             ?? throw NotFound();
     }
 
-    /// <summary>Newest first. Fails with not-found when the part does not exist.</summary>
     public async Task<IReadOnlyList<StockMovementItem>> ListMovementsAsync(int sparePartId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -139,7 +132,6 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
             throw new BusinessRuleException(Messages.ForInvalidSparePartArgument(ex));
         }
 
-        // The edit was based on the version the user saw; a newer row must not be overwritten.
         context.Entry(part).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         await SaveAsync(context, cancellationToken);
     }
@@ -161,7 +153,6 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         await SaveAsync(context, cancellationToken);
     }
 
-    /// <summary>A signed correction with a mandatory reason. Taking more than is in stock is refused.</summary>
     public async Task AdjustAsync(int id, int delta, string reason, int staffAccountId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -184,7 +175,6 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
         await SaveAsync(context, cancellationToken);
     }
 
-    /// <summary>A part with any movement (including its opening balance) is history and cannot be deleted.</summary>
     public async Task DeleteAsync(int id, uint version, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -207,7 +197,6 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
     private static async Task<SparePart> FindAsync(RepairDbContext context, int id, CancellationToken cancellationToken) =>
         await context.SpareParts.SingleOrDefaultAsync(p => p.Id == id, cancellationToken) ?? throw NotFound();
 
-    /// <summary>Saves once and maps the known database failures to Arabic business errors.</summary>
     private static async Task SaveAsync(RepairDbContext context, CancellationToken cancellationToken)
     {
         try

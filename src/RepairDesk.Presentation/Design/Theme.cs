@@ -4,7 +4,6 @@ internal static class Theme
 {
     public static void Initialize()
     {
-        // AntdUI 2.4.24 inherits the WinForms default font.
         Application.SetDefaultFont(Type.Body);
         AntdUI.Style.SetPrimary(Colors.Primary);
         AntdUI.Style.Set(AntdUI.Colour.PrimaryHover, Colors.PrimaryHover);

@@ -31,7 +31,6 @@ public class Device
         return device;
     }
 
-    /// <summary>Validates everything first, so a failure leaves the entity unchanged. The owner never changes.</summary>
     public void Update(DeviceType type, string brand, string model, string? serialNumber, string? notes)
     {
         if (!Enum.IsDefined(type))

@@ -5,7 +5,6 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
 
-/// <summary>Consumes an in-stock Spare Part for a repair: searchable list plus quantity. Stock errors show on the quantity field.</summary>
 internal sealed class AddPartDialog : AppDialog
 {
     private sealed record Choice(SparePartListItem Part)

@@ -200,7 +200,6 @@ public class RepairOrderTests
     public void ApproveEstimate_WithoutAnEstimate_IsRefusedAsABusinessRule()
     {
         var repair = AwaitingApproval();
-        // Unreachable through the public API (SendForApproval requires an estimate); a corrupted row must still not NRE.
         typeof(RepairOrder).GetProperty(nameof(RepairOrder.EstimatedCost))!.SetValue(repair, null);
 
         AssertRule(RepairRule.DiagnosisRequired, () => repair.ApproveEstimate(null, Staff, At(5)));

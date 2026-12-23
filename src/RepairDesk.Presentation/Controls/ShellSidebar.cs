@@ -37,7 +37,7 @@ internal sealed class ShellSidebar : Panel
 
     public ShellSidebar()
     {
-        Dock = DockStyle.Left; // The mirrored form places this at the physical right.
+        Dock = DockStyle.Left;
         RightToLeft = RightToLeft.No;
         Width = Theme.Sizes.Sidebar;
         BackColor = Theme.Colors.Sidebar;

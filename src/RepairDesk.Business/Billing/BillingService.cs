@@ -4,14 +4,8 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>
-/// Invoice creation, payments and delivery. Invoice creation and delivery load and change the repair root (ADR 0001); payments
-/// load and change the invoice root, whose <c>PaidAmount</c> is guarded by xmin (ADR 0002). The caller's <c>version</c> is the xmin
-/// it saw, so a competing change is a conflict with fresh data, never a blind overwrite or retry.
-/// </summary>
 public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider timeProvider)
 {
-    /// <summary>What the invoice would contain now; does not change anything.</summary>
     public async Task<InvoicePreview> PreviewAsync(int repairId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -38,7 +32,6 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         return new InvoicePreview(head.Id, head.RepairNumber, head.Status, head.Version, head.LaborCost, lines, head.Latest, head.InvoicedAt is not null);
     }
 
-    /// <summary>The repair's invoice, or null when none has been issued yet.</summary>
     public async Task<InvoiceDetail?> GetByRepairAsync(int repairId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -76,10 +69,6 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
             head.LaborAmount, head.Subtotal, head.Discount, head.Total, head.PaidAmount, head.IssuedAt, head.Version, lines, payments);
     }
 
-    /// <summary>
-    /// Finalizes the invoice of a Completed repair with an optional discount; refused unless the latest approval covers the
-    /// cost after discount. Marks the repair invoiced in the same save, so it conflicts with every other change to that repair.
-    /// </summary>
     public async Task<int> CreateInvoiceAsync(int repairId, decimal discount, uint repairVersion, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -103,7 +92,6 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         return invoice.Id;
     }
 
-    /// <summary>Collects a payment that does not exceed the outstanding balance; <paramref name="invoiceVersion"/> is the xmin the user saw.</summary>
     public async Task RecordPaymentAsync(
         int invoiceId, decimal amount, int staffAccountId, uint invoiceVersion, CancellationToken cancellationToken = default)
     {
@@ -134,10 +122,6 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
         await SaveAsync(context, cancellationToken);
     }
 
-    /// <summary>
-    /// Hands the device back once the invoice exists and is paid in full. Changes the repair and touches the invoice, so a payment
-    /// or reopening racing with it conflicts instead of slipping through.
-    /// </summary>
     public async Task DeliverAsync(int repairId, int staffAccountId, uint repairVersion, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -163,7 +147,6 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
             .SingleOrDefaultAsync(r => r.Id == repairId, cancellationToken)
             ?? throw RepairNotFound();
 
-        // Report a stale version as a conflict before running the entity rules against newer state.
         var token = context.Entry(repair).Property<uint>(ServiceSupport.VersionColumn);
         if (token.CurrentValue != version)
         {
@@ -179,7 +162,6 @@ public class BillingService(IDbContextFactory<RepairDbContext> contextFactory, T
 
     private static BusinessRuleException Conflict() => new(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
 
-    /// <summary>Saves once and maps the known database failures to Arabic business errors.</summary>
     private static async Task SaveAsync(RepairDbContext context, CancellationToken cancellationToken)
     {
         try

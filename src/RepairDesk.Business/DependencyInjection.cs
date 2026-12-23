@@ -5,7 +5,6 @@ namespace RepairDesk.Business;
 
 public static class DependencyInjection
 {
-    /// <summary>Registers business services. Requires <c>AddDataAccess</c> to have been called.</summary>
     public static IServiceCollection AddBusiness(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);

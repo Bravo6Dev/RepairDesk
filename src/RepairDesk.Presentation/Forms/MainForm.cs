@@ -177,7 +177,6 @@ internal sealed partial class MainForm : AppForm
         button.SetSelected(true);
     }
 
-    // Pages are built before the shell is touched, so a failed construction leaves history, breadcrumb and sidebar as they were.
     private void ReportNavigationFailure(Exception ex)
     {
         FailureLog.Write("navigation", ex);
@@ -278,7 +277,6 @@ internal sealed partial class MainForm : AppForm
             return;
         }
 
-        // The modal loop resets DialogResult when closing is cancelled. Preserve logout across an async save.
         var result = DialogResult;
         e.Cancel = true;
         if (await leave && !IsDisposed)

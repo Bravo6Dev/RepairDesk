@@ -5,11 +5,7 @@ namespace RepairDesk.Presentation.Forms;
 
 internal sealed class AssignTechnicianDialog : AppDialog
 {
-    private readonly ComboBox _choices = new()
-    {
-        Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Type.Input,
-        AccessibleName = Strings.Technician, DisplayMember = nameof(TechnicianListItem.FullName),
-    };
+    private readonly SelectField<TechnicianListItem> _choices = new(Strings.Technician, item => item.FullName);
     private readonly RepairService _repairs;
     private readonly RepairDetail _repair;
 
@@ -18,12 +14,11 @@ internal sealed class AssignTechnicianDialog : AppDialog
     {
         _repairs = repairs;
         _repair = repair;
-        _choices.Items.AddRange(choices.ToArray());
-        _choices.SelectedItem = choices.FirstOrDefault(t => t.Id == repair.TechnicianId) ?? choices[0];
-        AddContent(new Label { Text = Strings.Technician, Font = Theme.Type.Emphasis, AutoSize = true });
+        _choices.SetItems(choices);
+        _choices.SelectItem(choices.FirstOrDefault(t => t.Id == repair.TechnicianId) ?? choices[0]);
         AddContent(_choices);
     }
 
     protected override Task ExecuteAsync() =>
-        _repairs.AssignTechnicianAsync(_repair.Id, ((TechnicianListItem)_choices.SelectedItem!).Id, _repair.Version);
+        _repairs.AssignTechnicianAsync(_repair.Id, _choices.SelectedItem!.Id, _repair.Version);
 }

@@ -58,7 +58,6 @@ internal sealed class ChangePasswordDialog : AppDialog
 
     private static TextField PasswordField(string label)
     {
-        // Let the service reject oversized pasted passwords instead of silently truncating them.
         var field = new TextField(label, null, int.MaxValue);
         field.Input.UseSystemPasswordChar = true;
         return field;

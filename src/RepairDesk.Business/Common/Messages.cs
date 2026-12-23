@@ -2,7 +2,6 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>Arabic user-facing messages shared by services.</summary>
 internal static class Messages
 {
     public const string InvalidCredentials = "رقم الهاتف أو كلمة المرور غير صحيحة.";
@@ -18,11 +17,9 @@ internal static class Messages
     public const string IncorrectCurrentPassword = "كلمة المرور الحالية غير صحيحة.";
     public const string InvalidPhoneNumber = "أدخل رقم هاتف ليبيًا من 10 أرقام يبدأ بـ 091 أو 092 أو 093 أو 094.";
 
-    // Demo seed
     public const string SeedNeedsStaffAccount = "أنشئ أول حساب موظف (شغّل التطبيق وأكمل الإعداد الأول) قبل تعبئة البيانات التجريبية.";
     public const string DemoDataAlreadyExists = "تحتوي قاعدة البيانات على بيانات مسبقًا. تُضاف البيانات التجريبية إلى قاعدة فارغة فقط.";
 
-    // Customers and devices
     public const string CustomerNotFound = "العميل غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string DeviceNotFound = "الجهاز غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string ConcurrencyConflict = "تم تعديل هذا السجل من مستخدم آخر. تم تحديث البيانات المعروضة، راجعها ثم أعد المحاولة.";
@@ -33,7 +30,6 @@ internal static class Messages
         "لا يمكن حذف العميل لأن لديه أجهزة مسجلة. احذف أجهزته أولًا (الأجهزة التي لا تملك سجل صيانة).";
     public const string DeviceHasRepairs = "لا يمكن حذف الجهاز لأن له سجل صيانة. يبقى السجل محفوظًا.";
 
-    // Technicians
     public const string TechnicianNotFound = "الفني غير موجود. ربما تم حذفه. حدّث القائمة وحاول مرة أخرى.";
     public const string TechnicianHasRepairs = "لا يمكن حذف الفني لأنه مرتبط بأوامر إصلاح. يبقى السجل محفوظًا.";
     public static readonly string TechnicianNameInvalid = $"اسم الفني مطلوب ولا يتجاوز {Technician.MaxFullNameLength} حرفًا.";
@@ -41,7 +37,6 @@ internal static class Messages
     public static readonly string TechnicianSpecializationInvalid =
         $"التخصص مطلوب ولا يتجاوز {Technician.MaxSpecializationLength} حرفًا.";
 
-    /// <summary>Technician counterpart of <see cref="ForInvalidArgument"/> (the field names overlap with customers').</summary>
     public static string ForInvalidTechnicianArgument(ArgumentException exception) => exception.ParamName switch
     {
         "fullName" => TechnicianNameInvalid,
@@ -50,7 +45,6 @@ internal static class Messages
         _ => UnexpectedInput,
     };
 
-    // Inventory
     public const string SparePartNotFound = "القطعة غير موجودة. ربما تم حذفها. حدّث القائمة وحاول مرة أخرى.";
     public const string SkuAlreadyExists = "رمز SKU مستخدم لقطعة أخرى. اختر رمزًا مختلفًا.";
     public const string SparePartHasMovements = "لا يمكن حذف القطعة لأن لها حركات مخزون مسجلة. يبقى السجل محفوظًا.";
@@ -91,7 +85,6 @@ internal static class Messages
     public const string NotesTooLong = "الملاحظات طويلة جدًا.";
     public static readonly string DeviceSerialInvalid = $"الرقم التسلسلي لا يتجاوز {Device.MaxSerialNumberLength} حرفًا.";
 
-    /// <summary>Arabic message for an entity validation failure, identified by the offending parameter.</summary>
     public static string ForInvalidArgument(ArgumentException exception) => exception.ParamName switch
     {
         "fullName" => CustomerNameInvalid,
@@ -106,7 +99,6 @@ internal static class Messages
         _ => UnexpectedInput,
     };
 
-    // Repairs
     public const string RepairNotFound = "أمر الصيانة غير موجود. حدّث القائمة وحاول مرة أخرى.";
     public const string DeviceHasActiveRepair = "لهذا الجهاز أمر صيانة نشط بالفعل. أنهِه أو ألغِه قبل استلام الجهاز من جديد.";
     public const string InvalidRepairTransition = "هذا الإجراء غير مسموح في الحالة الحالية لأمر الصيانة. حدّث البيانات وراجع الحالة.";
@@ -140,10 +132,8 @@ internal static class Messages
         _ => UnexpectedInput,
     };
 
-    // Reports
     public const string InvalidDateRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
 
-    // Billing
     public const string InvoiceNotFound = "الفاتورة غير موجودة. حدّث البيانات وحاول مرة أخرى.";
     public const string DiscountExceedsSubtotal = "الخصم لا يمكن أن يتجاوز المجموع الفرعي للفاتورة.";
     public const string ReapprovalRequired =

@@ -4,7 +4,6 @@ using Npgsql;
 
 namespace RepairDesk.Presentation.Infrastructure;
 
-/// <summary>Failure classification and logging. Only the exception type name and SQLSTATE are logged, never messages or connection strings.</summary>
 internal static class FailureLog
 {
     public static void Write(string context, Exception exception)
@@ -13,7 +12,6 @@ internal static class FailureLog
         Trace.WriteLine($"[RepairDesk] {context}: {exception.GetType().Name} (SQLSTATE {sqlState})");
     }
 
-    /// <summary>True for failures that mean "the database could not be reached or used" (as opposed to a bug).</summary>
     public static bool IsDatabaseFailure(Exception exception) =>
         Find<NpgsqlException>(exception) is not null
         || Find<SocketException>(exception) is not null

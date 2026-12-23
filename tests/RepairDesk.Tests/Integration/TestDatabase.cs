@@ -5,7 +5,6 @@ using RepairDesk.DataAccess;
 
 namespace RepairDesk.Tests.Integration;
 
-/// <summary>A uniquely named database on the test PostgreSQL server, dropped on dispose.</summary>
 public sealed class TestDatabase : IAsyncDisposable
 {
     public const string EnvironmentVariable = "REPAIRDESK_TEST_CONNECTION";
@@ -24,10 +23,6 @@ public sealed class TestDatabase : IAsyncDisposable
 
     public const string NamePrefix = "repairdesk_test_";
 
-    /// <summary>
-    /// Refuses a test connection that targets the application database (explicitly, or by defaulting to it).
-    /// <paramref name="applicationConnectionString"/> is null when no application connection is configured.
-    /// </summary>
     public static void EnsureNotApplicationDatabase(string testConnectionString, string? applicationConnectionString)
     {
         if (string.IsNullOrWhiteSpace(applicationConnectionString))

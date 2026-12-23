@@ -1,6 +1,5 @@
 namespace RepairDesk.Tests.Integration;
 
-/// <summary>One migrated database shared by the integration tests of a run; dropped afterwards.</summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
     public TestDatabase? Database { get; private set; }

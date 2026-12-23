@@ -22,9 +22,9 @@ internal sealed class ReportsPage : ShellPage
     private readonly ReportQueries _reports;
     private readonly CustomerActivityView _customerActivity;
     private readonly CancellationTokenSource _cts = new();
-    private readonly DateTimePicker _from = DatePicker();
-    private readonly DateTimePicker _to = DatePicker();
-    private readonly ComboBox _grouping = Combo();
+    private readonly DateField _from = new(Strings.DateFrom);
+    private readonly DateField _to = new(Strings.DateTo);
+    private readonly SelectField<string> _grouping = new(Strings.Grouping, text => text);
     private readonly TableLayoutPanel _menu = new() { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1 };
     private readonly TableLayoutPanel _dates;
     private readonly Card _standardReport;
@@ -84,21 +84,23 @@ internal sealed class ReportsPage : ShellPage
         navigation.Controls.Add(navigationCard);
 
         var (first, last) = ReportingCalendar.CurrentMonthDates(DateTime.UtcNow);
-        _from.Value = first.ToDateTime(TimeOnly.MinValue);
-        _to.Value = last.ToDateTime(TimeOnly.MinValue);
-        _grouping.Items.AddRange([Strings.GroupByDay, Strings.GroupByMonth]);
+        _from.SetDate(first);
+        _to.SetDate(last);
+        _grouping.SetItems([Strings.GroupByDay, Strings.GroupByMonth]);
         _grouping.SelectedIndex = 0;
-        _dates = ListControls.Row(Theme.Sizes.PageHeader, Field(new() { Text = Strings.DateFrom }, _from),
-            Field(new() { Text = Strings.DateTo }, _to), Field(new() { Text = Strings.Grouping }, _grouping));
+        const int filterHeight = Theme.Sizes.ControlHeight + Theme.Space.Xl + Theme.Sizes.FieldGap;
+        foreach (var field in new FieldLayout[] { _from, _to, _grouping })
+            field.Margin = new Padding(Theme.Space.Xs, 0, Theme.Space.Xs, Theme.Sizes.FieldGap);
+        _dates = ListControls.Row(filterHeight, _from, _to, _grouping);
         _dates.Dock = DockStyle.Fill;
         _run.Width = 112;
         _run.Anchor = AnchorStyles.Bottom;
-        _run.Margin = new(Theme.Space.Xs, 0, 0, Theme.Space.Md);
+        _run.Margin = new(Theme.Space.Xs, 0, 0, Theme.Sizes.FieldGap);
         _preview.Anchor = AnchorStyles.None;
         _preview.IconSvg = OutlineIcons.Svg(OutlineIcons.Print, Theme.Colors.Primary);
         _preview.IconPosition = AntdUI.TAlignMini.Right;
         var heading = ListControls.Row(Theme.Sizes.PageHeader, _reportTitle, _preview);
-        var filters = ListControls.Row(Theme.Sizes.PageHeader + Theme.Space.Sm, _dates, _run);
+        var filters = ListControls.Row(filterHeight, _dates, _run);
         heading.TabIndex = 0;
         filters.TabIndex = 1;
         var results = new Panel { Dock = DockStyle.Fill, TabIndex = 2 };
@@ -173,16 +175,6 @@ internal sealed class ReportsPage : ShellPage
         }
     }
 
-    private static Panel Field(Label label, Control input)
-    {
-        label.Dock = DockStyle.Top;
-        label.Height = Theme.Space.Xl;
-        input.Dock = DockStyle.Top;
-        var field = new Panel { Dock = DockStyle.Fill, Margin = new(Theme.Space.Xs, 0, Theme.Space.Xs, 0) };
-        field.Controls.AddRange([input, label]);
-        return field;
-    }
-
     private void SelectReport(Kind kind)
     {
         _kind = kind;
@@ -199,9 +191,9 @@ internal sealed class ReportsPage : ShellPage
         InvalidatePreview();
         _resultCount.Hide();
         _summaryAmount.Visible = kind is Kind.Revenue or Kind.Outstanding or Kind.MostUsedParts or Kind.LowStock;
-        _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
-        if (kind == Kind.Revenue) _from.Checked = _to.Checked = true;
-        _grouping.Parent!.Visible = kind == Kind.Revenue;
+        _from.SetOptional(kind != Kind.Revenue);
+        _to.SetOptional(kind != Kind.Revenue);
+        _grouping.Visible = kind == Kind.Revenue;
         _dates.ColumnStyles[2].Width = kind == Kind.Revenue ? 100 : 0;
         _standardReport.Visible = kind != Kind.CustomerActivity;
         _customerActivity.Visible = kind == Kind.CustomerActivity;
@@ -220,16 +212,8 @@ internal sealed class ReportsPage : ShellPage
 
     private sealed record PreviewResult(DateOnly? From, DateOnly? To, Func<DateOnly, ReportDocument> Build);
 
-    private static ComboBox Combo() => new() { DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Type.Input };
-
-    private static DateTimePicker DatePicker() => new()
-    {
-        Format = DateTimePickerFormat.Custom, CustomFormat = Format.DatePickerFormat,
-        RightToLeft = RightToLeft.Yes, RightToLeftLayout = true, Font = Theme.Type.Input,
-    };
-
-    private DateOnly? From => !UsesDates || (_from.ShowCheckBox && !_from.Checked) ? null : DateOnly.FromDateTime(_from.Value);
-    private DateOnly? To => !UsesDates || (_to.ShowCheckBox && !_to.Checked) ? null : DateOnly.FromDateTime(_to.Value);
+    private DateOnly? From => UsesDates ? _from.Value : null;
+    private DateOnly? To => UsesDates ? _to.Value : null;
 
     private void ShowMessage(string text)
     {
@@ -294,6 +278,11 @@ internal sealed class ReportsPage : ShellPage
         _summaryAmount.Text = "";
         _failure.Hide();
         _message.Hide();
+        if (UsesDates && !(_from.IsValid && _to.IsValid))
+        {
+            ShowMessage(Strings.ReportInvalidDate);
+            return;
+        }
         var (from, to) = (From, To);
         if (from > to)
         {
@@ -358,7 +347,6 @@ internal sealed class ReportsPage : ShellPage
     private static DataGridViewColumn Money(string title, int priority = 0) =>
         Number(Format.MoneyHeader(title), 1.3f, priority);
 
-    /// <summary>Runs the query and returns the action that fills the grid once the result is known to be good.</summary>
     private async Task<Action> BuildAsync(Kind kind, DateOnly? from, DateOnly? to, RevenueGrouping grouping)
     {
         var ct = _cts.Token;

@@ -1,6 +1,5 @@
 namespace RepairDesk.DataAccess;
 
-/// <summary>Database constraint/index names, so services can map violations to business errors.</summary>
 public static class ConstraintNames
 {
     public const string StaffAccountPhoneNumberUnique = "ux_staff_accounts_phone_number";

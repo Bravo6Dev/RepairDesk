@@ -28,8 +28,6 @@ internal sealed class CustomerPage : ShellPage
     private readonly Label _noDevices = Caption(Strings.NoDevices);
     private readonly Label _noRepairs = Caption(Strings.NoRepairs);
     private readonly Button _receive = Buttons.Primary(Strings.ReceiveForRepair, OutlineIcons.Add);
-    private readonly Button _editDevice = Buttons.Default(Strings.Edit, Theme.Sizes.ButtonShort);
-    private readonly Button _deleteDevice = Buttons.Danger(Strings.Delete, Theme.Sizes.ButtonShort);
     private readonly TableLayoutPanel _content = new()
     {
         Dock = DockStyle.Top, RightToLeft = RightToLeft.Yes, ColumnCount = 1, RowCount = 3,
@@ -88,40 +86,28 @@ internal sealed class CustomerPage : ShellPage
             Grids.Number("repairs", Strings.RepairsTitle, 1.4f));
         var add = Buttons.Default(Strings.DeviceNew);
         Bind(Keys.Control | Keys.N, add);
-        Bind(Keys.Delete, _deleteDevice);
         add.Click += async (_, _) => await EditDeviceAsync(null);
-        _editDevice.Click += async (_, _) => await EditDeviceAsync(Selected);
-        _deleteDevice.Click += async (_, _) => await DeleteDeviceAsync();
         _receive.Click += (_, _) =>
         {
             if (_detail == null || Selected is not { } device) return;
             receive(_detail, device);
         };
         _deviceGrid.CurrentCellChanged += (_, _) => ShowHistory();
-        _deviceGrid.CellDoubleClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0) _editDevice.PerformClick();
-        };
-        _content.Controls.Add(Section(Strings.DevicesTitle, _deviceGrid, _noDevices, add, _receive, _editDevice, _deleteDevice), 0, 1);
+        Grids.BindRowOpen<DeviceSummary>(_deviceGrid, async device => await EditDeviceAsync(device), doubleClick: true);
+        Grids.AddRowActions<DeviceSummary>(_deviceGrid, async device => await EditDeviceAsync(device),
+            async device => await DeleteDeviceAsync(device));
+        _content.Controls.Add(Section(Strings.DevicesTitle, _deviceGrid, _noDevices, add, _receive), 0, 1);
 
-        var open = RepairsPage.OpenColumn();
         var number = Grids.Column("number", Strings.RepairListNumber, 1.2f);
         var received = Grids.Column("received", Strings.ReceivedAt, 1.8f);
         _history.Columns.AddRange(
             number,
             Grids.Column("status", Strings.Status, 1.6f),
             Grids.Column("issue", Strings.ReportedIssue, 2.4f),
-            received, open);
+            received);
         SizeColumns(_deviceGrid, (deviceType, 132), (serial, 146));
-        SizeColumns(_history, (number, 108), (received, 156), (open, 60));
-        _history.CellContentClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0 && e.ColumnIndex == open.Index) OpenRepair(e.RowIndex);
-        };
-        _history.CellDoubleClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && e.ColumnIndex != open.Index) OpenRepair(e.RowIndex);
-        };
+        SizeColumns(_history, (number, 108), (received, 156));
+        Grids.BindRowOpen<RepairSummary>(_history, repair => _openRepair(repair.Id));
         _content.Controls.Add(Section(Strings.RepairHistoryTitle, _history, _noRepairs), 0, 2);
 
         var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, RightToLeft = RightToLeft.No };
@@ -170,7 +156,7 @@ internal sealed class CustomerPage : ShellPage
         card.Controls.AddRange([grid, empty, toolbar]);
         grid.KeyDown += (_, e) =>
         {
-            if (e.KeyData is Keys.Enter or Keys.Delete && HandleShortcut(e.KeyData))
+            if (e.KeyData == Keys.Enter && HandleShortcut(e.KeyData))
                 e.SuppressKeyPress = true;
         };
         return card;
@@ -187,11 +173,11 @@ internal sealed class CustomerPage : ShellPage
         }
         if (keys == Keys.Enter && (_deviceGrid.Focused || _history.Focused))
         {
-            if (_deviceGrid.Focused) _editDevice.PerformClick();
-            else if (_history.CurrentRow is { } row) OpenRepair(row.Index);
+            if (_deviceGrid.Focused && _deviceGrid.Enabled && Selected is { } device) _ = EditDeviceAsync(device);
+            else if (_history.Focused && _history.Enabled && _history.CurrentRow?.Tag is RepairSummary repair)
+                _openRepair(repair.Id);
             return true;
         }
-        if (keys == Keys.Delete && !_deviceGrid.Focused) return false;
         return base.HandleShortcut(keys);
     }
 
@@ -244,7 +230,7 @@ internal sealed class CustomerPage : ShellPage
     private void ShowHistory()
     {
         var device = Selected;
-        _receive.Enabled = _editDevice.Enabled = _deleteDevice.Enabled = device != null;
+        _receive.Enabled = device != null;
         _history.Rows.Clear();
         foreach (var repair in device?.Repairs ?? [])
         {
@@ -254,11 +240,6 @@ internal sealed class CustomerPage : ShellPage
         }
         _history.Visible = _history.Rows.Count > 0;
         _noRepairs.Visible = _history.Rows.Count == 0;
-    }
-
-    private void OpenRepair(int rowIndex)
-    {
-        if (_history.Rows[rowIndex].Tag is RepairSummary repair) _openRepair(repair.Id);
     }
 
     private async Task EditCustomerAsync(CustomerDetail? customer)
@@ -284,9 +265,8 @@ internal sealed class CustomerPage : ShellPage
         if (form.ShowDialog(_shell) != DialogResult.Cancel) await ReloadAsync(form.SavedId);
     }
 
-    private async Task DeleteDeviceAsync()
+    private async Task DeleteDeviceAsync(DeviceSummary device)
     {
-        if (Selected is not { } device) return;
         using var dialog = new ConfirmDialog(Strings.DeviceDelete,
             string.Format(Strings.DeviceDeleteConfirm, $"{device.Brand} {device.Model}"),
             Strings.Delete, () => _devices.DeleteAsync(device.Id, device.Version), danger: true);

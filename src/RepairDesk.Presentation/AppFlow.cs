@@ -5,10 +5,6 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation;
 
-/// <summary>
-/// Sequences the application: startup (migrate) -> first-run setup or login -> main shell -> (logout) login again.
-/// Every database call is awaited, so the UI thread is never blocked. Closing the startup window cancels pending work.
-/// </summary>
 internal sealed class AppFlow : ApplicationContext
 {
     private readonly StartupForm _startup = new();
@@ -35,7 +31,6 @@ internal sealed class AppFlow : ApplicationContext
         base.Dispose(disposing);
     }
 
-    // async void is unavoidable for an event handler: nothing may escape it.
     private async void OnStartupShown(object? sender, EventArgs e)
     {
         try
@@ -47,7 +42,6 @@ internal sealed class AppFlow : ApplicationContext
         }
         catch (OperationCanceledException)
         {
-            // The user closed the startup window; nothing more to do.
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -62,7 +56,6 @@ internal sealed class AppFlow : ApplicationContext
         }
     }
 
-    /// <summary>Builds services and migrates; on failure shows the error state until retry (true) or exit (false).</summary>
     private async Task<bool> StartAsync(CancellationToken cancellationToken)
     {
         while (true)
@@ -100,7 +93,6 @@ internal sealed class AppFlow : ApplicationContext
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                // Database became unavailable after startup: go back to the startup error state.
                 if (!await _startup.ShowErrorAsync(Bootstrapper.DescribeStartupFailure(ex)))
                 {
                     return;
@@ -133,7 +125,6 @@ internal sealed class AppFlow : ApplicationContext
         }
     }
 
-    /// <summary>Shows first-run setup (only while no account exists) or login. Re-checks when setup finds an account appeared meanwhile.</summary>
     private async Task<StaffSession?> AuthenticateAsync(AuthService auth, CancellationToken cancellationToken)
     {
         while (true)

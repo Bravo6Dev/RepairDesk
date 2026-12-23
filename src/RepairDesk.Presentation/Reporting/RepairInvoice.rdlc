@@ -35,7 +35,6 @@
     <ReportItems>
       <Tablix Name="LineItems">
         <DataSetName>InvoiceLines</DataSetName>
-        <!-- Columns are placed right to left explicitly so RDLC repeats the headings on continuation pages. -->
         <TablixBody>
           <TablixColumns>
             <TablixColumn><Width>3.6cm</Width></TablixColumn>

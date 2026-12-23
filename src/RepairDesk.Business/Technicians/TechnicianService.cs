@@ -24,11 +24,9 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
         return technician.Id;
     }
 
-    /// <summary>Matches name, phone or specialization; blank returns everyone.</summary>
     public async Task<IReadOnlyList<TechnicianListItem>> ListAsync(string? term, CancellationToken cancellationToken = default) =>
         (await GetWorkloadAsync(term, cancellationToken)).Items;
 
-    /// <summary>Team totals and search results from the same snapshot of assigned work.</summary>
     public async Task<TechnicianWorkload> GetWorkloadAsync(string? term, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -134,12 +132,10 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
             throw new BusinessRuleException(Messages.ForInvalidTechnicianArgument(ex));
         }
 
-        // The edit was based on the version the user saw; a newer row must not be overwritten.
         context.Entry(technician).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         await context.SaveTranslatedAsync(cancellationToken);
     }
 
-    /// <summary>A technician with any repair record (past or present) cannot be deleted.</summary>
     public async Task DeleteAsync(int id, uint version, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -153,7 +149,6 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
 
         context.Entry(technician).Property<uint>(ServiceSupport.VersionColumn).OriginalValue = version;
         context.Technicians.Remove(technician);
-        // A dependent row added after the check is caught by the database restriction, the real guard.
         await context.SaveTranslatedAsync(
             cancellationToken, hasDependents: new BusinessRuleException(Messages.TechnicianHasRepairs, BusinessRuleCode.TechnicianHasRepairs));
     }

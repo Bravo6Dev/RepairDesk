@@ -1,6 +1,5 @@
 namespace RepairDesk.DataAccess.Entities;
 
-/// <summary>A part line copied from the repair's usage at invoice creation. No link to the catalog, so later edits never change it.</summary>
 public class InvoiceLine
 {
     private InvoiceLine()

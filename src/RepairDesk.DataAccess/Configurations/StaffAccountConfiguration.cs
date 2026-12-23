@@ -25,7 +25,6 @@ public class StaffAccountConfiguration : IEntityTypeConfiguration<StaffAccount>
 
         builder.HasIndex(x => x.PhoneNumber).IsUnique().HasDatabaseName(ConstraintNames.StaffAccountPhoneNumberUnique);
 
-        // PostgreSQL system column xmin as optimistic concurrency token (design doc section 2).
         builder.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid")
             .ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
     }

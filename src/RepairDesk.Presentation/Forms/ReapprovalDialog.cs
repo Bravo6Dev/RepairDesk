@@ -4,7 +4,6 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
 
-/// <summary>Records a new Approval for exactly the Invoice total after the entered Discount, shown read-only, plus an optional note.</summary>
 internal sealed class ReapprovalDialog : AppDialog
 {
     private readonly RepairService _repairs;

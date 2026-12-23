@@ -77,7 +77,6 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
         await service.ApproveAsync(id, null, _staffId, (await service.GetAsync(id)).Version);
         var shown = await service.GetAsync(id);
 
-        // Someone else changes the repair after the user's screen loaded.
         await service.SetLaborCostAsync(id, 10m, shown.Version);
 
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(
@@ -237,7 +236,7 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(RepairStatus.Cancelled, detail.Status);
         Assert.Equal("رفض العميل", detail.CancellationReason);
         await AssertRuleAsync(BusinessRuleCode.InvalidRepairTransition, () => service.CancelAsync(id, "مرة أخرى", _staffId, detail.Version));
-        await service.ReceiveAsync(_deviceId, "جديدة", _staffId); // device is free again
+        await service.ReceiveAsync(_deviceId, "جديدة", _staffId);
     }
 
     [PostgresFact]
@@ -302,9 +301,8 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var service = CreateService();
         var (id, stale) = await AwaitingApprovalAsync(service);
-        await service.CancelAsync(id, "إلغاء من نافذة أخرى", _staffId, stale); // the repair is now Cancelled
+        await service.CancelAsync(id, "إلغاء من نافذة أخرى", _staffId, stale);
 
-        // Approving from AwaitingApproval is invalid against the new state, but the user's real problem is staleness.
         await AssertRuleAsync(BusinessRuleCode.ConcurrencyConflict, () => service.ApproveAsync(id, null, _staffId, stale));
         await AssertRuleAsync(BusinessRuleCode.ConcurrencyConflict, () => service.CancelAsync(id, "مرة أخرى", _staffId, stale));
 
@@ -312,11 +310,9 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(RepairStatus.Cancelled, detail.Status);
         Assert.Empty(detail.Approvals);
 
-        // With a fresh version the same call is a genuine invalid transition.
         await AssertRuleAsync(BusinessRuleCode.InvalidRepairTransition, () => service.ApproveAsync(id, null, _staffId, detail.Version));
     }
 
-    /// <summary>Runs the actions together (released by a barrier); returns the success count and the failure codes.</summary>
     private static async Task<(int Succeeded, List<BusinessRuleCode> Failures)> RunTogetherAsync(IEnumerable<Func<Task>> actions)
     {
         using var gate = new ManualResetEventSlim(false);
@@ -393,7 +389,7 @@ public class RepairServiceTests(PostgresFixture fixture) : IAsyncLifetime
                 .Select<int, Func<Task>>(_ => () => service.ApproveAsync(id, null, _staffId, version)));
 
             Assert.Equal(1, succeeded);
-            Assert.All(failures, code => Assert.Equal(BusinessRuleCode.ConcurrencyConflict, code)); // whatever the interleaving
+            Assert.All(failures, code => Assert.Equal(BusinessRuleCode.ConcurrencyConflict, code));
             Assert.Single((await service.GetAsync(id)).Approvals);
         }
     }

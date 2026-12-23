@@ -4,11 +4,6 @@ using RepairDesk.Business;
 
 namespace RepairDesk.Presentation.Infrastructure;
 
-/// <summary>
-/// <c>--seed-demo</c>: explicit, console-only demo data command. It migrates, then seeds an empty database through the real
-/// services. It never runs implicitly and creates no account. Output goes to the parent console in English (console code
-/// pages render Arabic poorly); exit code 0 on success, 1 on refusal or failure. Exception text is never printed.
-/// </summary>
 internal static class SeedCommand
 {
     public const string Switch = "--seed-demo";

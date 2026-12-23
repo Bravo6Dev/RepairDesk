@@ -3,7 +3,6 @@ using SkiaSharp;
 
 namespace RepairDesk.Business;
 
-/// <summary>A pending replacement or removal. A null change retains the saved photo.</summary>
 public sealed class ProfilePhotoChange
 {
     private const int MaxFileBytes = 5 * 1024 * 1024;
@@ -32,7 +31,6 @@ public sealed class ProfilePhotoChange
         }
 
         ReadOnlySpan<byte> input = bytes.AsSpan(0, length);
-        // Decoders can render complete scanlines from files missing their end marker.
         ReadOnlySpan<byte> jpegStart = [0xff, 0xd8, 0xff];
         ReadOnlySpan<byte> pngStart = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
         ReadOnlySpan<byte> pngEnd = [0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
@@ -80,7 +78,7 @@ public sealed class ProfilePhotoChange
 
     private static int GetJpegImageLength(ReadOnlySpan<byte> input)
     {
-        var offset = 2; // Skip the start-of-image marker.
+        var offset = 2;
         var inScan = false;
         while (offset < input.Length)
         {
@@ -95,15 +93,13 @@ public sealed class ProfilePhotoChange
                 return 0;
             }
 
-            // A marker may have extra 0xff fill bytes before its code.
             do { offset++; } while (offset < input.Length && input[offset] == 0xff);
             if (offset == input.Length) return 0;
             var marker = input[offset++];
             if (inScan && (marker == 0 || marker is >= 0xd0 and <= 0xd7)) continue;
             if (marker == 0xd9) return offset;
-            if (marker == 0x01) continue; // Standalone TEM marker.
+            if (marker == 0x01) continue;
 
-            // Segment payloads can contain marker-like bytes, so skip them using their declared length.
             var remaining = input[offset..];
             if (remaining.Length < 2) return 0;
             var segmentLength = BinaryPrimitives.ReadUInt16BigEndian(remaining);

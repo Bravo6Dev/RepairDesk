@@ -2,7 +2,6 @@ using Microsoft.Reporting.WinForms;
 
 namespace RepairDesk.Presentation.Reporting;
 
-/// <summary>Named embedded layout and its data, shared by preview, printing and PDF export.</summary>
 internal sealed record ReportDocument(
     string Title, string Layout, IReadOnlyList<ReportDataSource> DataSources, IReadOnlyList<ReportParameter> Parameters);
 
@@ -19,7 +18,6 @@ internal static class ReportRenderer
 
     public static void Bind(LocalReport report, ReportDocument document)
     {
-        // RDLC expressions execute unsandboxed. Resolve layouts exclusively from Presentation's resources.
         var resource = $"{typeof(ReportRenderer).Namespace}.{document.Layout}.rdlc";
         using var definition = typeof(ReportRenderer).Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException($"Missing embedded report definition: {resource}");

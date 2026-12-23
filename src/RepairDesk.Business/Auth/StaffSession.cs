@@ -1,6 +1,5 @@
 namespace RepairDesk.Business;
 
-/// <summary>The authenticated staff member, returned by login.</summary>
 public sealed record StaffSession
 {
     internal StaffSession(int staffAccountId, string displayName)

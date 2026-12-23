@@ -14,7 +14,6 @@ public class RepairPartSchemaTests(PostgresFixture fixture) : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    /// <summary>Seeds staff, a part (stock 5) and an InProgress repair; returns their ids.</summary>
     private async Task<(int StaffId, int PartId, int RepairId)> SeedAsync()
     {
         await using var context = fixture.RequireDatabase().CreateContext();
@@ -128,7 +127,7 @@ public class RepairPartSchemaTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Equal(PostgresErrorCodes.RestrictViolation, part.SqlState);
         Assert.Equal(PostgresErrorCodes.RestrictViolation, repair.SqlState);
-        Assert.Equal(PostgresErrorCodes.RestrictViolation, usage.SqlState); // a movement points at it
+        Assert.Equal(PostgresErrorCodes.RestrictViolation, usage.SqlState);
     }
 
     [PostgresFact]

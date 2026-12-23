@@ -1,9 +1,5 @@
 namespace RepairDesk.Business;
 
-/// <summary>
-/// Reporting boundaries. Timestamps are stored in UTC; the business day and month are those of Africa/Tripoli.
-/// Every range is half-open (<c>start &lt;= t &lt; end</c>) so an instant belongs to exactly one period.
-/// </summary>
 public static class ReportingCalendar
 {
     private static readonly TimeZoneInfo Zone = FindZone();
@@ -26,7 +22,6 @@ public static class ReportingCalendar
 
     public static DateOnly LocalDate(DateTime utc) => DateOnly.FromDateTime(ToLocal(utc));
 
-    /// <summary>The local calendar month containing the instant, as a half-open UTC range.</summary>
     public static (DateTime StartUtc, DateTime EndUtc) MonthRange(DateTime utc)
     {
         var local = ToLocal(utc);
@@ -39,7 +34,6 @@ public static class ReportingCalendar
         return (ToUtc(first), ToUtc(first.AddMonths(1)));
     }
 
-    /// <summary>The local days <paramref name="from"/> to <paramref name="toInclusive"/> as a half-open UTC range.</summary>
     public static (DateTime StartUtc, DateTime EndUtc) DateRange(DateOnly from, DateOnly toInclusive)
     {
         if (toInclusive < from)
@@ -50,10 +44,6 @@ public static class ReportingCalendar
         return (ToUtc(from.ToDateTime(TimeOnly.MinValue)), ToUtc(toInclusive.AddDays(1).ToDateTime(TimeOnly.MinValue)));
     }
 
-    /// <summary>
-    /// Like <see cref="DateRange"/> but either bound may be missing: a missing start is the earliest and a missing end the latest
-    /// representable UTC instant (built with <see cref="DateTimeKind.Utc"/>, never converted through the machine time zone).
-    /// </summary>
     public static (DateTime StartUtc, DateTime EndUtc) OpenRange(DateOnly? from, DateOnly? toInclusive)
     {
         var start = from is { } a ? DateRange(a, a).StartUtc : DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
@@ -61,7 +51,6 @@ public static class ReportingCalendar
         return (start, end);
     }
 
-    /// <summary>First and last Tripoli calendar day of the month containing the UTC instant.</summary>
     public static (DateOnly First, DateOnly Last) CurrentMonthDates(DateTime utc)
     {
         var local = LocalDate(utc);

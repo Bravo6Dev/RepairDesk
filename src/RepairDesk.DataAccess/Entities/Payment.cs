@@ -1,6 +1,5 @@
 namespace RepairDesk.DataAccess.Entities;
 
-/// <summary>A positive amount collected against an invoice. Only <see cref="Invoice.RecordPayment"/> creates one.</summary>
 public class Payment
 {
     private Payment()

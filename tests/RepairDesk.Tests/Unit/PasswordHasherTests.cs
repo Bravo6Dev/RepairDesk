@@ -34,7 +34,6 @@ public class PasswordHasherTests
         Assert.NotEqual(PasswordHasher.Hash("same password"), PasswordHasher.Hash("same password"));
     }
 
-    // Plain BCrypt ignores everything after 72 bytes; 36 Arabic letters already fill them.
     [Theory]
     [InlineData('x', 72)]
     [InlineData('س', 36)]

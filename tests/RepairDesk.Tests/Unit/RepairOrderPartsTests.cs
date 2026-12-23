@@ -393,11 +393,11 @@ public class RepairOrderPartsTests
     [Fact]
     public void RequiresReapproval_WhenTheActualCostExceedsTheLatestApproval()
     {
-        var repair = InProgress(); // approved 450
+        var repair = InProgress();
         var part = NewPart(quantity: 5, selling: 150m);
         repair.ConsumePart(part, 2, Staff, At(6));
         repair.SetLaborCost(150m, At(7));
-        Assert.False(repair.RequiresReapproval); // 300 + 150 = 450, equal is fine
+        Assert.False(repair.RequiresReapproval);
 
         repair.SetLaborCost(150.001m, At(8));
         Assert.True(repair.RequiresReapproval);

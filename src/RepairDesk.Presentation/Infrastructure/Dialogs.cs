@@ -2,19 +2,15 @@ using RepairDesk.Business;
 
 namespace RepairDesk.Presentation.Infrastructure;
 
-/// <summary>How a guarded UI action ended.</summary>
 internal enum ActionOutcome
 {
     Succeeded,
 
-    /// <summary>Rejected (validation, rule); the user can correct the input and retry.</summary>
     Rejected,
 
-    /// <summary>The data changed under the user or vanished; what is on screen is stale and must be reloaded.</summary>
     Stale,
 }
 
-/// <summary>Arabic RTL message boxes and the guarded-action wrapper shared by the data forms.</summary>
 internal static class Dialogs
 {
     private const MessageBoxOptions Rtl = MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign;
@@ -29,10 +25,6 @@ internal static class Dialogs
         MessageBox.Show(owner, text, Strings.AppTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2, Rtl)
         == DialogResult.Yes;
 
-    /// <summary>
-    /// Runs a service call, showing Arabic feedback for business and database failures. Never retries blindly.
-    /// Cancellation is reported as <see cref="ActionOutcome.Rejected"/> without a message.
-    /// </summary>
     public static async Task<ActionOutcome> RunAsync(IWin32Window owner, Func<Task> action,
         Action<string>? inlineError = null, Func<BusinessRuleException, bool>? fieldError = null)
     {

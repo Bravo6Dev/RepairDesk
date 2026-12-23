@@ -1,4 +1,3 @@
-## Visual Studio / .NET
 .vs/
 *.user
 *.suo
@@ -31,7 +30,6 @@ publish/
 *.pubxml
 *.pdb
 
-## Secrets / local config
 .env
 .env.*
 appsettings.*.local.json

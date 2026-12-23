@@ -18,7 +18,6 @@ public sealed record DeviceSummary(
     uint Version,
     IReadOnlyList<RepairSummary> Repairs);
 
-/// <summary><see cref="Version"/> is the row's concurrency token; send it back with the edit or delete.</summary>
 public sealed record CustomerDetail(
     int Id,
     string FullName,

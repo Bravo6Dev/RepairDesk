@@ -8,7 +8,6 @@ internal static class AppFonts
 {
     private const uint FrPrivate = 0x10;
 
-    // Both registrations must live as long as the UI. Windows drops private fonts on process exit.
     private static readonly PrivateFontCollection Collection = new();
 
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
@@ -29,7 +28,6 @@ internal static class AppFonts
                 Collection.AddFontFile(path);
             }
 
-            // The bundled files expose each weight as a separate GDI family with style Regular.
             var families = Collection.Families.ToDictionary(f => f.Name);
             return (families["Almarai"], families["Almarai Bold"], families["Almarai ExtraBold"]);
         }

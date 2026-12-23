@@ -4,7 +4,6 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>Live workload, delivery activity and latest repair orders.</summary>
 public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider timeProvider)
 {
     public async Task<DashboardSnapshot> GetAsync(CancellationToken cancellationToken = default)
@@ -38,7 +37,6 @@ public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory,
     private static async Task<IReadOnlyList<DeliveryBucket>> CountDeliveriesAsync(
         IQueryable<RepairOrder> repairs, DateOnly[] dates, DateTime[] starts, DateTime end, CancellationToken cancellationToken)
     {
-        // Every instant in the window falls in the latest Tripoli bucket whose start it has reached.
         var first = starts[0];
         var counts = await repairs
             .Where(r => r.Status == RepairStatus.Delivered && r.DeliveredAt >= first && r.DeliveredAt < end)

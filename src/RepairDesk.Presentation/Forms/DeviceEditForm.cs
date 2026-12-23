@@ -9,11 +9,7 @@ internal sealed class DeviceEditForm : AppDialog
     private readonly DeviceService _service;
     private readonly int _customerId;
     private readonly DeviceSummary? _existing;
-    private readonly ComboBox _type = new()
-    {
-        DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, Font = Theme.Type.Input,
-        AccessibleName = Strings.DeviceTypeLabel, Margin = new Padding(0, 0, 0, Theme.Sizes.FieldGap),
-    };
+    private readonly SelectField<DeviceType> _type = new(Strings.DeviceTypeLabel, Strings.DeviceTypeName, required: true);
     private readonly TextField _brand;
     private readonly TextField _model;
     private readonly TextField _serial;
@@ -28,15 +24,8 @@ internal sealed class DeviceEditForm : AppDialog
         _customerId = customerId;
         _existing = existing;
 
-        AddContent(new Label
-        {
-            Text = Strings.DeviceTypeLabel + " *", AutoSize = true, Font = Theme.Type.Emphasis,
-            Margin = new Padding(0, 0, 0, Theme.Sizes.LabelGap),
-        });
-        _type.Format += (_, e) => e.Value = Strings.DeviceTypeName((DeviceType)e.ListItem!);
-        _type.FormattingEnabled = true;
-        _type.Items.AddRange(Enum.GetValues<DeviceType>().Cast<object>().ToArray());
-        _type.SelectedItem = existing?.Type ?? DeviceType.Desktop;
+        _type.SetItems(Enum.GetValues<DeviceType>());
+        _type.SelectItem(existing?.Type ?? DeviceType.Desktop);
         AddContent(_type);
         AddContent(_brand = new TextField(Strings.Brand, existing?.Brand, Device.MaxBrandLength));
         AddContent(_model = new TextField(Strings.Model, existing?.Model, Device.MaxModelLength));
@@ -50,7 +39,7 @@ internal sealed class DeviceEditForm : AppDialog
 
     protected override async Task ExecuteAsync()
     {
-        var input = new DeviceInput((DeviceType)_type.SelectedItem!, _brand.Value, _model.Value, _serial.Value, _notes.Value);
+        var input = new DeviceInput(_type.SelectedItem, _brand.Value, _model.Value, _serial.Value, _notes.Value);
         if (_existing == null)
             SavedId = await _service.AddAsync(_customerId, input);
         else

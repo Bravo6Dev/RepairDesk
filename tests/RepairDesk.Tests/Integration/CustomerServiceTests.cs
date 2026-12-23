@@ -163,7 +163,6 @@ public class CustomerServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var id = await service.CreateAsync(Input());
         var version = (await service.GetAsync(id)).Version;
 
-        // Simulate the race: the service's "no devices" check passed, then a device appears before the DELETE.
         var racing = new CustomerService(
             new InterceptingFactory(fixture.RequireDatabase(), async () =>
                 await fixture.RequireDatabase().ExecuteAsync(
@@ -194,7 +193,7 @@ public class CustomerServiceTests(PostgresFixture fixture) : IAsyncLifetime
         {
             var staffId = await TestData.SeedStaffAsync(context);
             var first = RepairOrder.Receive(deviceId, "لا يعمل", staffId, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-            first.Cancel("اختبار", staffId, new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)); // one active repair per device
+            first.Cancel("اختبار", staffId, new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc));
             context.RepairOrders.Add(first);
             await context.SaveChangesAsync();
             context.RepairOrders.Add(RepairOrder.Receive(deviceId, "شاشة مكسورة", staffId, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc)));

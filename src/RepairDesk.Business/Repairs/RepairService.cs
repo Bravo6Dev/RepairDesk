@@ -4,11 +4,6 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>
-/// Repair lifecycle: reception, technician assignment, diagnosis, approval, revision, parts, labor, completion, reopening, reapproval and cancellation. Each
-/// operation loads the repair root, calls an entity method and saves once (ADR 0001); the caller's
-/// <c>version</c> is the xmin it saw, so a competing change is a conflict, never a blind overwrite.
-/// </summary>
 public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider timeProvider)
 {
     public async Task<int> ReceiveAsync(int deviceId, string reportedIssue, int staffAccountId, CancellationToken cancellationToken = default)
@@ -38,7 +33,6 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task RecordDiagnosisAsync(int id, string diagnosis, decimal estimatedCost, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.RecordDiagnosis(diagnosis, estimatedCost, timeProvider.UtcNow()), cancellationToken);
 
-    // Save and send under the same version so another writer cannot replace the displayed quote between steps.
     public Task SendForApprovalAsync(int id, string diagnosis, decimal estimatedCost, int staffAccountId, uint version,
         CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair =>
@@ -57,11 +51,9 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task ReviseAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Revise(reason, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    /// <summary>Cancels without returning any part: whatever was consumed stays consumed.</summary>
     public Task CancelAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         CancelAsync(id, reason, [], staffAccountId, version, cancellationToken);
 
-    /// <summary>Cancels and puts the named quantities of used parts back into stock; the rest stays consumed. All or nothing.</summary>
     public Task CancelAsync(
         int id, string reason, IReadOnlyCollection<PartReturnInput> returns, int staffAccountId, uint version,
         CancellationToken cancellationToken = default) =>
@@ -93,7 +85,6 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task CompleteAsync(int id, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Complete(staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    // Labor and completion under the same version, so a concurrent change to the displayed repair is a conflict.
     public Task CompleteAsync(int id, decimal laborCost, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair =>
         {
@@ -105,13 +96,9 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
     public Task ReopenAsync(int id, string reason, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.Reopen(reason, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    /// <summary>Records a new customer approval when the actual cost exceeds the latest approved amount.</summary>
     public Task ReapproveAsync(int id, decimal amount, string? note, int staffAccountId, uint version, CancellationToken cancellationToken = default) =>
         MutateAsync(id, version, repair => repair.RecordReapproval(amount, note, staffAccountId, timeProvider.UtcNow()), cancellationToken);
 
-    /// <summary>
-    /// Newest first. Matches repair number, customer, phone, device or issue.
-    /// </summary>
     public async Task<IReadOnlyList<RepairListItem>> ListAsync(
         string? term, bool activeOnly, CancellationToken cancellationToken = default)
     {
@@ -212,15 +199,12 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
             .SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw NotFound();
 
-        // The decision was based on the version the user saw. If the row already moved on, report a conflict now:
-        // running the entity rule against newer state would misreport it as an invalid transition.
         var token = context.Entry(repair).Property<uint>(ServiceSupport.VersionColumn);
         if (token.CurrentValue != version)
         {
             throw new BusinessRuleException(Messages.ConcurrencyConflict, BusinessRuleCode.ConcurrencyConflict);
         }
 
-        // Still guards the window between this load and the save: a writer committing in between fails the UPDATE.
         token.OriginalValue = version;
         try
         {
@@ -245,7 +229,6 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
 
     private static BusinessRuleException NotFound() => new(Messages.RepairNotFound, BusinessRuleCode.NotFound);
 
-    /// <summary>Saves once and maps the known database failures to Arabic business errors.</summary>
     private static async Task SaveAsync(RepairDbContext context, CancellationToken cancellationToken)
     {
         try
@@ -262,7 +245,6 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
         }
         catch (DbUpdateException ex) when (ex.IsForeignKeyViolation())
         {
-            // The device or technician was deleted after the user picked it.
             throw new BusinessRuleException(Messages.RepairReferenceMissing, BusinessRuleCode.NotFound);
         }
     }

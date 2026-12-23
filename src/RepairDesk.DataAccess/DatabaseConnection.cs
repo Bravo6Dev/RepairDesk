@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace RepairDesk.DataAccess;
 
-/// <summary>Resolves the PostgreSQL connection string. Never hardcoded: environment variable or user-secrets.</summary>
 public static class DatabaseConnection
 {
     public const string EnvironmentVariable = "REPAIRDESK_CONNECTION";

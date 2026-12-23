@@ -12,12 +12,8 @@ internal sealed class CustomerActivityView : UserControl
     private readonly TableLayoutPanel _sections = Stack();
     private readonly TableLayoutPanel _lookup = Stack();
     private readonly TableLayoutPanel _invoices = Stack();
-    private readonly TextBox _search = new()
-    {
-        Font = Theme.Type.Input, RightToLeft = RightToLeft.Yes,
-        PlaceholderText = Strings.CustomerActivitySearch, AccessibleName = Strings.CustomerActivitySearch,
-    };
-    private readonly DataGridView _matches = Grids.Create();
+    private readonly SelectField<CustomerActivityMatch> _search = new(Strings.Customer,
+        match => $"{match.CustomerName} — {match.Phone}", searchHint: Strings.CustomerActivitySearch);
     private readonly Label _searchMessage = TextLabel("", Theme.Type.Caption);
     private readonly Label _customer = TextLabel("", Theme.Type.Emphasis);
     private readonly Label _address = TextLabel("", Theme.Type.Caption);
@@ -45,12 +41,12 @@ internal sealed class CustomerActivityView : UserControl
     private readonly List<CheckBox> _invoiceChecks = [];
     private readonly Label _invoiceMessage = TextLabel("", Theme.Type.Body);
     private readonly AntdUI.Button _retry = Buttons.Default(Strings.StartupRetry, Theme.Sizes.ButtonWide);
-    private readonly Panel _searchInput;
     private readonly TableLayoutPanel _selectedCustomer;
     private CancellationTokenSource? _request;
     private int? _selectedCustomerId;
     private CustomerInvoiceSelection? _selection;
     private bool _outputting;
+    private string? _loadedSearch;
 
     public CustomerActivityView(ReportQueries reports)
     {
@@ -58,34 +54,6 @@ internal sealed class CustomerActivityView : UserControl
         BackColor = Theme.Colors.AppBackground;
         Controls.Add(_scroll);
         _scroll.Controls.Add(_sections);
-
-        var searchBox = ListControls.SearchBox(_search, async () =>
-        {
-            if (_matches.Visible) _matches.Focus();
-            else await SearchAsync(debounce: false);
-        });
-        searchBox.Height = Theme.Sizes.ControlHeight;
-        _searchInput = searchBox;
-
-        _matches.Dock = DockStyle.Top;
-        _matches.AccessibleName = Strings.CustomerActivityPickMatch;
-        _matches.Cursor = Cursors.Hand;
-        _matches.StandardTab = true;
-        _matches.Columns.AddRange(
-            Grids.Column(nameof(CustomerActivityMatch.CustomerName), Strings.Customer, 2),
-            Grids.Number(nameof(CustomerActivityMatch.Phone), Strings.Phone, 1.4f),
-            Grids.Number(nameof(CustomerActivityMatch.InvoiceCount), Strings.CustomerActivityInvoiceCount, 1.2f));
-        _matches.CellClick += async (_, e) => await SelectMatchAsync(e.RowIndex);
-        _matches.PreviewKeyDown += (_, e) =>
-        {
-            if (e.KeyData == Keys.Enter) e.IsInputKey = true;
-        };
-        _matches.KeyDown += async (_, e) =>
-        {
-            if (e.KeyData != Keys.Enter) return;
-            e.SuppressKeyPress = true;
-            await SelectMatchAsync(_matches.CurrentCell?.RowIndex ?? -1);
-        };
 
         var identity = Stack();
         identity.Dock = DockStyle.Fill;
@@ -98,7 +66,7 @@ internal sealed class CustomerActivityView : UserControl
         _lookup.Controls.AddRange([
             TextLabel(Strings.ReportCustomerActivity, Theme.Type.SectionTitle, Theme.Space.Xxl),
             TextLabel(Strings.CustomerActivitySubtitle, Theme.Type.Caption),
-            _searchInput, _searchMessage, _matches, _selectedCustomer,
+            _search, _searchMessage, _selectedCustomer,
         ]);
         _sections.Controls.Add(Wrap(_lookup));
 
@@ -140,12 +108,20 @@ internal sealed class CustomerActivityView : UserControl
         _exportAll.Click += async (_, _) => await OutputInvoicesAsync(all: true, export: true);
         _sections.Controls.AddRange([_summary, feedbackCard, _actions, _invoices]);
 
-        _search.TextChanged += async (_, _) => await SearchAsync(debounce: true);
+        _search.SearchTextChanged += async (_, _) => await SearchAsync(debounce: true);
+        _search.Opening += async (_, _) =>
+        {
+            if (_request == null && _loadedSearch != _search.SearchText.Trim())
+                await SearchAsync(debounce: false);
+        };
+        _search.SelectionChangeCommitted += async (_, _) =>
+        {
+            if (_search.SelectedItem is { } match) await SelectMatchAsync(match);
+        };
         _change.Click += (_, _) =>
         {
             Reset();
-            _search.Clear();
-            _search.Focus();
+            _search.ResetSearch();
         };
         Reset();
         feedbackCard.Hide();
@@ -154,11 +130,10 @@ internal sealed class CustomerActivityView : UserControl
     private async Task SearchAsync(bool debounce)
     {
         CancelRequest();
-        _matches.Hide();
-        _matches.Rows.Clear();
-        var term = _search.Text;
-        ShowSearchMessage(string.IsNullOrWhiteSpace(term) ? "" : Strings.Loading);
-        if (string.IsNullOrWhiteSpace(term)) return;
+        _search.SetItems([]);
+        _loadedSearch = null;
+        var term = _search.SearchText.Trim();
+        ShowSearchMessage(Strings.Loading);
 
         using var request = _request = new CancellationTokenSource();
         IReadOnlyList<CustomerActivityMatch> matches = [];
@@ -166,34 +141,32 @@ internal sealed class CustomerActivityView : UserControl
         var outcome = await Dialogs.RunAsync(this, async () =>
         {
             if (debounce) await Task.Delay(Theme.Sizes.LoadingDelay, request.Token);
-            matches = await _reports.SearchCustomerActivityAsync(term, request.Token);
+            matches = term.Length == 0
+                ? await _reports.ListCustomerActivityMatchesAsync(request.Token)
+                : await _reports.SearchCustomerActivityAsync(term, request.Token);
         }, message => error = message);
         if (!Complete(request)) return;
 
-        if (outcome != ActionOutcome.Succeeded || matches.Count == 0)
+        if (outcome != ActionOutcome.Succeeded)
         {
-            ShowSearchMessage(outcome == ActionOutcome.Succeeded ? Strings.CustomerActivityNoMatches : error);
+            ShowSearchMessage(error);
             return;
         }
 
-        ShowSearchMessage("");
-        foreach (var match in matches)
-            _matches.Rows[_matches.Rows.Add(match.CustomerName, match.Phone, match.InvoiceCount)].Tag = match;
-        _matches.Height = Theme.Scale(_matches, Theme.Sizes.GridHeader + Math.Min(matches.Count, 4) * Theme.Sizes.GridRow);
-        _matches.Show();
+        _loadedSearch = term;
+        ShowSearchMessage(matches.Count == 0 ? Strings.CustomerActivityNoMatches : "");
+        _search.SetItems(matches);
     }
 
-    private async Task SelectMatchAsync(int row)
+    private async Task SelectMatchAsync(CustomerActivityMatch match)
     {
-        if (!_matches.Visible || row < 0 || _matches.Rows[row].Tag is not CustomerActivityMatch match) return;
 
         _customer.Text = match.CustomerName;
         _phone.Text = match.Phone;
         _address.Text = match.Address ?? "—";
         _selectedCustomer.Show();
         _change.Focus();
-        _searchInput.Hide();
-        _matches.Hide();
+        _search.Hide();
         _selectedCustomerId = match.CustomerId;
         await LoadInvoicesAsync(match.CustomerId);
     }
@@ -429,8 +402,9 @@ internal sealed class CustomerActivityView : UserControl
         _retry.Hide();
         while (_invoices.Controls.Count != 0) _invoices.Controls[0].Dispose();
         _selectedCustomer.Hide();
-        _matches.Hide();
-        _searchInput.Show();
+        _loadedSearch = null;
+        _search.SetItems([]);
+        _search.Show();
         ShowSearchMessage("");
         _scroll.AutoScrollPosition = Point.Empty;
     }

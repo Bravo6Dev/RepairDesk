@@ -94,7 +94,6 @@ public class StaffPasswordTests(PostgresFixture fixture) : IAsyncLifetime
         uint passwordVersion;
         try
         {
-            // The profile operation has passed its business checks and is entering SaveChangesAsync.
             await pause.Reached.WaitAsync(TimeSpan.FromSeconds(10));
             passwordVersion = await auth.ChangePasswordAsync(
                 session, CurrentPassword, NewPassword, NewPassword, original.Version);

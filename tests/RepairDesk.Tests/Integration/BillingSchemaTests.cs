@@ -14,7 +14,6 @@ public class BillingSchemaTests(PostgresFixture fixture) : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    /// <summary>Seeds a Completed repair (labor 100 + 2 x 150 part = 400, approved 450) and returns (staff, repair).</summary>
     private async Task<(int StaffId, int RepairId)> SeedCompletedAsync()
     {
         await using var context = fixture.RequireDatabase().CreateContext();
@@ -101,7 +100,7 @@ public class BillingSchemaTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresTheory]
-    [InlineData("100, 400, 401, -1, 0", ConstraintNames.InvoiceAmountsNonNegative)] // negative discount
+    [InlineData("100, 400, 401, -1, 0", ConstraintNames.InvoiceAmountsNonNegative)]
     [InlineData("100, 400, 500, -100, 0", ConstraintNames.InvoiceAmountsNonNegative)]
     [InlineData("100, 400, 401, 401, 0", ConstraintNames.InvoiceDiscountWithinSubtotal)]
     [InlineData("100, 400, 100, 40, 0", ConstraintNames.InvoiceTotalConsistent)]
@@ -111,7 +110,6 @@ public class BillingSchemaTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var (_, repairId) = await SeedCompletedAsync();
 
-        // values: labor, subtotal, total, discount, paid
         var v = values.Split(',', StringSplitOptions.TrimEntries);
         var error = await SqlErrorAsync(
             $"INSERT INTO invoices (repair_order_id, labor_amount, subtotal, total, discount, paid_amount, issued_at, updated_at) VALUES ({repairId}, {v[0]}, {v[1]}, {v[2]}, {v[3]}, {v[4]}, now(), now())");
@@ -162,7 +160,7 @@ public class BillingSchemaTests(PostgresFixture fixture) : IAsyncLifetime
         var staff = await SqlErrorAsync($"DELETE FROM staff_accounts WHERE id = {staffId}");
 
         Assert.Equal(PostgresErrorCodes.RestrictViolation, repair.SqlState);
-        Assert.Equal(PostgresErrorCodes.RestrictViolation, invoice.SqlState); // a payment points at it
+        Assert.Equal(PostgresErrorCodes.RestrictViolation, invoice.SqlState);
         Assert.Equal(PostgresErrorCodes.RestrictViolation, staff.SqlState);
 
         await fixture.RequireDatabase().ExecuteAsync($"DELETE FROM payments WHERE invoice_id = {invoiceId}");

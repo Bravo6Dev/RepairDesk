@@ -8,8 +8,6 @@ public class Customer
     public const int MaxAddressLength = 300;
     public const int MaxNotesLength = 1000;
 
-    private readonly List<Device> _devices = [];
-
     private Customer()
     {
         FullName = string.Empty;
@@ -24,6 +22,7 @@ public class Customer
     public string? Notes { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    private readonly List<Device> _devices = [];
     public IReadOnlyCollection<Device> Devices => _devices.AsReadOnly();
 
     public static Customer Create(
@@ -39,7 +38,6 @@ public class Customer
         return customer;
     }
 
-    /// <summary>Validates everything first, so a failure leaves the entity unchanged.</summary>
     public void Update(string fullName, string phone, string? email, string? address, string? notes)
     {
         var validName = Field.Required(fullName, MaxFullNameLength, nameof(fullName));

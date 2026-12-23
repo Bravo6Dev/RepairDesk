@@ -5,10 +5,6 @@ using RepairDesk.Presentation.Infrastructure;
 
 namespace RepairDesk.Presentation.Forms;
 
-/// <summary>
-/// Cancels a repair that still has consumed parts: reason plus, per part, how much physically goes back to stock.
-/// The service validates and applies everything atomically; what is not returned stays consumed.
-/// </summary>
 internal sealed class CancelWithReturnsDialog : AppDialog
 {
     private readonly RepairService _repairs;
