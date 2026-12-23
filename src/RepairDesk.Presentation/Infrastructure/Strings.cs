@@ -1,4 +1,5 @@
 using RepairDesk.DataAccess.Entities;
+using RepairDesk.Presentation.Controls;
 
 namespace RepairDesk.Presentation.Infrastructure;
 
@@ -179,8 +180,14 @@ internal static class Strings
     public const string ApprovalPrompt = "هل وافق العميل على التقدير البالغ {0}؟";
     public const string NoApprovals = "لم تُسجّل موافقات بعد.";
     public const string PartsTab = "القطع والتكلفة";
-    public static readonly string[] RepairSteps = ["استلام", "تشخيص", "موافقة", "إصلاح", "مكتمل", "تسليم"];
-    public static string StepSummary(string step, int number, int total) => $"{step} · {number} من {total}";
+    public static readonly string[] RepairSteps = ["تم الاستلام", "قيد التشخيص", "بانتظار الموافقة", "قيد الصيانة", "مكتمل", "تم التسليم"];
+    public static string RepairStepStatus(RepairStepState state) => state switch
+    {
+        RepairStepState.Done => "تمت المرحلة",
+        RepairStepState.Current => "المرحلة الحالية",
+        RepairStepState.Cancelled => "أُلغيت في هذه المرحلة",
+        _ => "مرحلة لاحقة",
+    };
     public const string Diagnosis = "التشخيص";
     public const string EstimatedCost = "التكلفة التقديرية (د.ل)";
     public const string AssignTechnician = "تعيين الفني";
@@ -195,15 +202,16 @@ internal static class Strings
     public const string ReviseReasonTitle = "سبب إعادة الأمر للتشخيص";
     public const string CancelReasonTitle = "سبب إلغاء أمر الإصلاح";
     public const string CancelRepairConfirm = "هل تريد إلغاء أمر الإصلاح؟ لا يمكن التراجع.";
-    public const string StatusHistoryTitle = "سجل الحالات";
+    public const string TrackRepairStatus = "تتبع حالة الطلب";
+    public const string StatusHistoryTitle = "سجل النشاط";
     public const string ApprovalsTitle = "الموافقات";
     public const string ChangedAt = "التاريخ";
-    public const string FromStatus = "من";
-    public const string ToStatus = "إلى";
+    public const string RepairStatusColumn = "حالة الطلب";
+    public const string ChangedTime = "الوقت";
     public const string Note = "ملاحظة";
     public const string ByStaff = "بواسطة";
     public const string Amount = "المبلغ";
-    public const string CancelledReason = "سبب الإلغاء: ";
+    public const string CancelledReason = "سبب الإلغاء";
 
     // Parts, labor and completion
     public const string UsedPartsTitle = "القطع المستخدمة";

@@ -69,7 +69,7 @@ public static class ReportingCalendar
         return (first, first.AddMonths(1).AddDays(-1));
     }
 
-    private static DateTime ToLocal(DateTime utc)
+    public static DateTime ToLocal(DateTime utc)
     {
         if (utc.Kind != DateTimeKind.Utc)
         {

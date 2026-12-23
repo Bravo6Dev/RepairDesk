@@ -26,6 +26,7 @@
     <Compile Include="..\..\src\RepairDesk.Presentation\Design\Format.cs" Link="Linked\Format.cs" />
     <Compile Include="..\..\src\RepairDesk.Presentation\Controls\ProfileDraft.cs" Link="Linked\ProfileDraft.cs" />
     <Compile Include="..\..\src\RepairDesk.Presentation\Controls\RepairTabs.cs" Link="Linked\RepairTabs.cs" />
+    <Compile Include="..\..\src\RepairDesk.Presentation\Controls\RepairProgress.cs" Link="Linked\RepairProgress.cs" />
     <Compile Include="..\..\src\RepairDesk.Presentation\Controls\RepairListFilter.cs" Link="Linked\RepairListFilter.cs" />
   </ItemGroup>
 

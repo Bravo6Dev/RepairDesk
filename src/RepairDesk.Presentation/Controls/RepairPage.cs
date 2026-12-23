@@ -36,15 +36,8 @@ internal sealed class RepairPage : ShellPage
     private TableLayoutPanel _headerActions = null!;
     private readonly Label _hint = Caption(Strings.AssignFirst);
     private readonly InlineAlert _error = new();
-    private readonly TableLayoutPanel _steps = ListControls.Row(Theme.Sizes.PageHeader, Strings.RepairSteps.Select(Caption).ToArray());
-    private bool _compact;
-    private readonly Label _stepSummary = Caption("");
-    private readonly TextBox _cancelled = new()
-    {
-        Dock = DockStyle.Top, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
-        BorderStyle = BorderStyle.None, BackColor = Theme.Colors.ErrorTint, ForeColor = Theme.Colors.Error,
-        Height = Theme.Space.Xxxl,
-    };
+    private readonly RepairStepper _steps = new();
+    private readonly TableLayoutPanel _reasons = Stack();
     private readonly CheckBox _diagnosisTab;
     private readonly CheckBox _partsTab;
     private readonly CheckBox _billingTabButton;
@@ -219,9 +212,9 @@ internal sealed class RepairPage : ShellPage
 
         _issue.Input.ReadOnly = true;
         _diagnosisPanel.Controls.Add(Stack(_issue, _diagnosis, _estimate, _save));
-        _history.Columns.AddRange(Grids.Column("date", Strings.ChangedAt, 1.6f),
-            Grids.Column("from", Strings.FromStatus, 1.4f), Grids.Column("to", Strings.ToStatus, 1.4f),
-            Grids.Column("note", Strings.Note, 2), Grids.Column("staff", Strings.ByStaff));
+        _history.Columns.AddRange(Grids.Column("status", Strings.RepairStatusColumn, 1.5f),
+            Grids.Column("staff", Strings.ByStaff, 1.3f), Grids.Column("date", Strings.ChangedAt),
+            Grids.Column("time", Strings.ChangedTime, 0.75f));
         _parts.Columns.AddRange(Grids.Column("name", Strings.PartName, 2f), Grids.Column("sku", Strings.Sku, priority: 1),
             Grids.Number("consumed", Strings.Consumed, priority: 2), Grids.Number("returned", Strings.Returned, priority: 2),
             Grids.Number("net", Strings.NetQuantity), Grids.Number("price", Strings.UnitPrice), Grids.Number("total", Strings.LineTotal));
@@ -229,17 +222,16 @@ internal sealed class RepairPage : ShellPage
         _noParts.Height = Theme.Sizes.ControlHeight;
         var partActions = ListControls.Row(Theme.Sizes.NavItem, _addPart, _returnPart);
         var summary = ListControls.Row(Theme.Sizes.NavItem * 2, _summary);
-        _partsPanel.Controls.Add(Stack(Title(Strings.UsedPartsTitle), partActions, _parts, _noParts, _labor, _saveLabor, summary));
         _approvals.Columns.AddRange(Grids.Column("date", Strings.ChangedAt, 1.6f),
             Grids.Number("amount", Strings.ApprovedAmount, 1.6f), Grids.Column("note", Strings.Note, 2),
             Grids.Column("staff", Strings.ByStaff));
         _history.Dock = _approvals.Dock = _empty.Dock = DockStyle.Top;
-        _history.Height = _approvals.Height = Theme.Sizes.GridHeader + 3 * Theme.Sizes.GridRow;
+        _approvals.Height = Theme.Sizes.GridHeader + 3 * Theme.Sizes.GridRow + 2;
         _empty.Height = Theme.Sizes.ControlHeight;
-        _historyPanel.Controls.Add(Stack(_steps, _stepSummary, _cancelled, Title(Strings.StatusHistoryTitle), _history,
+        _partsPanel.Controls.Add(Stack(Title(Strings.UsedPartsTitle), partActions, _parts, _noParts, _labor, _saveLabor, summary,
             Title(Strings.ApprovalsTitle), _approvals, _empty));
-        _stepSummary.Dock = DockStyle.Top;
-        _stepSummary.Height = Theme.Sizes.NavItem;
+        _reasons.Padding = Padding.Empty;
+        _historyPanel.Controls.Add(Stack(Title(Strings.TrackRepairStatus), _steps, Title(Strings.StatusHistoryTitle), _history, _reasons));
         var tabCard = new Card { Padding = new Padding(Theme.Space.Xs) };
         tabCard.Controls.AddRange([_diagnosisPanel, _partsPanel, _billingTab, _historyPanel, tabs]);
         _content.Controls.AddRange([tabCard, _error, gap, header]);
@@ -301,7 +293,7 @@ internal sealed class RepairPage : ShellPage
             AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Bottom, Appearance = Appearance.Button,
             FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleCenter,
             Margin = new Padding(Theme.Space.Sm, 0, Theme.Space.Sm, 0),
-            Padding = new Padding(Theme.Space.Sm, 0, Theme.Space.Sm, 0),
+            MinimumSize = new Size(TextRenderer.MeasureText(title, Theme.Type.Button).Width + 2 * Theme.Space.Lg, 0),
         };
         button.FlatAppearance.BorderSize = 0;
         button.FlatAppearance.CheckedBackColor = Theme.Colors.Surface;
@@ -353,20 +345,6 @@ internal sealed class RepairPage : ShellPage
         var inset = Theme.Scale(this, Width < Theme.Scale(this, Theme.Sizes.NarrowWidth)
             ? Theme.Sizes.NarrowPagePadding : Theme.Sizes.PagePadding);
         Padding = new Padding(inset, 0, inset, Theme.Scale(this, Theme.Space.Sm));
-        _compact = Height < Theme.Scale(this, 560);
-        _steps.Height = Theme.Scale(this, Theme.Sizes.PageHeader);
-        ShowStepper();
-    }
-
-    // Below 560px the six-step row collapses to one line: current step and "n of 6".
-    private void ShowStepper()
-    {
-        var shown = _detail is { Status: not RepairStatus.Cancelled };
-        _steps.Visible = shown && !_compact;
-        _stepSummary.Visible = shown && _compact;
-        if (_stepSummary.Visible) _stepSummary.Height = Theme.Scale(this, Theme.Sizes.NavItem);
-        if (_detail is { Status: not RepairStatus.Cancelled } d)
-            _stepSummary.Text = Strings.StepSummary(Strings.RepairSteps[(int)d.Status], (int)d.Status + 1, Strings.RepairSteps.Length);
     }
 
     private void Display(RepairDetail d, InvoicePreview? preview, InvoiceDetail? invoice)
@@ -381,23 +359,7 @@ internal sealed class RepairPage : ShellPage
         _device.Text = d.DeviceName;
         _technician.Text = d.TechnicianName ?? Strings.NoTechnicianAssigned;
         _received.Text = Format.Date(ReportingCalendar.LocalDate(d.ReceivedAtUtc));
-        _cancelled.Visible = d.Status == RepairStatus.Cancelled;
-        _cancelled.Text = Strings.CancelledReason + d.CancellationReason;
-        for (int i = 0; i < _steps.Controls.Count; i++)
-        {
-            var step = (Label)_steps.Controls[i];
-            step.TextAlign = ContentAlignment.MiddleCenter;
-            step.Font = Theme.Type.Emphasis;
-            // Delivered is the final step and is finished, so every step shows done.
-            var current = d.Status != RepairStatus.Delivered && i == (int)d.Status;
-            var done = d.Status == RepairStatus.Delivered || i < (int)d.Status;
-            step.BackColor = current ? Theme.Colors.Primary : done ? Theme.Colors.SuccessTint : Theme.Colors.Divider;
-            step.ForeColor = current ? Theme.Colors.Surface : done ? Theme.Colors.Success : Theme.Colors.TextSecondary;
-        }
-        _history.Rows.Clear();
-        foreach (var h in d.History)
-            _history.Rows.Add(Format.Date(h.ChangedAtUtc.ToLocalTime(), true),
-                h.FromStatus is { } from ? StatusBadge.Repair(from) : "", StatusBadge.Repair(h.ToStatus), h.Note ?? "", h.StaffDisplayName);
+        DisplayHistory(d);
         _approvals.Rows.Clear();
         foreach (var a in d.Approvals)
             _approvals.Rows.Add(Format.Date(a.ApprovedAtUtc.ToLocalTime(), true), Format.Money(a.Amount), a.Note ?? "", a.StaffDisplayName);
@@ -423,6 +385,52 @@ internal sealed class RepairPage : ShellPage
             SelectTab(RepairTabs.ForStatus(d.Status));
         _shownStatus = d.Status;
         FitHeader();
+    }
+
+    private void DisplayHistory(RepairDetail detail)
+    {
+        _steps.Display(RepairProgress.States(detail.Status, detail.History));
+        _history.Rows.Clear();
+        while (_reasons.Controls.Count > 0) _reasons.Controls[0].Dispose();
+        _reasons.RowStyles.Clear();
+        _reasons.RowCount = 0;
+
+        // The query orders by timestamp and history ID ascending. Reversing also puts the latest write first on ties.
+        var hasCancellationReason = false;
+        foreach (var entry in detail.History.Reverse())
+        {
+            var local = ReportingCalendar.ToLocal(entry.ChangedAtUtc);
+            _history.Rows.Add(StatusBadge.Repair(entry.ToStatus), entry.StaffDisplayName, Format.Date(local), Format.Time(local));
+
+            if (string.IsNullOrWhiteSpace(entry.Note)) continue;
+            var title = (entry.FromStatus, entry.ToStatus) switch
+            {
+                (_, RepairStatus.Cancelled) => Strings.CancelledReason,
+                (RepairStatus.AwaitingApproval, RepairStatus.Diagnosing) => Strings.ReviseReasonTitle,
+                (RepairStatus.Completed, RepairStatus.InProgress) => Strings.ReopenReasonTitle,
+                _ => null,
+            };
+            if (title == null) continue;
+            AddHistoryReason(title, entry.Note);
+            hasCancellationReason |= entry.ToStatus == RepairStatus.Cancelled;
+        }
+        if (!hasCancellationReason && !string.IsNullOrWhiteSpace(detail.CancellationReason))
+            AddHistoryReason(Strings.CancelledReason, detail.CancellationReason);
+
+        _reasons.Visible = _reasons.Controls.Count > 0;
+        _history.Height = Theme.Scale(this, Theme.Sizes.GridHeader + Math.Min(detail.History.Count, 6) * Theme.Sizes.GridRow + 2);
+        _history.ClearSelection();
+    }
+
+    private void AddHistoryReason(string title, string reason)
+    {
+        _reasons.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _reasons.Controls.Add(new Label
+        {
+            AutoSize = true, Dock = DockStyle.Top, UseMnemonic = false,
+            Text = $"{title}\n{reason}", ForeColor = Theme.Colors.TextPrimary,
+            BackColor = Theme.Colors.TableHeader, Padding = new Padding(Theme.Scale(this, Theme.Space.Md)),
+        }, 0, _reasons.RowCount++);
     }
 
     private void UpdatePrimary(RepairDetail d)
