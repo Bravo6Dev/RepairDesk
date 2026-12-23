@@ -495,7 +495,7 @@
             <Paragraph>
               <TextRuns>
                 <TextRun>
-                  <Value>الفواتير غير المسددة</Value>
+                  <Value>الفواتير المستحقة</Value>
                   <Style>
                     <FontFamily>Tahoma</FontFamily>
                     <FontSize>18pt</FontSize>

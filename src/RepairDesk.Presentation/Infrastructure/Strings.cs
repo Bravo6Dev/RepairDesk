@@ -334,21 +334,21 @@ internal static class Strings
     public const string Revenue = "الإيراد";
 
     public const string ReportsTitle = "التقارير";
-    public const string ReportFinancial = "مالية";
-    public const string ReportOperational = "تشغيلية";
+    public const string ReportsSubtitle = "التقارير المالية والتشغيلية وتقارير المخزون";
+    public const string ReportFinancial = "التقارير المالية";
+    public const string ReportOperational = "التقارير التشغيلية";
+    public const string ReportInventory = "تقارير المخزون";
     public const string DateFrom = "من تاريخ";
     public const string DateTo = "إلى تاريخ";
     public const string Grouping = "التجميع";
     public const string GroupByDay = "يومي";
     public const string GroupByMonth = "شهري";
     public const string RunReport = "عرض التقرير";
-    public const string ReportPickRepair = "أمر الإصلاح";
-    public const string ReportPickCustomer = "العميل";
+    public const string ReportPickRepair = "أمر الصيانة";
     public const string ReportNoRows = "لا توجد بيانات لهذه الخيارات.";
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
-    public const string ReportPreview = "معاينة وطباعة";
-    public const string ReportPreviewFailed = "تعذر إعداد معاينة التقرير. اضغط «معاينة وطباعة» للمحاولة مرة أخرى.";
+    public const string ReportPreviewFailed = "تعذر إعداد معاينة التقرير. اضغط «طباعة» للمحاولة مرة أخرى.";
     public const string ReportPrint = "طباعة";
     public const string ReportPrintFailed = "تعذرت طباعة التقرير. تحقق من الطابعة ثم حاول مرة أخرى.";
     public const string ReportExportPdf = "حفظ بصيغة PDF";
@@ -357,14 +357,13 @@ internal static class Strings
     public const string ReportExportFailed = "تعذر حفظ التقرير بصيغة PDF. حاول مرة أخرى.";
     public const string ReportTotalPrefix = "الإجمالي: ";
 
-    public const string ReportRepairInvoice = "فاتورة إصلاح";
-    public const string ReportRevenue = "الإيرادات";
+    public const string ReportRepairInvoice = "فاتورة الصيانة";
+    public const string ReportRevenue = "الإيرادات حسب الفترة";
     public const string ReportTechnicians = "أداء الفنيين";
-    public const string ReportByStatus = "حسب الحالة";
-    public const string ReportMostUsedParts = "الأكثر استخداماً";
-    public const string ReportLowStock = "منخفض المخزون";
-    public const string ReportCustomerHistory = "سجل العميل";
-    public const string ReportOutstanding = "الفواتير غير المسددة";
+    public const string ReportMostUsedParts = "القطع الأكثر استخداماً";
+    public const string ReportLowStock = "المخزون المنخفض";
+    public const string ReportOutstanding = "الفواتير المستحقة";
+    public const string ReportOutstandingTotal = "إجمالي المستحقات";
 
     public const string Period = "الفترة";
     public const string PaymentsCount = "عدد الدفعات";

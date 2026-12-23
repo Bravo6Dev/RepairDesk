@@ -8,11 +8,11 @@ public class OutstandingInvoicesRendererTests
     [Fact]
     public async Task NoMatchingInvoicesProducePdfWithoutWarnings()
     {
-        var input = new OutstandingInvoicesReportInput(
+        var report = OutstandingInvoicesLayout.Create(
             new OutstandingInvoicesReport([]),
             new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), new DateOnly(2026, 12, 23));
 
-        var (pdf, warnings) = await OutstandingInvoicesRenderer.RenderPdfAsync(input);
+        var (pdf, warnings) = await ReportRenderer.RenderPdfAsync(report);
         Assert.True(pdf.AsSpan().StartsWith("%PDF-"u8));
         Assert.Empty(warnings);
     }
@@ -32,13 +32,14 @@ public class OutstandingInvoicesRendererTests
                 new DateTime(2026, 12, 3, 8, 0, 0, DateTimeKind.Utc), 250m, 0m),
         ]);
 
-        var input = new OutstandingInvoicesReportInput(
+        var report = OutstandingInvoicesLayout.Create(
             data,
             hasStartDate ? new DateOnly(2026, 12, 1) : null,
             hasEndDate ? new DateOnly(2026, 12, 31) : null,
             new DateOnly(2026, 12, 23));
 
-        var (pdf, warnings) = await OutstandingInvoicesRenderer.RenderPdfAsync(input);
+        var (pdf, warnings) = await ReportRenderer.RenderPdfAsync(report);
+        Assert.Contains("Tahoma", System.Text.Encoding.ASCII.GetString(pdf));
         Assert.True(pdf.AsSpan().StartsWith("%PDF-"u8));
         Assert.Empty(warnings);
     }
