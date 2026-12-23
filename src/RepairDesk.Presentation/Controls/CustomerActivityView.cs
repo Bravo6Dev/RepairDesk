@@ -1,5 +1,7 @@
 using RepairDesk.Business;
+using RepairDesk.Presentation.Forms;
 using RepairDesk.Presentation.Infrastructure;
+using RepairDesk.Presentation.Reporting;
 
 namespace RepairDesk.Presentation.Controls;
 
@@ -24,12 +26,30 @@ internal sealed class CustomerActivityView : UserControl
     private readonly Label _paid = MetricCard.Value();
     private readonly Label _outstanding = MetricCard.Value();
     private readonly TableLayoutPanel _summary;
+    private readonly CheckBox _selectAll = new()
+    {
+        Text = Strings.CustomerActivitySelectAll, Font = Theme.Type.Body, AutoSize = true,
+        Anchor = AnchorStyles.None, AutoCheck = false,
+    };
+    private readonly Label _selectionCount = new()
+    {
+        Font = Theme.Type.Caption, ForeColor = Theme.Colors.TextSecondary, AutoSize = true,
+        Anchor = AnchorStyles.None,
+    };
+    private readonly AntdUI.Button _printSelected = Buttons.Primary(Strings.CustomerActivityPrintSelected);
+    private readonly AntdUI.Button _printAll = Buttons.Default(Strings.CustomerActivityPrintAll);
+    private readonly AntdUI.Button _exportSelected = Buttons.Default(Strings.CustomerActivityExportSelected, Theme.Sizes.ButtonWide);
+    private readonly AntdUI.Button _exportAll = Buttons.Default(Strings.CustomerActivityExportAll, Theme.Sizes.ButtonWide);
+    private readonly Card _actions;
+    private readonly List<CheckBox> _invoiceChecks = [];
     private readonly Label _invoiceMessage = TextLabel("", Theme.Type.Body);
     private readonly AntdUI.Button _retry = Buttons.Default(Strings.StartupRetry, Theme.Sizes.ButtonWide);
     private readonly Panel _searchInput;
     private readonly TableLayoutPanel _selectedCustomer;
     private CancellationTokenSource? _request;
     private int? _selectedCustomerId;
+    private CustomerInvoiceSelection? _selection;
+    private bool _preparingPreview;
 
     public CustomerActivityView(ReportQueries reports)
     {
@@ -76,6 +96,7 @@ internal sealed class CustomerActivityView : UserControl
 
         _lookup.Controls.AddRange([
             TextLabel(Strings.ReportCustomerActivity, Theme.Type.SectionTitle, Theme.Space.Xxl),
+            TextLabel(Strings.CustomerActivitySubtitle, Theme.Type.Caption),
             _searchInput, _searchMessage, _matches, _selectedCustomer,
         ]);
         _sections.Controls.Add(Wrap(_lookup));
@@ -85,10 +106,12 @@ internal sealed class CustomerActivityView : UserControl
             Dock = DockStyle.Top, Height = Theme.Sizes.KpiCardHeight, ColumnCount = 3, RightToLeft = RightToLeft.Yes,
         };
         _summary.Controls.AddRange([
-            MetricCard.Create(Strings.CustomerActivityInvoiceCount, "", _invoiceCount, OutlineIcons.File,
+            MetricCard.Create(Strings.CustomerActivityInvoiceCount, Strings.CustomerActivityInvoiceCountCaption, _invoiceCount, OutlineIcons.File,
                 Theme.Colors.Brown, Theme.Colors.BrownTint),
-            MetricCard.Create(Strings.PaidLabel, "", _paid, OutlineIcons.Money, Theme.Colors.Success, Theme.Colors.SuccessTint),
-            MetricCard.Create(Strings.RemainingLabel, "", _outstanding, OutlineIcons.Warning, Theme.Colors.Warning, Theme.Colors.WarningTint),
+            MetricCard.Create(Strings.PaidLabel, Strings.CustomerActivityPaidCaption, _paid, OutlineIcons.Money,
+                Theme.Colors.Success, Theme.Colors.SuccessTint),
+            MetricCard.Create(Strings.RemainingLabel, Strings.CustomerActivityOutstandingCaption, _outstanding, OutlineIcons.Warning,
+                Theme.Colors.Warning, Theme.Colors.WarningTint),
         ]);
         for (var i = 0; i < 3; i++)
             _summary.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / 3));
@@ -102,7 +125,19 @@ internal sealed class CustomerActivityView : UserControl
         {
             if (_selectedCustomerId is int id) await LoadInvoicesAsync(id);
         };
-        _sections.Controls.AddRange([_summary, feedbackCard, _invoices]);
+        var actions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top, RightToLeft = RightToLeft.Yes,
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        };
+        actions.Controls.AddRange([_selectAll, _selectionCount, _printSelected, _printAll, _exportSelected, _exportAll]);
+        _actions = Wrap(actions);
+        _selectAll.Click += (_, _) => ToggleAll();
+        _printSelected.Click += async (_, _) => await PreviewInvoicesAsync(all: false, export: false);
+        _printAll.Click += async (_, _) => await PreviewInvoicesAsync(all: true, export: false);
+        _exportSelected.Click += async (_, _) => await PreviewInvoicesAsync(all: false, export: true);
+        _exportAll.Click += async (_, _) => await PreviewInvoicesAsync(all: true, export: true);
+        _sections.Controls.AddRange([_summary, feedbackCard, _actions, _invoices]);
 
         _search.TextChanged += async (_, _) => await SearchAsync(debounce: true);
         _change.Click += (_, _) =>
@@ -185,13 +220,67 @@ internal sealed class CustomerActivityView : UserControl
         _outstanding.Text = Format.Total(report.Outstanding);
         _summary.Show();
         _invoiceMessage.Text = report.InvoiceCount == 0 ? Strings.CustomerActivityNoInvoices : "";
+        _selection = new CustomerInvoiceSelection(report.Invoices);
         _invoices.SuspendLayout();
         foreach (var invoice in report.Invoices)
             _invoices.Controls.Add(BuildInvoice(invoice));
         _invoices.ResumeLayout();
+        UpdateActions();
+        _actions.Visible = report.InvoiceCount != 0;
     }
 
-    private static Card BuildInvoice(RepairInvoiceReport invoice)
+    private void ToggleAll()
+    {
+        if (_selection is not { } selection) return;
+
+        var selected = _selectAll.CheckState != CheckState.Checked;
+        selection.SetAll(selected);
+        foreach (var check in _invoiceChecks)
+            check.Checked = selected;
+        UpdateActions();
+    }
+
+    private void UpdateActions()
+    {
+        var count = _selection?.Count ?? 0;
+        var total = _selection?.Invoices.Count ?? 0;
+        _selectionCount.Text = string.Format(Strings.CustomerActivitySelectionCount, count, total);
+        _selectAll.CheckState = count == 0 ? CheckState.Unchecked
+            : count == total ? CheckState.Checked : CheckState.Indeterminate;
+        _printSelected.Enabled = _exportSelected.Enabled = count > 0 && !_preparingPreview;
+        _printAll.Enabled = _exportAll.Enabled = total > 0 && !_preparingPreview;
+    }
+
+    private async Task PreviewInvoicesAsync(bool all, bool export)
+    {
+        if (_preparingPreview || _selection is not { } selection) return;
+
+        var invoices = all ? selection.Invoices : selection.GetSelected();
+        if (invoices.Count == 0) return;
+
+        _preparingPreview = true;
+        UpdateActions();
+        try
+        {
+            using var preview = new ReportPreview(RepairInvoiceLayout.Create(invoices), exportFirst: export);
+            await preview.PrepareAsync();
+            if (Visible && !IsDisposed && _selection == selection && preview.ShowDialog(this) == DialogResult.Abort)
+                Dialogs.Error(this, Strings.CustomerActivityPreviewFailed);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            FailureLog.Write("customer invoices preview", ex);
+            if (Visible && !IsDisposed && _selection == selection)
+                Dialogs.Error(this, Strings.CustomerActivityPreviewFailed);
+        }
+        finally
+        {
+            _preparingPreview = false;
+            if (!IsDisposed) UpdateActions();
+        }
+    }
+
+    private Card BuildInvoice(RepairInvoiceReport invoice)
     {
         var body = Stack();
         var badge = StatusBadge.Payment(invoice.PaymentStatus);
@@ -209,13 +298,24 @@ internal sealed class CustomerActivityView : UserControl
         heading.AutoSize = true;
         var date = TextLabel(Format.Date(ReportingCalendar.LocalDate(invoice.IssuedAtUtc)), Theme.Type.Caption);
         date.TextAlign = ContentAlignment.MiddleRight;
-        var headerRow = Columns(Theme.Sizes.FilterButtonHeight, heading, status, date);
+        var check = new CheckBox
+        {
+            AutoSize = true, Anchor = AnchorStyles.None,
+            AccessibleName = string.Format(Strings.CustomerActivitySelectInvoice, invoice.InvoiceNumber),
+        };
+        var headerRow = Columns(Theme.Sizes.FilterButtonHeight, check, heading, status, date);
         headerRow.BackColor = Theme.Colors.TableHeader;
+        _invoiceChecks.Add(check);
+        check.CheckedChanged += (_, _) =>
+        {
+            headerRow.BackColor = check.Checked ? Theme.Colors.BrownTint : Theme.Colors.TableHeader;
+            if (_selection?.SetSelected(invoice.InvoiceId, check.Checked) == true) UpdateActions();
+        };
         body.Controls.Add(headerRow);
         body.Controls.Add(Columns(Theme.Space.Xxxl,
             Fact(Strings.Customer, invoice.CustomerName),
-            Fact(Strings.Device, invoice.DeviceName),
-            Fact(Strings.Technician, invoice.TechnicianName ?? Strings.NoTechnicianAssigned)));
+            Fact(Strings.CustomerActivityDevice, invoice.DeviceName),
+            Fact(Strings.CustomerActivityTechnician, invoice.TechnicianName ?? Strings.NoTechnicianAssigned)));
 
         var parts = Stack();
         TableLayoutPanel PartRow(string name, string quantity, string price, string cost, Font font) =>
@@ -312,6 +412,10 @@ internal sealed class CustomerActivityView : UserControl
         CancelRequest();
         _selectedCustomerId = null;
         _summary.Hide();
+        _actions.Hide();
+        _selection = null;
+        _invoiceChecks.Clear();
+        UpdateActions();
         _invoiceMessage.Text = "";
         _retry.Hide();
         while (_invoices.Controls.Count != 0) _invoices.Controls[0].Dispose();

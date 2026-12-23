@@ -8,34 +8,41 @@ namespace RepairDesk.Presentation.Reporting;
 
 internal static class RepairInvoiceLayout
 {
-    public static ReportDocument Create(RepairInvoiceReport invoice)
+    public static ReportDocument Create(RepairInvoiceReport invoice) => Create([invoice]);
+
+    public static ReportDocument Create(IReadOnlyList<RepairInvoiceReport> invoices)
     {
-        var rows = invoice.Lines
+        var rows = invoices.SelectMany(BuildRows).ToArray();
+        var title = invoices.Count == 1
+            ? $"{Strings.ReportRepairInvoice} {invoices[0].InvoiceNumber}"
+            : Strings.ReportCustomerActivity;
+        return new ReportDocument(title, "RepairInvoice", [new ReportDataSource("InvoiceLines", rows)], []);
+    }
+
+    private static IEnumerable<object> BuildRows(RepairInvoiceReport invoice, int position)
+    {
+        return invoice.Lines
             .Append(new InvoiceLineItem(Strings.LaborLine, "", 1, invoice.LaborAmount, invoice.LaborAmount))
             .Select(line => new
             {
+                Position = position,
+                Number = invoice.InvoiceNumber,
+                IssueDate = Format.Date(ReportingCalendar.LocalDate(invoice.IssuedAtUtc)),
+                Customer = invoice.CustomerName,
+                Phone = invoice.CustomerPhone,
+                Device = invoice.DeviceName,
+                Technician = invoice.TechnicianName ?? Strings.NoTechnicianAssigned,
+                Status = Strings.PaymentStatusName(invoice.PaymentStatus),
+                Parts = Format.Total(invoice.PartsTotal),
+                Labor = Format.Total(invoice.LaborAmount),
+                Discount = Format.Total(invoice.Discount),
+                Total = Format.Total(invoice.Total),
+                Paid = Format.Total(invoice.PaidAmount),
+                Outstanding = Format.Total(invoice.Outstanding),
                 Name = line.PartName,
                 Quantity = line.Quantity.ToString(CultureInfo.InvariantCulture),
                 UnitPrice = Format.Money(line.UnitPrice),
                 LineTotal = Format.Money(line.LineTotal),
-            }).ToArray();
-
-        return new ReportDocument($"{Strings.ReportRepairInvoice} {invoice.InvoiceNumber}", "RepairInvoice",
-            [new ReportDataSource("InvoiceLines", rows)],
-        [
-            new ReportParameter("Number", invoice.InvoiceNumber),
-            new ReportParameter("IssueDate", Format.Date(ReportingCalendar.LocalDate(invoice.IssuedAtUtc))),
-            new ReportParameter("Customer", invoice.CustomerName),
-            new ReportParameter("Phone", invoice.CustomerPhone),
-            new ReportParameter("Device", invoice.DeviceName),
-            new ReportParameter("Technician", invoice.TechnicianName ?? Strings.NoTechnicianAssigned),
-            new ReportParameter("Status", Strings.PaymentStatusName(invoice.PaymentStatus)),
-            new ReportParameter("Parts", Format.Total(invoice.PartsTotal)),
-            new ReportParameter("Labor", Format.Total(invoice.LaborAmount)),
-            new ReportParameter("Discount", Format.Total(invoice.Discount)),
-            new ReportParameter("Total", Format.Total(invoice.Total)),
-            new ReportParameter("Paid", Format.Total(invoice.PaidAmount)),
-            new ReportParameter("Outstanding", Format.Total(invoice.Outstanding)),
-        ]);
+            });
     }
 }

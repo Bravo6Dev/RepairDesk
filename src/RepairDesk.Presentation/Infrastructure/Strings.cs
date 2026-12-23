@@ -360,12 +360,26 @@ internal static class Strings
 
     public const string ReportRepairInvoice = "فاتورة الصيانة";
     public const string ReportCustomerActivity = "حركة الزبائن";
+    public const string CustomerActivitySubtitle = "ابحث عن الزبون لعرض فواتيره وطباعتها";
     public const string CustomerActivitySearch = "ابحث باسم الزبون...";
     public const string CustomerActivityNoMatches = "لم يتم العثور على زبون.";
     public const string CustomerActivityNoInvoices = "لا توجد فواتير لهذا الزبون حتى الآن.";
     public const string CustomerActivityChangeCustomer = "تغيير الزبون";
     public const string CustomerActivityPickMatch = "اختر زبوناً لعرض فواتيره.";
     public const string CustomerActivityInvoiceCount = "عدد الفواتير";
+    public const string CustomerActivityInvoiceCountCaption = "فاتورة مستقلة";
+    public const string CustomerActivityPaidCaption = "إجمالي الدفعات";
+    public const string CustomerActivityOutstandingCaption = "المستحق على الزبون";
+    public const string CustomerActivityDevice = "الجهاز الذي تمت صيانته";
+    public const string CustomerActivityTechnician = "الفني المسؤول";
+    public const string CustomerActivitySelectAll = "تحديد الكل";
+    public const string CustomerActivitySelectInvoice = "تحديد الفاتورة {0}";
+    public const string CustomerActivitySelectionCount = "تم تحديد {0} من {1}";
+    public const string CustomerActivityPrintSelected = "طباعة المحدد";
+    public const string CustomerActivityPrintAll = "طباعة الكل";
+    public const string CustomerActivityExportSelected = "تصدير المحدد PDF";
+    public const string CustomerActivityExportAll = "تصدير الكل PDF";
+    public const string CustomerActivityPreviewFailed = "تعذر إعداد معاينة الفواتير. حاول مرة أخرى.";
     public const string ReportRevenue = "الإيرادات حسب الفترة";
     public const string ReportRevenueTotal = "إجمالي الإيرادات المحصّلة";
     public const string ReportCollectedAmount = "المبلغ المحصّل";
