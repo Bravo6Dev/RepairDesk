@@ -17,10 +17,19 @@ internal class ShellPage : UserControl
 
     protected void BindListShortcuts(TextBox search, DataGridView grid, AntdUI.Button create, AntdUI.Button open)
     {
+        BindListShortcuts(search, grid, create, () =>
+        {
+            if (open.Enabled && open.Visible) open.PerformClick();
+        });
+        _tips.SetToolTip(open, $"{open.Text} ({Keys.Enter})");
+    }
+
+    protected void BindListShortcuts(TextBox search, DataGridView grid, AntdUI.Button create, Action open)
+    {
         _shortcuts[Keys.Control | Keys.F] = () => { search.Focus(); search.SelectAll(); };
         _tips.SetToolTip(search, "Ctrl+F");
         Bind(Keys.Control | Keys.N, create);
-        Bind(Keys.Enter, open);
+        _shortcuts[Keys.Enter] = open;
 
         // A grid can consume Enter and Delete as input keys before the form sees a command.
         grid.KeyDown += (_, e) =>

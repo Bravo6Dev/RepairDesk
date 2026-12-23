@@ -150,7 +150,9 @@ internal static class Strings
     public static string NoMatchingResults(string term) => $"لا نتائج مطابقة لـ «{term}»";
 
     // Repairs
-    public const string RepairsTitle = "أوامر الإصلاح";
+    public const string RepairsTitle = "أوامر الصيانة";
+    public const string RepairListNumber = "رقم الأمر";
+    public const string RepairInProgressFilter = "قيد الصيانة";
     public const string RepairSearchHint = "ابحث برقم الإصلاح أو العميل أو الهاتف أو الجهاز أو المشكلة";
     public const string ActiveFilter = "النشطة";
     public const string AllFilter = "الكل";
