@@ -8,13 +8,13 @@ internal sealed class ProfilePhotoField : FlowLayoutPanel
 {
     private readonly AntdUI.Avatar _preview = new()
     {
-        Round = true, Size = new Size(80, 80), BackColor = Theme.Colors.Brown100,
+        Round = true, Size = new Size(80, 80), BackColor = Theme.Colors.Avatar,
         ForeColor = Theme.Colors.TextPrimary, Font = Theme.Type.PageTitle,
         AccessibleName = Strings.ProfilePhoto, TabStop = false,
         Margin = new Padding(0, 0, Theme.Space.Md, 0),
     };
     private readonly AntdUI.Button _choose = Buttons.Default(Strings.ChooseProfilePhoto, Theme.Sizes.ButtonWide);
-    private readonly AntdUI.Button _remove = Buttons.DangerText(Strings.RemoveProfilePhoto);
+    private readonly AntdUI.Button _remove = Buttons.Danger(Strings.RemoveProfilePhoto);
     private bool _hasSavedPhoto;
 
     public ProfilePhotoField()

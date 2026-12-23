@@ -33,7 +33,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         await using (var context = fixture.RequireDatabase().CreateContext())
         {
             _staffId = await TestData.SeedStaffAsync(context, "Admin");
-            var c1 = Customer.Create("أحمد علي", "0911111111", null, null, null, DateTime.UtcNow);
+            var c1 = Customer.Create("أحمد علي", "0911111111", null, "طرابلس", null, DateTime.UtcNow);
             var c2 = Customer.Create("سارة محمد", "0922222222", null, null, null, DateTime.UtcNow);
             var t1 = Technician.Create("خالد سالم", "0912345678", "لابتوب");
             var t2 = Technician.Create("ياسر عمر", "0933333333", "طابعات");
@@ -137,15 +137,92 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task RepairInvoice_ItemizesLaborPartsDiscountTotalsAndPayments()
+    public async Task CustomerActivitySearch_FoldsAlefAndDistinguishesIdenticalNamesByPhoneAndInvoiceCount()
     {
+        await using var context = fixture.RequireDatabase().CreateContext();
+        var namesake = Customer.Create("أحمد علي", "0931111111", null, null, null, DateTime.UtcNow);
+        context.Customers.Add(namesake);
+        await context.SaveChangesAsync();
+
+        foreach (var term in new[] { "احمد", "أحمد", "إحمد", "آحمد" })
+        {
+            var matches = await Reports.SearchCustomerActivityAsync($" {term} ");
+            Assert.Equal(
+                [(_customer1, "أحمد علي", "0911111111", 2), (namesake.Id, "أحمد علي", "0931111111", 0)],
+                matches.Select(m => (m.CustomerId, m.CustomerName, m.Phone, m.InvoiceCount)));
+            Assert.Equal("طرابلس", matches[0].Address);
+            Assert.Null(matches[1].Address);
+        }
+
+        Assert.Empty(await Reports.SearchCustomerActivityAsync("0911111111"));
+        Assert.Empty(await Reports.SearchCustomerActivityAsync("%"));
+    }
+
+    [PostgresFact]
+    public async Task CustomerActivity_ShowsOnlyTheSelectedCustomersInvoicesWithSavedAmountsNewestFirst()
+    {
+        int namesakeId;
+        await using (var context = fixture.RequireDatabase().CreateContext())
+        {
+            var namesake = Customer.Create("أحمد علي", "0931111111", null, null, null, DateTime.UtcNow);
+            context.Customers.Add(namesake);
+            await context.SaveChangesAsync();
+            namesakeId = namesake.Id;
+        }
+
+        var otherRepair = await InProgressAsync(namesakeId, DeviceType.Laptop, _t2, Utc(2026, 12, 11), 90m);
+        await CompleteAsync(otherRepair, 90m, Utc(2026, 12, 12));
+        await Billing.CreateInvoiceAsync(otherRepair, 0m, await VersionAsync(Repairs, otherRepair));
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var part = await inventory.GetAsync(_ssd);
+        await inventory.UpdateDetailsAsync(_ssd, new SparePartInput("قرص جديد", "SSD-1", "تخزين", 100m, 250m, 1), part.Version);
+
+        var report = await Reports.CustomerActivityAsync(_customer1);
+
+        Assert.Equal((2, 360m, 200m), (report.InvoiceCount, report.PaidAmount, report.Outstanding));
+        Assert.Collection(report.Invoices,
+            partial =>
+            {
+                Assert.Equal((_r1, Utc(2026, 12, 3, 8, 30), "أحمد علي", "Dell XPS", "خالد سالم"),
+                    (partial.RepairId, partial.IssuedAtUtc, partial.CustomerName, partial.DeviceName, partial.TechnicianName));
+                Assert.Equal((300m, 100m, 40m, 360m, 160m, 200m, InvoicePaymentStatus.PartiallyPaid),
+                    (partial.PartsTotal, partial.LaborAmount, partial.Discount, partial.Total, partial.PaidAmount, partial.Outstanding, partial.PaymentStatus));
+                var line = Assert.Single(partial.Lines);
+                Assert.Equal(("قرص SSD", 2, 150m, 300m), (line.PartName, line.Quantity, line.UnitPrice, line.LineTotal));
+            },
+            full =>
+            {
+                Assert.Equal((_r2, 200m, 200m, 0m, InvoicePaymentStatus.Paid),
+                    (full.RepairId, full.Total, full.PaidAmount, full.Outstanding, full.PaymentStatus));
+                Assert.Empty(full.Lines);
+            });
+
+        var other = await Reports.CustomerActivityAsync(namesakeId);
+        Assert.Equal(otherRepair, Assert.Single(other.Invoices).RepairId);
+        Assert.Equal((1, 0m, 90m), (other.InvoiceCount, other.PaidAmount, other.Outstanding));
+        Assert.Equal(InvoicePaymentStatus.Unpaid, other.Invoices[0].PaymentStatus);
+
+        var empty = await Reports.CustomerActivityAsync(_customer2);
+        Assert.Empty(empty.Invoices);
+        Assert.Equal((0, 0m, 0m), (empty.InvoiceCount, empty.PaidAmount, empty.Outstanding));
+    }
+
+    [PostgresFact]
+    public async Task RepairInvoice_ShowsTechnicianAndKeepsSavedAmountsAfterCatalogPriceChange()
+    {
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var part = await inventory.GetAsync(_ssd);
+        await inventory.UpdateDetailsAsync(_ssd, new SparePartInput("قرص SSD جديد", "SSD-1", "تخزين", 120m, 250m, 1), part.Version);
+
         var report = await Reports.RepairInvoiceAsync(_r1);
 
         Assert.NotNull(report);
         Assert.Matches(@"^INV-\d{6}$", report.InvoiceNumber);
         Assert.Matches(@"^R-\d{6}$", report.RepairNumber);
-        Assert.Equal(("أحمد علي", "0911111111", "Dell XPS"), (report.CustomerName, report.CustomerPhone, report.DeviceName));
+        Assert.Equal(("أحمد علي", "0911111111", "Dell XPS", "خالد سالم"),
+            (report.CustomerName, report.CustomerPhone, report.DeviceName, report.TechnicianName));
         Assert.Equal((100m, 300m, 400m, 40m, 360m, 160m, 200m), (report.LaborAmount, report.PartsTotal, report.Subtotal, report.Discount, report.Total, report.PaidAmount, report.Outstanding));
+        Assert.Equal(InvoicePaymentStatus.PartiallyPaid, report.PaymentStatus);
         var line = Assert.Single(report.Lines);
         Assert.Equal(("قرص SSD", 2, 150m, 300m), (line.PartName, line.Quantity, line.UnitPrice, line.LineTotal));
         Assert.Equal([100m, 60m], report.Payments.Select(p => p.Amount));
@@ -190,14 +267,24 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task TechnicianPerformance_CountsAssignedAndCompleted_AndAveragesDurationOfCompletedRepairs()
+    public async Task TechnicianPerformance_CountsActiveCompletedAndDelivered_ByTheirOwnDates()
     {
+        var cancelled = await InProgressAsync(_customer2, DeviceType.Desktop, _t2, Utc(2026, 12, 5), 100m);
+        await Repairs.CancelAsync(cancelled, "العميل غير مهتم", _staffId, await VersionAsync(Repairs, cancelled));
         var rows = await Reports.TechnicianPerformanceAsync(Dec1, Dec31);
 
         var one = rows.Single(r => r.TechnicianId == _t1);
-        Assert.Equal((3, 2, TimeSpan.FromHours(30)), (one.Assigned, one.Completed, one.AverageDuration)); // (48 h + 12 h) / 2
+        Assert.Equal((1, 2, 1), (one.Active, one.Completed, one.Delivered));
         var two = rows.Single(r => r.TechnicianId == _t2);
-        Assert.Equal((0, 0, null), (two.Assigned, two.Completed, two.AverageDuration)); // the cancelled repair was received in November
+        Assert.Equal((0, 0, 0), (two.Active, two.Completed, two.Delivered));
+
+        var deliveryDay = Dec1.AddDays(9);
+        var delivered = (await Reports.TechnicianPerformanceAsync(deliveryDay, deliveryDay)).Single(r => r.TechnicianId == _t1);
+        Assert.Equal((0, 0, 1), (delivered.Active, delivered.Completed, delivered.Delivered));
+
+        var completionDay = Dec1.AddDays(2);
+        var completed = (await Reports.TechnicianPerformanceAsync(completionDay, completionDay)).Single(r => r.TechnicianId == _t1);
+        Assert.Equal((0, 1, 0), (completed.Active, completed.Completed, completed.Delivered));
     }
 
     [PostgresFact]
@@ -205,8 +292,9 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var rows = await Reports.TechnicianPerformanceAsync(null, null);
 
-        Assert.Equal(1, rows.Single(r => r.TechnicianId == _t2).Assigned);
-        Assert.Equal(3, rows.Single(r => r.TechnicianId == _t1).Assigned);
+        Assert.Collection(rows,
+            one => Assert.Equal((_t1, 1, 2, 1), (one.TechnicianId, one.Active, one.Completed, one.Delivered)),
+            two => Assert.Equal((_t2, 0, 0, 0), (two.TechnicianId, two.Active, two.Completed, two.Delivered)));
     }
 
     [PostgresFact]
@@ -226,19 +314,53 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     [PostgresFact]
     public async Task MostUsedParts_ReportsNetQuantitiesSortedDescending()
     {
-        var rows = await Reports.MostUsedPartsAsync(null, null, 10);
+        var rows = await Reports.MostUsedPartsAsync(null, null);
 
         Assert.Equal([("RAM-1", 3), ("SSD-1", 2)], rows.Select(r => (r.Sku, r.NetQuantity))); // 4 consumed, 1 returned
     }
 
     [PostgresFact]
-    public async Task MostUsedParts_FiltersByMovementDate_AndLimitsTheRowCount()
+    public async Task MostUsedParts_IncludesEveryPartBeyondTheFirstTwenty()
     {
-        var fromDec5 = await Reports.MostUsedPartsAsync(new DateOnly(2026, 12, 5), Dec31, 10);
-        Assert.Equal([("RAM-1", 3)], fromDec5.Select(r => (r.Sku, r.NetQuantity)));
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var repair = await InProgressAsync(_customer2, DeviceType.Laptop, _t2, Utc(2026, 12, 15), 500m);
+        var repairs = Repairs;
+        for (var i = 0; i < 21; i++)
+        {
+            var part = await inventory.CreateAsync(new($"Part {i}", $"TEST-{i}", "Test", 1m, 2m, 0), 1, _staffId);
+            await repairs.ConsumePartAsync(repair, part, 1, _staffId, await VersionAsync(repairs, repair));
+        }
 
-        var top = await Reports.MostUsedPartsAsync(null, null, 1);
-        Assert.Equal("RAM-1", Assert.Single(top).Sku);
+        var rows = await Reports.MostUsedPartsAsync(new DateOnly(2026, 12, 15), Dec31);
+
+        Assert.Equal(21, rows.Count);
+        Assert.Equal(21, rows.Sum(row => row.NetQuantity));
+        Assert.Equal(42m, rows.Sum(row => row.NetValue));
+    }
+
+    [PostgresFact]
+    public async Task MostUsedParts_ValuesEachConsumptionAndReturnAtItsSavedSellingPrice()
+    {
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var ram = await inventory.GetAsync(_ram);
+        await inventory.UpdateDetailsAsync(_ram, new(ram.Name, ram.Sku, ram.Category, ram.PurchasePrice, 120m, ram.MinStock), ram.Version);
+
+        var newRepair = await InProgressAsync(_customer2, DeviceType.Laptop, _t2, Utc(2026, 12, 12), 500m);
+        var repairs = Repairs;
+        await repairs.ConsumePartAsync(newRepair, _ram, 2, _staffId, await VersionAsync(repairs, newRepair));
+        ram = await inventory.GetAsync(_ram);
+        await inventory.UpdateDetailsAsync(_ram, new(ram.Name, ram.Sku, ram.Category, ram.PurchasePrice, 200m, ram.MinStock), ram.Version);
+
+        var rows = await Reports.MostUsedPartsAsync(Dec1, Dec31);
+
+        Assert.Equal([("RAM-1", 5, 480m), ("SSD-1", 2, 300m)], rows.Select(r => (r.Sku, r.NetQuantity, r.NetValue)));
+    }
+
+    [PostgresFact]
+    public async Task MostUsedParts_FiltersByMovementDate()
+    {
+        var fromDec5 = await Reports.MostUsedPartsAsync(new DateOnly(2026, 12, 5), Dec31);
+        Assert.Equal([("RAM-1", 3)], fromDec5.Select(r => (r.Sku, r.NetQuantity)));
     }
 
     [PostgresFact]

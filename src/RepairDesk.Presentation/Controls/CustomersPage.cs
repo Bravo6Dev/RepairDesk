@@ -9,26 +9,26 @@ internal sealed class CustomersPage : ListPage<CustomerListItem>
     private readonly CustomerService _customers;
 
     public CustomersPage(CustomerService customers, Func<CustomerListItem, Task> open)
-        : this(customers, open, Buttons.Default(Strings.Details), Buttons.Default(Strings.Edit), Buttons.DangerText(Strings.Delete)) { }
+        : this(customers, open, Grids.OpenArrow(Strings.Details), Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete)) { }
 
     private CustomersPage(CustomerService customers, Func<CustomerListItem, Task> open,
-        AntdUI.Button details, AntdUI.Button edit, AntdUI.Button delete)
-        : base(Strings.CustomersTitle, Strings.SearchHint, Strings.CustomerNew, Strings.NoCustomers, details, edit, delete)
+        DataGridViewLinkColumn details, AntdUI.Button edit, AntdUI.Button delete)
+        : base(Strings.CustomersTitle, Strings.SearchHint, Strings.CustomerAdd, Strings.NoCustomers,
+            filter: null, actions: [edit, delete], rowAction: (details, item => _ = open(item)),
+            subtitle: Strings.CustomersSubtitle)
     {
         _customers = customers;
+        var name = Grids.Column("name", Strings.CustomerName, 1.5f);
+        name.DefaultCellStyle.Font = Theme.Type.Emphasis;
+        details.MinimumWidth = 48;
         Grid.Columns.AddRange(
-            Grids.Column("name", Strings.FullName, 2),
-            Grids.Column("phone", Strings.Phone, 1.4f),
-            Grids.Column("email", Strings.Email, 2, priority: 1),
-            Grids.Number("devices", Strings.DeviceCount));
+            name,
+            Grids.Column("phone", Strings.Phone, 1.2f),
+            Grids.Column("email", Strings.Email, 1.6f),
+            Grids.Column("address", Strings.Address, 1.5f),
+            details);
         Bind(Keys.Delete, delete);
         CreateButton.Click += (_, _) => Edit(null);
-        details.Click += async (_, _) =>
-        {
-            if (Selected is not { } item) return;
-            await open(item);
-            if (!IsDisposed && !Visible) VisibleChanged += RefreshOnReturn;
-        };
         edit.Click += async (_, _) => await EditSelectedAsync(edit);
         delete.Click += (_, _) =>
         {
@@ -38,19 +38,12 @@ internal sealed class CustomersPage : ListPage<CustomerListItem>
         };
     }
 
-    private void RefreshOnReturn(object? sender, EventArgs e)
-    {
-        if (!Visible) return;
-        VisibleChanged -= RefreshOnReturn;
-        RefreshList();
-    }
-
-    protected override Task<IReadOnlyList<CustomerListItem>> LoadItemsAsync(string term, CancellationToken token)
-        => _customers.SearchAsync(term, token);
+    protected override async Task<ListResult> LoadItemsAsync(string term, CancellationToken token)
+        => new(await _customers.SearchAsync(term, token));
 
     protected override int Id(CustomerListItem item) => item.Id;
     protected override object[] Cells(CustomerListItem item) =>
-        [item.FullName, item.Phone, item.Email ?? "-", item.DeviceCount];
+        [item.FullName, item.Phone, item.Email ?? "—", item.Address ?? "—"];
 
     private async Task EditSelectedAsync(AntdUI.Button edit)
     {

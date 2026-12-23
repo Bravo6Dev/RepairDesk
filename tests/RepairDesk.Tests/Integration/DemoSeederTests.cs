@@ -25,7 +25,7 @@ public class DemoSeederTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var factory = fixture.RequireDatabase().CreateContextFactory();
         return new DemoSeeder(
-            factory, new CustomerService(factory, _clock), new DeviceService(factory), new TechnicianService(factory),
+            factory, new CustomerService(factory, _clock), new DeviceService(factory), new TechnicianService(factory, _clock),
             new InventoryService(factory, _clock), new RepairService(factory, _clock), new BillingService(factory, _clock));
     }
 
@@ -99,9 +99,7 @@ public class DemoSeederTests(PostgresFixture fixture) : IAsyncLifetime
 
         var row = Assert.Single(outstanding);
         Assert.True(row.PaidAmount > 0 && row.PaidAmount < row.Total);
-        Assert.Equal(1, dashboard.StatusDistribution.Single(s => s.Status == RepairStatus.Delivered).Count);
-        await using var context = fixture.RequireDatabase().CreateContext();
-        Assert.Equal(await context.Payments.SumAsync(p => p.Amount), dashboard.CollectedRevenueThisMonth);
+        Assert.Equal(1, dashboard.DeliveredYear.Sum(bucket => bucket.Count));
     }
 
     [PostgresFact]

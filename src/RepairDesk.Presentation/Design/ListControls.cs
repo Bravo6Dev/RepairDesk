@@ -8,23 +8,33 @@ internal static class Buttons
     public static Button Default(string text, int width = 100) => new()
     {
         Text = text, Font = Theme.Type.Button, Size = new(width, Theme.Sizes.ControlHeight),
-        WaveSize = 0, Radius = Theme.Sizes.Radius, BorderWidth = Theme.Sizes.Border,
+        WaveSize = 0, Radius = Theme.Sizes.ButtonRadius, BorderWidth = Theme.Sizes.Border,
         Margin = new Padding(Theme.Space.Xs, 0, Theme.Space.Xs, 0),
     };
 
-    public static Button Primary(string text, string? icon = null)
+    public static Button Primary(string text, string? iconPath = null)
     {
         var button = Default(text, Theme.Sizes.ButtonAction);
         button.Type = AntdUI.TTypeMini.Primary;
-        button.IconSvg = icon;
+        if (iconPath != null)
+        {
+            button.IconSvg = OutlineIcons.Svg(iconPath, Theme.Colors.Surface);
+            button.IconPosition = AntdUI.TAlignMini.Right;
+        }
         return button;
     }
 
-    public static Button DangerText(string text)
+    public static Button Filter(string text, int width = 100)
     {
-        var button = Default(text);
-        button.ForeColor = Theme.Colors.Error;
-        button.Ghost = true;
+        var button = Default(text, width);
+        button.Height = Theme.Sizes.FilterButtonHeight;
+        return button;
+    }
+
+    public static Button Danger(string text, int width = 100)
+    {
+        var button = Default(text, width);
+        button.Type = AntdUI.TTypeMini.Error;
         button.BorderWidth = 0;
         return button;
     }
@@ -63,7 +73,7 @@ internal static class ListControls
             Ghost = true, Width = Theme.Sizes.CompactButtonHeight, Visible = false, WaveSize = 0,
         };
         var icon = new PictureBox { Dock = DockStyle.Right, Width = Theme.Space.Xl, SizeMode = PictureBoxSizeMode.CenterImage };
-        SetIcon(icon, "SearchOutlined", Theme.Space.Lg);
+        SetIcon(icon, OutlineIcons.Search, Theme.Space.Lg);
         input.AutoSize = false;
         input.Dock = DockStyle.Fill;
         input.BorderStyle = BorderStyle.None;
@@ -87,13 +97,13 @@ internal static class ListControls
         return host;
     }
 
-    public static void SetIcon(PictureBox icon, string name, int size)
+    public static void SetIcon(PictureBox icon, string path, int size)
     {
         void Render()
         {
             var pixels = Theme.Scale(icon, size);
             icon.Image?.Dispose();
-            icon.Image = AntdUI.SvgExtend.SvgToBmp(name, pixels, pixels, Theme.Colors.TextSecondary);
+            icon.Image = OutlineIcons.Render(path, pixels, Theme.Colors.TextSecondary);
         }
         Render();
         icon.DpiChangedAfterParent += (_, _) => Render();
@@ -123,7 +133,7 @@ internal sealed class EmptyState : TableLayoutPanel
         RowStyles.Add(new(SizeType.AutoSize));
         RowStyles.Add(new(SizeType.Percent, 50));
         var icon = new PictureBox { Anchor = AnchorStyles.None, SizeMode = PictureBoxSizeMode.AutoSize };
-        ListControls.SetIcon(icon, "InboxOutlined", Theme.Space.Xxl);
+        ListControls.SetIcon(icon, OutlineIcons.Stock, Theme.Space.Xxl);
         _action.Anchor = AnchorStyles.None;
         _action.Click += (_, _) => _click?.Invoke();
         Controls.Add(icon, 0, 1);

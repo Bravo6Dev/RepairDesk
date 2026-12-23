@@ -107,9 +107,9 @@ internal static class Messages
     };
 
     // Repairs
-    public const string RepairNotFound = "أمر الإصلاح غير موجود. حدّث القائمة وحاول مرة أخرى.";
-    public const string DeviceHasActiveRepair = "لهذا الجهاز أمر إصلاح نشط بالفعل. أنهِه أو ألغِه قبل استلام الجهاز من جديد.";
-    public const string InvalidRepairTransition = "هذا الإجراء غير مسموح في الحالة الحالية لأمر الإصلاح. حدّث البيانات وراجع الحالة.";
+    public const string RepairNotFound = "أمر الصيانة غير موجود. حدّث القائمة وحاول مرة أخرى.";
+    public const string DeviceHasActiveRepair = "لهذا الجهاز أمر صيانة نشط بالفعل. أنهِه أو ألغِه قبل استلام الجهاز من جديد.";
+    public const string InvalidRepairTransition = "هذا الإجراء غير مسموح في الحالة الحالية لأمر الصيانة. حدّث البيانات وراجع الحالة.";
     public const string RepairReferenceMissing = "الجهاز أو الفني المحدد لم يعد موجودًا. حدّث البيانات وحاول مرة أخرى.";
     public const string DiagnosisRequired = "يجب تسجيل التشخيص والتكلفة التقديرية قبل الإرسال للموافقة.";
     public const string TechnicianRequired = "يجب تعيين فني قبل اعتماد التقدير وبدء العمل.";
@@ -118,9 +118,9 @@ internal static class Messages
     public const string EstimateInvalid = "التكلفة التقديرية يجب أن تكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
     public const string ApprovedAmountInvalid = "المبلغ المعتمد يجب أن يكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";
     public static readonly string RepairReasonInvalid = $"السبب مطلوب ولا يتجاوز {RepairOrder.MaxReasonLength} حرفًا.";
-    public const string PartNotUsed = "هذه القطعة غير مستخدمة في أمر الإصلاح هذا.";
+    public const string PartNotUsed = "هذه القطعة غير مستخدمة في أمر الصيانة هذا.";
     public const string ReturnExceedsConsumed = "لا يمكن إرجاع كمية أكبر من الكمية المستهلكة.";
-    public const string RepairAlreadyInvoiced = "تم إصدار فاتورة لأمر الإصلاح هذا، ولا يمكن تعديله.";
+    public const string RepairAlreadyInvoiced = "تم إصدار فاتورة لأمر الصيانة هذا، ولا يمكن تعديله.";
     public const string PartQuantityInvalid = "الكمية يجب أن تكون عددًا صحيحًا موجبًا.";
     public const string ReturnLinesInvalid = "كل قطعة تُرجَع مرة واحدة بكمية موجبة.";
     public const string LaborCostInvalid = "تكلفة العمالة يجب أن تكون رقمًا غير سالب بثلاث خانات عشرية كحد أقصى.";

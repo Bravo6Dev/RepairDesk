@@ -279,3 +279,25 @@ A Windows smoke harness opened the preview with sample data. It rendered one pag
 ReportViewerCore hard-codes some accessibility names and descriptions in its resources outside the message interface. Those can fall back to English. Native print, file-save and message-box controls use Windows language and layout settings for their system labels and dialogs.
 
 The Reports page flow with PostgreSQL, filter preservation through that flow, actual printing, saving through the file dialog, and multi-page navigation were not run in this check.
+
+## V4 final verification (#63) — 2026-12-23
+
+Windows reported a single 1920×1080 display at 96 DPI (100%). A temporary harness opened the running WinForms shell and report previews on a separate Windows desktop without switching the user's desktop or sending input to it. It used PostgreSQL on port 5497 with the dedicated `repairdesk_v4_63` database. The harness supplied a session from the real sign-in service. Screenshots, report PDFs and a `comparison.md` against rendered views of the V4 HTML prototype were produced for review and are kept outside the repository.
+
+| Display resolution | 100% | 125% | 150% |
+|---|---|---|---|
+| 1920×1080 | Reviewed the redesigned shell and screens and all report previews at the available DPI. The shell window measured 1920×1080. | Not run | Not run |
+| 1366×768 | Reviewed a 1366×768 shell window on the existing display. An actual 1366×768 display and working area were not run. | Not run | Not run |
+
+At both window sizes the captures include Dashboard, Reception, Repair Orders, all four Repair Order tabs, Customers and customer details, Inventory and spare part details, Technicians and technician details, all six report views, and the RDLC previews. At the smaller size, later dashboard rows, lower repair-tab content and long Customer Activity content required scrolling. The previews opened in 960×720 windows at both shell sizes. No display or DPI setting was changed.
+
+| Check | Observed result |
+|---|---|
+| Build and automated tests | Build succeeded with 0 warnings and 0 errors. Tests ran against real PostgreSQL with 509 passed, 0 failed and 0 skipped, including the long-invoice renderer test. Restore used a workspace NuGet config and cached packages because the user config was inaccessible. The package audit endpoint was unreachable, so the local restore ran with audit disabled. |
+| Migration and demo seed | Migrated the ticket database. `--seed-demo` returned exit code 1 before the first account. Created one disposable account through the sign-in service and reran the command successfully. Seeded data populated every report. Added one invoice and additional repair orders for batch printing and scroll restoration. |
+| RTL, Almarai and mixed text | The UI loaded Almarai. Reviewed right-side navigation, right-to-left grid columns and the History stepper. Arabic names, device names such as `Lenovo ThinkPad T14`, order numbers and stock codes displayed together in the captured views. The delivered-devices chart ran left to right for both periods and showed zero buckets. |
+| Keyboard and restoration | Exercised Ctrl+F, synthetic Enter in the lists, F5 on Dashboard and Esc from a Repair Order. With 18 matching rows, Esc restored the All filter, Arabic search, selected row and first visible row. |
+| Loading and error | An exclusive lock on the ticket database delayed the dashboard query. The loading state appeared, followed by the Arabic query error and Retry after timeout. Retry restored the dashboard when the lock was released. Reception showed field errors on an empty new-customer/new-device submission. |
+| Empty states and Customer Activity | A nonmatching repair search showed its empty state. Searching for `احمد` found `أحمد علي`. A customer without invoices showed the empty invoice state. For a customer with two invoices, the selection controls enabled single-invoice output and select-all, and scrolling revealed the second invoice. |
+| Preview and PDF layout | Opened the print preview from Billing and each of the six reports and observed enabled Print and PDF controls. Rendered PDFs directly through the same RDLC renderer with zero warnings and reviewed them as Arabic A4 portrait pages, including mixed Latin identifiers, column order, totals and footers. Customer Activity produced one page for one selected invoice and two pages for a two-invoice batch in newest-first order. |
+| Not run | Four 125% and 150% display combinations, a physical 1366×768 working area, cross-monitor DPI, clean-machine font fallback, exhaustive Tab order and action reachability, physical keyboard input, caret/selection behavior, interactive account setup and login, all lifecycle and edit dialog permutations, native PDF save dialog and physical printing. Long-invoice pagination was covered by the automated renderer test. |

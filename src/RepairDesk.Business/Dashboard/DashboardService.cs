@@ -4,54 +4,48 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-/// <summary>Read-only dashboard metrics computed from live data; nothing is cached or hardcoded.</summary>
+/// <summary>Live workload, delivery activity and latest repair orders.</summary>
 public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider timeProvider)
 {
-    public const int TrendMonths = 12;
-
     public async Task<DashboardSnapshot> GetAsync(CancellationToken cancellationToken = default)
     {
-        var now = timeProvider.UtcNow();
-        var month = ReportingCalendar.MonthRange(now);
-
+        var today = ReportingCalendar.LocalDate(timeProvider.UtcNow());
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var repairs = context.RepairOrders.AsNoTracking();
-
-        var active = await repairs.CountAsync(
-            r => r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled, cancellationToken);
-        var completed = await repairs.CompletedWithin(month).CountAsync(cancellationToken);
-        var lowStock = await context.SpareParts.AsNoTracking().CountAsync(p => p.Quantity <= p.MinStock, cancellationToken);
-
         var counts = await repairs
+            .Active()
             .GroupBy(r => r.Status)
-            .Select(g => new { Status = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Status, g => g.Count, cancellationToken);
-        var distribution = Enum.GetValues<RepairStatus>()
-            .Select(s => new StatusCount(s, counts.GetValueOrDefault(s)))
-            .ToList();
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);
+        var active = counts.Values.Sum();
 
-        // One grouped query: each payment is bucketed by how many Tripoli month starts are at or before it,
-        // so the half-open [start, end) boundaries stay exactly those of ReportingCalendar.
-        var local = ReportingCalendar.LocalDate(now);
-        var months = Enumerable.Range(0, TrendMonths)
-            .Select(i => new DateOnly(local.Year, local.Month, 1).AddMonths(i - (TrendMonths - 1)))
-            .ToList();
-        var starts = months.Select(m => ReportingCalendar.MonthRange(m.Year, m.Month).StartUtc).ToList();
-        var windowEnd = month.EndUtc;
+        var week = Enumerable.Range(0, 7).Select(i => today.AddDays(i - 6)).ToArray();
+        var weekStarts = week.Select(day => ReportingCalendar.DateRange(day, day).StartUtc).ToArray();
+        var weekEnd = ReportingCalendar.DateRange(today, today).EndUtc;
+        var deliveredWeek = await CountDeliveriesAsync(repairs, week, weekStarts, weekEnd, cancellationToken);
 
-        var sums = await context.Payments.AsNoTracking()
-            .Where(p => p.PaidAt >= starts[0] && p.PaidAt < windowEnd)
-            .GroupBy(p => starts.Count(s => s <= p.PaidAt))
-            .Select(g => new { Bucket = g.Key, Total = g.Sum(p => p.Amount) })
-            .ToListAsync(cancellationToken);
-        var byMonth = new decimal[TrendMonths];
-        foreach (var row in sums)
-        {
-            byMonth[row.Bucket - 1] = row.Total;
-        }
+        var year = Enumerable.Range(1, 12).Select(month => new DateOnly(today.Year, month, 1)).ToArray();
+        var yearStarts = year.Select(first => ReportingCalendar.MonthRange(first.Year, first.Month).StartUtc).ToArray();
+        var currentMonthEnd = ReportingCalendar.MonthRange(today.Year, today.Month).EndUtc;
+        var deliveredYear = await CountDeliveriesAsync(repairs, year, yearStarts, currentMonthEnd, cancellationToken);
 
-        var trend = months.Select((m, i) => new MonthlyRevenue(m.Year, m.Month, byMonth[i])).ToList();
+        var latestOrders = await RepairService.ListItems(repairs, context).Take(5).ToListAsync(cancellationToken);
+        return new DashboardSnapshot(active, counts.GetValueOrDefault(RepairStatus.AwaitingApproval),
+            counts.GetValueOrDefault(RepairStatus.InProgress), counts.GetValueOrDefault(RepairStatus.Completed),
+            deliveredWeek, deliveredYear, latestOrders);
+    }
 
-        return new DashboardSnapshot(active, completed, trend[^1].Revenue, lowStock, distribution, trend);
+    private static async Task<IReadOnlyList<DeliveryBucket>> CountDeliveriesAsync(
+        IQueryable<RepairOrder> repairs, DateOnly[] dates, DateTime[] starts, DateTime end, CancellationToken cancellationToken)
+    {
+        // Every instant in the window falls in the latest Tripoli bucket whose start it has reached.
+        var first = starts[0];
+        var counts = await repairs
+            .Where(r => r.Status == RepairStatus.Delivered && r.DeliveredAt >= first && r.DeliveredAt < end)
+            .GroupBy(r => starts.Count(start => start <= r.DeliveredAt))
+            .Select(group => new { Bucket = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Bucket, row => row.Count, cancellationToken);
+
+        return dates.Select((date, index) => new DeliveryBucket(date, counts.GetValueOrDefault(index + 1))).ToArray();
     }
 }

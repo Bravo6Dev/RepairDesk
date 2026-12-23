@@ -9,7 +9,7 @@ internal sealed class SettingsPage : ShellPage
     private readonly MainForm _shell;
     private readonly AuthService _auth;
     private readonly StaffSession _session;
-    private readonly Action<StaffSession> _updateSession;
+    private readonly Action<StaffProfile> _updateProfile;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly TextField _name = new(Strings.FullName, null, int.MaxValue);
     private readonly TextField _phone = TextField.Number(Strings.SignInPhone, null);
@@ -39,12 +39,12 @@ internal sealed class SettingsPage : ShellPage
     private bool _writing;
     private bool _loadingProfile;
 
-    public SettingsPage(MainForm shell, AuthService auth, StaffSession session, Action<StaffSession> updateSession)
+    public SettingsPage(MainForm shell, AuthService auth, StaffSession session, Action<StaffProfile> updateProfile)
     {
         _shell = shell;
         _auth = auth;
         _session = session;
-        _updateSession = updateSession;
+        _updateProfile = updateProfile;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         RightToLeft = RightToLeft.Yes;
@@ -266,7 +266,7 @@ internal sealed class SettingsPage : ShellPage
         _phone.SetError(null);
         UpdatePhoneFields();
         _createdAt.Input.Text = Format.Date(profile.CreatedAt.ToLocalTime());
-        _updateSession(profile.Session);
+        _updateProfile(profile);
         UpdateSaveButton();
     }
 

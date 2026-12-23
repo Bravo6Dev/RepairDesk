@@ -2,6 +2,15 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
+public sealed record CustomerActivityMatch(int CustomerId, string CustomerName, string Phone, int InvoiceCount, string? Address);
+
+public sealed record CustomerActivityReport(IReadOnlyList<RepairInvoiceReport> Invoices)
+{
+    public int InvoiceCount => Invoices.Count;
+    public decimal PaidAmount => Invoices.Sum(i => i.PaidAmount);
+    public decimal Outstanding => Invoices.Sum(i => i.Outstanding);
+}
+
 public enum RevenueGrouping
 {
     Day,
@@ -10,12 +19,17 @@ public enum RevenueGrouping
 
 // 1. Repair invoice
 public sealed record RepairInvoiceReport(
-    int InvoiceId, string InvoiceNumber, int RepairId, string RepairNumber, string CustomerName, string CustomerPhone, string DeviceName,
+    int InvoiceId, string InvoiceNumber, int RepairId, string RepairNumber, string CustomerName, string CustomerPhone,
+    string DeviceName, string? TechnicianName,
     DateTime IssuedAtUtc, decimal LaborAmount, decimal Subtotal, decimal Discount, decimal Total, decimal PaidAmount,
     IReadOnlyList<InvoiceLineItem> Lines, IReadOnlyList<InvoicePaymentItem> Payments)
 {
-    public decimal PartsTotal => Lines.Sum(l => l.LineTotal);
+    public decimal PartsTotal => Subtotal - LaborAmount;
     public decimal Outstanding => Total - PaidAmount;
+    public InvoicePaymentStatus PaymentStatus =>
+        Outstanding == 0 ? InvoicePaymentStatus.Paid
+        : PaidAmount == 0 ? InvoicePaymentStatus.Unpaid
+        : InvoicePaymentStatus.PartiallyPaid;
 }
 
 // 2. Revenue by period (payments collected, grouped by Africa/Tripoli day or month)
@@ -28,14 +42,14 @@ public sealed record RevenueReport(IReadOnlyList<RevenuePeriodRow> Rows)
 }
 
 // 3. Technician performance
-/// <summary>Assigned: repairs received in the range. Completed: repairs completed in the range. Average: receipt to completion over the completed ones.</summary>
-public sealed record TechnicianPerformanceRow(int TechnicianId, string TechnicianName, int Assigned, int Completed, TimeSpan? AverageDuration);
+/// <summary>Active work received in the period, plus completions and deliveries by their respective dates.</summary>
+public sealed record TechnicianPerformanceRow(int TechnicianId, string TechnicianName, int Active, int Completed, int Delivered);
 
 // 4. Repairs by status
 public sealed record RepairsByStatusRow(RepairStatus Status, int Count);
 
 // 5. Most-used parts
-public sealed record MostUsedPartRow(int SparePartId, string Name, string Sku, int NetQuantity);
+public sealed record MostUsedPartRow(int SparePartId, string Name, string Sku, int NetQuantity, decimal NetValue);
 
 // 6. Low stock
 public sealed record LowStockRow(int SparePartId, string Name, string Sku, string Category, int Quantity, int MinStock);

@@ -22,10 +22,11 @@ internal abstract class ListPage<T> : ShellPage where T : class
     private int _sequence;
     private bool _loading;
 
-    protected void AddFilterRow(Control row)
+    protected void AddHeaderRow(Control row)
     {
+        row.TabIndex = 1;
         Controls.Add(row);
-        Controls.SetChildIndex(row, 1); // below the toolbar, before the fill card
+        Controls.SetChildIndex(row, Controls.Count - 2); // directly below the header
     }
 
     protected readonly DataGridView Grid = Grids.Create();
@@ -35,7 +36,8 @@ internal abstract class ListPage<T> : ShellPage where T : class
     protected ListPage(string title, string hint, string create, string firstUse, params Button[] actions)
         : this(title, hint, create, firstUse, null, actions) { }
 
-    protected ListPage(string title, string hint, string create, string firstUse, Control? filter, Button[] actions)
+    protected ListPage(string title, string hint, string create, string firstUse, Control? filter, Button[] actions,
+        (DataGridViewLinkColumn Column, Action<T> Open)? rowAction = null, string? subtitle = null, string? listTitle = null)
     {
         _firstUse = firstUse;
         _actions = actions;
@@ -43,26 +45,60 @@ internal abstract class ListPage<T> : ShellPage where T : class
         AutoScaleMode = AutoScaleMode.Dpi;
         RightToLeft = RightToLeft.Yes;
         BackColor = Theme.Colors.AppBackground;
-        CreateButton = Buttons.Primary(create, "PlusOutlined");
+        CreateButton = Buttons.Primary(create, OutlineIcons.Add);
         var heading = new Label { Text = title, Font = Theme.Type.PageTitle, AutoSize = true, Anchor = AnchorStyles.Left };
         CreateButton.Anchor = AnchorStyles.None;
-        var header = ListControls.Row(Theme.Sizes.PageHeader, heading, _count, CreateButton);
         _search.PlaceholderText = hint;
         var search = ListControls.SearchBox(_search, RefreshList);
-        var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg,
-            filter == null ? [search, ..actions] : [search, filter, ..actions]);
+        Control titleControl = heading;
+        if (subtitle != null)
+        {
+            var titles = new TableLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
+            titles.Controls.Add(heading, 0, 0);
+            titles.Controls.Add(new Label
+            {
+                Text = subtitle, Font = Theme.Type.Caption, AutoSize = true, ForeColor = Theme.Colors.TextSecondary,
+            }, 0, 1);
+            titleControl = titles;
+        }
+        var header = ListControls.Row(Theme.Sizes.PageHeader, titleControl,
+            rowAction == null ? _count : new Panel { Dock = DockStyle.Fill }, CreateButton);
+        if (rowAction != null)
+        {
+            _count.Dock = DockStyle.None;
+            _count.AutoSize = true;
+            _count.Anchor = AnchorStyles.None;
+        }
+        Control[] toolbarControls = filter != null ? [search, filter, ..actions]
+            : rowAction != null ? [search, _count, ..actions] : [search, ..actions];
+        if (listTitle != null)
+        {
+            var listHeading = new Label
+            {
+                Text = listTitle, Font = Theme.Type.SectionTitle, AutoSize = true, Anchor = AnchorStyles.None,
+            };
+            search.Dock = DockStyle.None;
+            search.Anchor = AnchorStyles.None;
+            search.Size = new Size(280, Theme.Sizes.ControlHeight);
+            toolbarControls = [listHeading, new Panel { Dock = DockStyle.Fill }, search, ..actions];
+        }
+        var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg, toolbarControls);
         header.TabIndex = 0;
-        toolbar.TabIndex = 1;
-        var card = new Card { TabIndex = 2 };
+        toolbar.TabIndex = 2;
+        var card = new Card { TabIndex = 3 };
         card.Controls.AddRange([Grid, _empty, _overlay]);
-        Controls.AddRange([card, toolbar, header]);
+        if (rowAction != null)
+        {
+            card.Controls.Add(toolbar);
+            Controls.AddRange([card, header]);
+        }
+        else Controls.AddRange([card, toolbar, header]);
         Resize += (_, _) =>
         {
             Padding = new(Theme.Scale(this, Width < Theme.Scale(this, Theme.Sizes.NarrowWidth)
                 ? Theme.Sizes.NarrowPagePadding : Theme.Sizes.PagePadding));
         };
 
-        BindListShortcuts(_search, Grid, CreateButton, actions[0]);
         _tips.SetToolTip(Grid, "F5");
         foreach (var action in actions)
         {
@@ -78,8 +114,28 @@ internal abstract class ListPage<T> : ShellPage where T : class
         };
         Grid.CellDoubleClick += (_, e) =>
         {
-            if (e.RowIndex >= 0 && actions[0].Enabled) actions[0].PerformClick();
+            if (e.RowIndex >= 0 && (rowAction is not { } link || e.ColumnIndex != link.Column.Index))
+                OpenSelected();
         };
+        if (rowAction is { } inline)
+        {
+            BindListShortcuts(_search, Grid, CreateButton, OpenSelected);
+            _menu.Items.Add(inline.Column.Text, null, (_, _) => OpenSelected());
+            Grid.CellContentClick += (_, e) =>
+            {
+                if (!_loading && e.RowIndex >= 0 && e.ColumnIndex == inline.Column.Index && Grid.Rows[e.RowIndex].Tag is T item)
+                    inline.Open(item);
+            };
+        }
+        else BindListShortcuts(_search, Grid, CreateButton, actions[0]);
+
+        void OpenSelected()
+        {
+            if (_loading || Selected is not { } item) return;
+            if (rowAction is { } inline) inline.Open(item);
+            else if (actions[0].Enabled) actions[0].PerformClick();
+        }
+
         Grid.SelectionChanged += (_, _) => UpdateActions();
         _search.TextChanged += (_, _) =>
         {
@@ -104,7 +160,11 @@ internal abstract class ListPage<T> : ShellPage where T : class
         return true;
     }
 
-    protected abstract Task<IReadOnlyList<T>> LoadItemsAsync(string term, CancellationToken token);
+    public override void OnReturned() => RefreshList();
+
+    protected sealed record ListResult(IReadOnlyList<T> Items, Action? ApplySummary = null);
+
+    protected abstract Task<ListResult> LoadItemsAsync(string term, CancellationToken token);
     protected abstract int Id(T item);
     protected abstract object[] Cells(T item);
     protected virtual bool ShowFilteredEmpty(EmptyState empty) => false;
@@ -134,19 +194,20 @@ internal abstract class ListPage<T> : ShellPage where T : class
         _empty.Enabled = false;
         _overlay.Begin();
         string error = Strings.DatabaseError;
-        IReadOnlyList<T>? items = null;
-        await Dialogs.RunAsync(this, async () => items = await LoadItemsAsync(term, _lifetime.Token), message => error = message);
+        ListResult? result = null;
+        await Dialogs.RunAsync(this, async () => result = await LoadItemsAsync(term, _lifetime.Token), message => error = message);
         if (IsDisposed || sequence != _sequence) return;
 
         _overlay.End();
         _empty.Enabled = true;
         _loading = false;
-        if (items == null)
+        if (result == null)
         {
             ShowLoadFailure(error);
             return;
         }
-        DisplayItems(items);
+        result.ApplySummary?.Invoke();
+        DisplayItems(result.Items);
     }
 
     protected virtual void DisplayItems(IReadOnlyList<T> items)
@@ -154,6 +215,12 @@ internal abstract class ListPage<T> : ShellPage where T : class
         if (_loading) return;
         var term = _search.Text;
         var selectedId = Selected is { } current ? Id(current) : (int?)null;
+        var selectedColumn = Grid.CurrentCell?.ColumnIndex ?? -1;
+        var firstRow = Grid.FirstDisplayedScrollingRowIndex;
+        var firstId = firstRow >= 0 && Grid.Rows[firstRow].Tag is T first ? Id(first) : (int?)null;
+        var horizontalOffset = Grid.HorizontalScrollingOffset;
+        DataGridViewRow? selection = null;
+        var restoredFirstRow = -1;
         Grid.Rows.Clear();
         _count.Text = $"({items.Count})";
         if (items.Count == 0 && string.IsNullOrWhiteSpace(term))
@@ -170,10 +237,20 @@ internal abstract class ListPage<T> : ShellPage where T : class
             {
                 var row = Grid.Rows[Grid.Rows.Add(Cells(item))];
                 row.Tag = item;
-                if (Id(item) == selectedId) Grid.CurrentCell = row.Cells[0];
+                var id = Id(item);
+                if (id == selectedId) selection = row;
+                if (id == firstId) restoredFirstRow = row.Index;
             }
         }
         Grid.Visible = items.Count > 0;
+        if (selection != null)
+        {
+            var column = selectedColumn >= 0 && Grid.Columns[selectedColumn].Visible
+                ? Grid.Columns[selectedColumn] : Grid.Columns.GetFirstColumn(DataGridViewElementStates.Visible);
+            if (column != null) Grid.CurrentCell = selection.Cells[column.Index];
+        }
+        if (restoredFirstRow >= 0) Grid.FirstDisplayedScrollingRowIndex = restoredFirstRow;
+        if (horizontalOffset > 0 && items.Count > 0) Grid.HorizontalScrollingOffset = horizontalOffset;
         UpdateActions();
     }
 

@@ -42,6 +42,21 @@ public class InventoryServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task Get_ShowsStockValuesAtCurrentPricesAndSignedUnitDifference()
+    {
+        var service = CreateService();
+        var id = await service.CreateAsync(Input(), 8, _staffId);
+        var part = await service.GetAsync(id);
+        Assert.Equal((804m, 1200m, 49.5m), (part.PurchaseValue, part.PotentialSellingValue, part.UnitPriceDifference));
+
+        await service.UpdateDetailsAsync(id, Input(selling: 90.125m), part.Version);
+        await service.StockInAsync(id, 2, null, _staffId);
+
+        part = await service.GetAsync(id);
+        Assert.Equal((1005m, 901.25m, -10.375m), (part.PurchaseValue, part.PotentialSellingValue, part.UnitPriceDifference));
+    }
+
+    [PostgresFact]
     public async Task Create_StoresThePart_AndRecordsTheOpeningBalanceAsAMovement()
     {
         var service = CreateService();
@@ -119,6 +134,33 @@ public class InventoryServiceTests(PostgresFixture fixture) : IAsyncLifetime
         var low = Assert.Single(await service.ListAsync(null, lowStockOnly: true));
         Assert.Equal(ram, low.Id);
         Assert.True(low.IsLowStock);
+    }
+
+    [PostgresFact]
+    public async Task Overview_FiltersStockStatusesAndSearch_WhileKeepingCatalogTotals()
+    {
+        var service = CreateService();
+        var outOfStock = await service.CreateAsync(Input(sku: "OUT", minStock: 0), 0, _staffId);
+        var below = await service.CreateAsync(Input(sku: "BELOW", category: "ملحقات", purchase: 8.250m), 1, _staffId);
+        var atMinimum = await service.CreateAsync(Input(sku: "AT", purchase: 2.125m), 2, _staffId);
+        var available = await service.CreateAsync(Input(sku: "ABOVE", purchase: 10.500m), 3, _staffId);
+
+        var all = await service.GetOverviewAsync(null, InventoryFilter.All);
+        Assert.Equal(4, all.Items.Count);
+        Assert.Equal(new InventorySummary(4, 44m, 2, 1), all.Summary);
+        Assert.Equal(StockStatus.OutOfStock, all.Items.Single(p => p.Id == outOfStock).Status);
+        Assert.Equal(StockStatus.Low, all.Items.Single(p => p.Id == below).Status);
+        Assert.Equal(StockStatus.Low, all.Items.Single(p => p.Id == atMinimum).Status);
+        Assert.Equal(StockStatus.Available, all.Items.Single(p => p.Id == available).Status);
+
+        Assert.Equal(new[] { below, atMinimum }, (await service.GetOverviewAsync(null, InventoryFilter.Low)).Items.Select(p => p.Id));
+        Assert.Equal(outOfStock, Assert.Single((await service.GetOverviewAsync(null, InventoryFilter.OutOfStock)).Items).Id);
+        Assert.Equal(available, Assert.Single((await service.GetOverviewAsync(null, InventoryFilter.Available)).Items).Id);
+        var category = await service.GetOverviewAsync("  ملحقات  ", InventoryFilter.Low);
+        Assert.Equal(below, Assert.Single(category.Items).Id);
+        Assert.Equal(all.Summary, category.Summary);
+        Assert.Empty((await service.GetOverviewAsync("above", InventoryFilter.Low)).Items);
+        Assert.Equal(available, Assert.Single((await service.GetOverviewAsync("above", InventoryFilter.Available)).Items).Id);
     }
 
     [PostgresFact]

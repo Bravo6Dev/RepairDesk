@@ -63,17 +63,16 @@ public class CustomerServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task Search_ReturnsDeviceCounts_OrderedByName()
+    public async Task Search_ReturnsOptionalAddresses_OrderedByName()
     {
         var service = CreateService();
-        var b = await service.CreateAsync(Input("بسام"));
+        var b = await service.CreateAsync(Input("بسام") with { Address = "طرابلس" });
         var a = await service.CreateAsync(Input("أنس"));
-        await CreateDeviceService().AddAsync(b, new DeviceInput(DeviceType.Desktop, "HP", "Elite", null, null));
 
         var list = await service.SearchAsync(null);
 
         Assert.Equal([a, b], list.Select(x => x.Id));
-        Assert.Equal([0, 1], list.Select(x => x.DeviceCount));
+        Assert.Equal([null, "طرابلس"], list.Select(x => x.Address));
     }
 
     [PostgresFact]

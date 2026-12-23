@@ -495,7 +495,7 @@
             <Paragraph>
               <TextRuns>
                 <TextRun>
-                  <Value>الفواتير غير المسددة</Value>
+                  <Value>الفواتير المستحقة</Value>
                   <Style>
                     <FontFamily>Tahoma</FontFamily>
                     <FontSize>18pt</FontSize>
@@ -608,7 +608,7 @@
                 <Paragraph>
                   <TextRuns>
                     <TextRun>
-                      <Value>رقم الإصلاح</Value>
+                      <Value>رقم أمر الصيانة</Value>
                       <Style>
                         <FontFamily>Tahoma</FontFamily>
                         <FontSize>9pt</FontSize>

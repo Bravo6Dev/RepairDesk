@@ -87,6 +87,29 @@ public class RepairPartsServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task ListMovements_ShowsRepairNumbersAndKeepsUnlinkedAdjustmentHistory()
+    {
+        var repairs = CreateService();
+        var id = await InProgressAsync(repairs);
+        var repairNumber = (await repairs.GetAsync(id)).RepairNumber;
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), TimeProvider.System);
+
+        await repairs.ConsumePartAsync(id, _partId, 2, _staffId, await VersionAsync(repairs, id));
+        await repairs.ReturnPartAsync(id, _partId, 1, _staffId, await VersionAsync(repairs, id));
+        await inventory.AdjustAsync(_partId, -1, "جرد المخزون", _staffId);
+
+        var movements = await inventory.ListMovementsAsync(_partId);
+        Assert.Equal(
+            [
+                (StockMovementType.Adjustment, null, "جرد المخزون"),
+                (StockMovementType.Return, repairNumber, null),
+                (StockMovementType.RepairConsumption, repairNumber, null),
+                (StockMovementType.StockIn, null, StockMovement.OpeningBalanceReason),
+            ],
+            movements.Select(m => (m.Type, m.RepairNumber, m.Reason)));
+    }
+
+    [PostgresFact]
     public async Task ConsumePart_RecordsUsageWithSnapshot_AndAPriceChangeLaterDoesNotAlterIt()
     {
         var service = CreateService();

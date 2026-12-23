@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using RepairDesk.DataAccess;
-using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
@@ -9,10 +8,6 @@ public static class ServiceSupport
 {
     /// <summary>PostgreSQL system column used as the optimistic-concurrency token of every versioned row.</summary>
     public const string VersionColumn = "xmin";
-
-    internal static IQueryable<RepairOrder> CompletedWithin(
-        this IQueryable<RepairOrder> repairs, (DateTime StartUtc, DateTime EndUtc) period) =>
-        repairs.Where(r => r.CompletedAt >= period.StartUtc && r.CompletedAt < period.EndUtc);
 
     /// <summary>Escapes <c>\</c>, <c>%</c> and <c>_</c> so user text is matched literally by <c>ILIKE ... ESCAPE '\'</c>.</summary>
     public static string EscapeLike(string value) =>

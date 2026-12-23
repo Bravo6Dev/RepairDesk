@@ -23,15 +23,25 @@ internal sealed class BillingTab : Panel
 
     private readonly Label _number = new() { AutoSize = true, Font = Theme.Type.PageTitle, UseMnemonic = false };
     private readonly Panel _badge = new() { Width = Theme.Sizes.BadgeWidth, Height = Theme.Sizes.ControlHeight };
+    private readonly Button _print = Buttons.Primary(Strings.PrintInvoice, OutlineIcons.Print);
+    private readonly Button _export = Buttons.Default(Strings.ReportExportPdf, Theme.Sizes.ButtonLong);
     private readonly Label _invoiceTotal = Figure();
     private readonly Label _paid = Figure();
     private readonly Label _outstanding = new() { AutoSize = true, Font = Theme.Type.Kpi, UseMnemonic = false };
+    private readonly Label _issuedLabor = Figure();
+    private readonly Label _issuedParts = Figure();
+    private readonly Label _issuedDiscount = Figure();
     private readonly DataGridView _lines = Grids.Create();
     private readonly DataGridView _payments = Grids.Create();
     private readonly Label _noPayments = new() { Text = Strings.NoPaymentsYet, AutoSize = true, ForeColor = Theme.Colors.TextSecondary };
-    private readonly Button _deliver = Buttons.Primary(Strings.DeliverDevice);
+    private readonly TextField _paymentAmount = TextField.Number(Strings.PaymentAmount, null);
+    private readonly PaymentDraft _paymentDraft = new();
+    private readonly Button _pay = Buttons.Primary(Strings.RecordPayment);
+    private readonly TableLayoutPanel _payment;
     private readonly Label _deliverHint = new() { Text = Strings.DeliverBlocked, AutoSize = true, ForeColor = Theme.Colors.Warning };
+    private readonly Button _deliver = Buttons.Primary(Strings.DeliverDevice);
     private readonly Control _issued;
+    private readonly Control _unavailable;
 
     private InvoicePreview? _data;
     private InvoiceDetail? _invoice;
@@ -57,12 +67,21 @@ internal sealed class BillingTab : Panel
         };
         _discount.Input.TextChanged += (_, _) =>
         {
-            ShowDiscountProblem();
             ShowTotals();
             DiscountChanged?.Invoke();
         };
         _reapprove.Click += (_, _) => ReapproveRequested?.Invoke();
         _deliver.Click += (_, _) => DeliverRequested?.Invoke();
+        _paymentAmount.Input.TextChanged += (_, _) => _paymentDraft.Text = _paymentAmount.Value;
+        _pay.Click += (_, _) => RequestPayment();
+        _print.Click += (_, _) => PrintRequested?.Invoke();
+        _export.Click += (_, _) => ExportRequested?.Invoke();
+        _paymentAmount.Input.KeyDown += (_, e) =>
+        {
+            if (e.KeyData != Keys.Enter) return;
+            e.SuppressKeyPress = true;
+            RequestPayment();
+        };
 
         var figures = ListControls.Row(Theme.Sizes.NavItem * 2, Labeled(Strings.LaborLine, _labor),
             Labeled(Strings.PartsTotal, _parts), Labeled(Strings.PreDiscountTotal, _subtotal));
@@ -70,22 +89,39 @@ internal sealed class BillingTab : Panel
         _preview = Stack(Title(Strings.InvoicePreviewTitle), figures, _previewLines, _discount,
             Labeled(Strings.InvoiceTotal, _total), alert);
 
-        var summary = ListControls.Row(Theme.Sizes.NavItem * 2, Labeled(Strings.InvoiceNumber, _number),
-            Wrap(_badge), Labeled(Strings.InvoiceTotal, _invoiceTotal), Labeled(Strings.PaidAmount, _paid),
-            Labeled(Strings.OutstandingAmount, _outstanding));
-        var delivery = ListControls.Row(Theme.Sizes.NavItem, _deliver, _deliverHint);
-        _issued = Stack(summary, delivery, Title(Strings.InvoiceLinesTitle), _lines,
+        var invoiceHeading = ListControls.Row(Theme.Sizes.PageHeader,
+            Labeled(Strings.InvoiceNumber, _number), Wrap(_badge), _print, _export);
+        var charges = ListControls.Row(Theme.Sizes.NavItem + Theme.Space.Sm,
+            Labeled(Strings.PartsTotal, _issuedParts), Labeled(Strings.LaborLine, _issuedLabor), Labeled(Strings.Discount, _issuedDiscount));
+        var summary = ListControls.Row(Theme.Sizes.NavItem + Theme.Space.Xl,
+            Labeled(Strings.InvoiceTotal, _invoiceTotal), Labeled(Strings.PaidAmount, _paid), Labeled(Strings.OutstandingAmount, _outstanding));
+        _paymentAmount.Margin = new Padding(0, 0, Theme.Space.Sm, 0);
+        _pay.Anchor = AnchorStyles.Top;
+        _pay.Margin = new Padding(0, Theme.Space.Xl, 0, 0);
+        _payment = ListControls.Row(Theme.Sizes.ControlHeight, _paymentAmount, _pay,
+            new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty });
+        _payment.ColumnStyles[0] = new ColumnStyle(SizeType.Absolute, Theme.Sizes.ButtonLong + Theme.Space.Xxxl);
+        _payment.AutoSize = true;
+        _payment.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _payment.RowStyles[0] = new RowStyle(SizeType.AutoSize);
+        var delivery = ListControls.Row(Theme.Sizes.ControlHeight, _deliver);
+        _issued = Stack(invoiceHeading, charges, summary, _payment, _deliverHint, delivery, Title(Strings.InvoiceLinesTitle), _lines,
             Title(Strings.PaymentsTitle), _payments, _noPayments);
-        Controls.AddRange([_issued, _preview]);
+        _unavailable = Stack(new Label
+        {
+            Text = Strings.ReportNoInvoice, Dock = DockStyle.Top, Height = Theme.Sizes.ControlHeight,
+            TextAlign = ContentAlignment.MiddleCenter, ForeColor = Theme.Colors.TextSecondary,
+        });
+        Controls.AddRange([_issued, _preview, _unavailable]);
     }
 
     /// <summary>Discount text changed (already validated); the page refreshes the header action.</summary>
     public event Action? DiscountChanged;
     public event Action? ReapproveRequested;
+    public event Action<decimal>? PaymentRequested;
     public event Action? DeliverRequested;
-
-    public InvoicePreview? Preview => _data;
-    public InvoiceDetail? Invoice => _invoice;
+    public event Action? PrintRequested;
+    public event Action? ExportRequested;
 
     /// <summary>The Discount to invoice, or null while the field is invalid or above the subtotal.</summary>
     public decimal? Discount => DiscountProblem() is null ? ParsedDiscount : null;
@@ -96,14 +132,53 @@ internal sealed class BillingTab : Panel
     /// <summary>True when the Discount is valid and still leaves the total above the latest approved amount.</summary>
     public bool NeedsReapproval => _invoice is null && _data is { } d && Discount is { } discount && d.NeedsReapproval(discount);
 
-    public void Show(InvoicePreview preview, InvoiceDetail? invoice)
+    public void Show(RepairStatus status, InvoicePreview? preview, InvoiceDetail? invoice)
     {
         _data = preview;
         _invoice = invoice;
-        _preview.Visible = invoice is null;
+        _preview.Visible = preview is not null && invoice is null;
         _issued.Visible = invoice is not null;
-        if (invoice is null) ShowPreview(preview);
-        else ShowInvoice(invoice);
+        _unavailable.Visible = preview is null && invoice is null;
+        var next = BillingFlow.Next(status, invoice);
+        _paymentDraft.Refresh(next == BillingAction.RecordPayment ? invoice!.Outstanding : null);
+        if (_paymentAmount.Value != _paymentDraft.Text) _paymentAmount.Input.Text = _paymentDraft.Text;
+        _paymentAmount.SetError(null);
+        if (invoice is not null) ShowInvoice(invoice, next);
+        else if (preview is not null) ShowPreview(preview);
+    }
+
+    public void FocusPayment()
+    {
+        ScrollControlIntoView(_payment);
+        _paymentAmount.Input.Focus();
+        _paymentAmount.Input.SelectAll();
+    }
+
+    public void ShowPaymentError(string message)
+    {
+        _paymentAmount.SetError(message);
+        _paymentAmount.Input.Focus();
+        ScrollControlIntoView(_payment);
+    }
+
+    public bool HasPaymentDraft => _paymentDraft.HasChanges;
+
+    public void ResetPaymentDraft()
+    {
+        _paymentDraft.Reset();
+        if (_paymentAmount.Value != _paymentDraft.Text) _paymentAmount.Input.Text = _paymentDraft.Text;
+        _paymentAmount.SetError(null);
+    }
+
+    private void RequestPayment()
+    {
+        if (!_payment.Enabled || !_payment.Visible) return;
+        if (!Format.TryParseMoney(_paymentAmount.Value, out var amount) || amount <= 0)
+        {
+            ShowPaymentError(Strings.InvalidPaymentAmount);
+            return;
+        }
+        PaymentRequested?.Invoke(amount);
     }
 
     private void ShowPreview(InvoicePreview p)
@@ -111,7 +186,7 @@ internal sealed class BillingTab : Panel
         _previewLines.Rows.Clear();
         foreach (var l in p.Lines) _previewLines.Rows.Add(l.PartName, l.Sku, l.Quantity, Format.Money(l.UnitPrice), Format.Money(l.LineTotal));
         _previewLines.ClearSelection();
-        _previewLines.Height = GridHeight(_previewLines, p.Lines.Count);
+        _previewLines.Height = GridHeight(p.Lines.Count);
         _labor.Text = Format.Total(p.LaborAmount);
         _parts.Text = Format.Total(p.PartsTotal);
         _subtotal.Text = Format.Total(p.Subtotal);
@@ -130,34 +205,32 @@ internal sealed class BillingTab : Panel
         if (reapproval) _warning.Text = string.Format(Strings.ReapprovalNeeded, Format.Total(p.LatestApprovedAmount!.Value));
     }
 
-    private void ShowInvoice(InvoiceDetail i)
+    private void ShowInvoice(InvoiceDetail i, BillingAction next)
     {
         _number.Text = i.InvoiceNumber;
+        _badge.AccessibleName = Strings.PaymentStatusName(i.PaymentStatus);
         _badge.Invalidate();
+        _issuedLabor.Text = Format.Total(i.LaborAmount);
+        _issuedParts.Text = Format.Total(i.Subtotal - i.LaborAmount);
+        _issuedDiscount.Text = Format.Total(i.Discount);
         _invoiceTotal.Text = Format.Total(i.Total);
         _paid.Text = Format.Total(i.PaidAmount);
         _outstanding.Text = Format.Total(i.Outstanding);
-        _outstanding.ForeColor = i.PaymentStatus switch
-        {
-            InvoicePaymentStatus.Unpaid => Theme.Colors.Error,
-            InvoicePaymentStatus.PartiallyPaid => Theme.Colors.Warning,
-            _ => Theme.Colors.Success,
-        };
+        _outstanding.ForeColor = StatusBadge.Payment(i.PaymentStatus).Ink;
         _lines.Rows.Clear();
         foreach (var l in i.Lines) _lines.Rows.Add(l.PartName, l.Sku, l.Quantity, Format.Money(l.UnitPrice), Format.Money(l.LineTotal));
         _lines.ClearSelection();
-        _lines.Height = GridHeight(_lines, i.Lines.Count);
+        _lines.Height = GridHeight(i.Lines.Count);
         _payments.Rows.Clear();
         foreach (var p in i.Payments)
             _payments.Rows.Add(Format.Date(p.PaidAtUtc.ToLocalTime(), true), Format.Money(p.Amount), p.StaffDisplayName);
         _payments.ClearSelection();
         _payments.Visible = i.Payments.Count > 0;
         _noPayments.Visible = i.Payments.Count == 0;
-        _payments.Height = GridHeight(_payments, i.Payments.Count);
-        var delivered = _data?.Status == RepairStatus.Delivered;
-        _deliver.Parent!.Visible = !delivered;
-        _deliver.Enabled = i.Outstanding == 0;
-        _deliverHint.Visible = i.Outstanding > 0;
+        _payments.Height = GridHeight(i.Payments.Count);
+        _payment.Visible = next == BillingAction.RecordPayment;
+        _deliverHint.Visible = next == BillingAction.RecordPayment;
+        _deliver.Parent!.Visible = next == BillingAction.Deliver;
     }
 
     /// <summary>The message under the Discount field for the current text, or null when it is acceptable.</summary>
@@ -170,7 +243,7 @@ internal sealed class BillingTab : Panel
 
     private void ShowDiscountProblem() => _discount.SetError(DiscountProblem());
 
-    private int GridHeight(Control grid, int rows) =>
+    private int GridHeight(int rows) =>
         Theme.Scale(this, Theme.Sizes.GridHeader + Math.Max(1, Math.Min(rows, 8)) * Theme.Sizes.GridRow + 2);
 
     private static Label Figure() => new() { AutoSize = true, Font = Theme.Type.SectionTitle, UseMnemonic = false };

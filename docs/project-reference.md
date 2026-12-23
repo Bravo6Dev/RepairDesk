@@ -14,6 +14,10 @@ Staff can view and edit only their own Staff Account in Settings.
 
 Email, application preferences and center-wide settings are outside this page's scope.
 
+### Navigation
+
+The right sidebar opens Dashboard, Receive Device, Repair Orders, Customers, Inventory, Technicians and Reports in that order. The staff profile groups Settings, logout and the sidebar collapse control. Returning from a detail page restores the list's search, filters, selection and scroll position.
+
 ## 3. Modules and information
 
 ### Customers
@@ -23,9 +27,11 @@ Full name and phone required; email, address and notes optional; creation timest
 Belong to one customer; device type, brand and model required; serial number and notes optional. Types cover computers and peripherals (Desktop, Laptop, Monitor, Printer, Other are the initial examples). Device can have many repairs over time, but at most one active repair at any given time. Prevent deletion that destroys repair history.
 
 ### Technicians
-Full name, phone, specialization required. No `IsActive` property. One technician per repair; may be unassigned initially but must be assigned before repair begins. Prevent deleting technicians with associated repair records. View assigned, active and completed work and average repair duration.
+Full name, phone, specialization required. No `IsActive` property. One technician per repair; may be unassigned initially but must be assigned before repair begins. Prevent deleting technicians with associated repair records. The technician list shows active orders and completions this month. The technician page shows assigned orders and weekly completions for the current month. Technician active orders are assigned orders in Received, Diagnosing, AwaitingApproval or InProgress. The center-wide Active Repair count also includes Completed orders until delivery.
 
 ### Repair orders
+
+Reception opens as a full page. Staff can find an existing customer and pick one of their devices, or register a new customer or device in the same flow. Opening reception from a customer's device pre-fills those selections.
 Unique generated order number, device, optional initial technician, reported issue, diagnosis, estimated cost, labor cost, status, received/completed/delivered timestamps, notes. Keep status history and customer approval evidence. Reported issue is required free text describing the customer's complaint. Diagnosis is nullable free text initially, required before awaiting approval; no separate fault catalog. A 2,000-character issue limit was suggested and can be adopted or documented otherwise. Estimated cost is the overall quote approved by the customer, not an invoice line. Labor cost is the actual service charge excluding parts. Actual cost is labor plus consumed parts at their saved selling prices, less applicable discount. Costs use decimal.
 
 ## 4. Repair lifecycle
@@ -59,22 +65,20 @@ Link used parts to repair orders through explicit usage records containing quant
 One invoice per repair, issued after repair completion. Invoice includes labor, consumed parts and optional discount. Preserve finalized amounts and line details so subsequent catalog changes cannot alter invoice history. Calculate subtotal = labor + sum(quantity × saved unit selling price); total = subtotal − discount; outstanding = total − sum(payments). Discount cannot exceed subtotal; no negative monetary totals. Support full or partial payment with timestamp and amount; payment must be positive and cannot exceed outstanding balance. Payment status is Unpaid, PartiallyPaid or Paid (zero-total invoice is settled). No delivery until invoice exists and outstanding balance is zero. No edits to finalized financial records that invalidate historical payments; refunds/credit notes are out of scope. Exact invoice number format and optional payment method are delegated choices.
 
 ## 7. Dashboard and reports
-Dashboard shows active repairs, repairs completed during current month, collected revenue during month, low-stock count, repair status distribution, and monthly revenue trend. Revenue means actual payments collected, not merely invoices issued. Use real EF Core/LINQ data, not hardcoded metrics. Define date boundaries consistently and distinguish completed work from delivered work.
+The dashboard shows Active Repairs, Awaiting Approval, In Progress and Ready for Delivery. Each count opens its matching orders filter. A delivered-devices chart shows the last seven days or the months of the current year, including zero-count periods. The dashboard also shows the latest five orders. Dashboard and reports use live database queries and Africa/Tripoli date boundaries.
 
 Report requirements (Arabic RTL and date/filter options where meaningful):
 
 | Report | Data / expected LINQ demonstration |
 |---|---|
-| Repair invoice | Customer/device/order and itemized labor/parts, discount, totals; projection and Sum |
 | Revenue by period | Payment dates, totals and time grouping; Where, GroupBy, Sum |
-| Technician performance | Assigned/completed counts and average repair duration; GroupBy, Count, Average |
-| Repairs by status | Status breakdown and optional date filters; Where, GroupBy |
-| Most-used parts | Net used quantities, sorted descending; GroupBy, Sum, OrderByDescending |
-| Low stock | Available quantity at/below threshold; Where, OrderBy |
-| Customer repair history | Devices and related repair history; Where, Select/SelectMany |
 | Outstanding invoices | Invoice totals, collected amounts, remaining balance; Where, Sum |
+| Customer Activity | Search by customer name with alef variants normalized. Show the selected customer's invoices, count, total paid and outstanding balance. Select individual invoices or all for output. |
+| Technician performance | Active orders received in the period, completions and deliveries by their own dates; GroupBy, Count |
+| Most-used parts | Net used quantities and value at saved selling prices; GroupBy, Sum, OrderByDescending |
+| Low stock | Available quantity at/below threshold; Where, OrderBy |
 
-Keep report query DTOs and services independent of rendering. The instructor approved RDLC. Outstanding Invoices is the first report with a printable preview. See [the reporting decision](adr/0003-rdlc-reporting.md).
+All six reports and issued repair invoices support preview, printing and PDF export with embedded RDLC layouts in Arabic A4 portrait. The billing tab and Customer Activity share the itemized invoice layout. Each invoice starts on a new page when printing or exporting a batch. Query DTOs and services stay independent of rendering. See [the reporting decision](adr/0003-rdlc-reporting.md).
 
 ## 8. Conceptual relationships (not final schema)
 - Customer 1 → many Devices; Device 1 → many RepairOrders.

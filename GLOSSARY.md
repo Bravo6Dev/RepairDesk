@@ -14,6 +14,9 @@ _Avoid_: Ticket, job, case
 A Repair Order not yet Delivered or Cancelled. Completed but undelivered still counts. A Device has at most one.
 _Avoid_: Open repair, pending repair
 
+**Technician Active Orders**:
+Assigned Repair Orders in Received, Diagnosing, AwaitingApproval or InProgress. The technician count stops at Completion. The center's Active Repair count includes Completed orders until Delivery.
+
 **Reported Issue**:
 The customer's complaint in free text, recorded at reception.
 _Avoid_: Fault, problem description
@@ -74,6 +77,9 @@ A positive amount collected against an Invoice at a point in time; never exceeds
 **Outstanding Balance**:
 Invoice total minus the sum of Payments.
 _Avoid_: Remaining, debt
+
+**Customer Activity (حركة الزبائن)**:
+The report that finds a Customer by name and shows their Invoices, total paid and total Outstanding Balance. Staff can select individual Invoices or all of them for printing or PDF export.
 
 **Delivery**:
 Handing the Device back to the customer; allowed only once an Invoice exists and the Outstanding Balance is zero.

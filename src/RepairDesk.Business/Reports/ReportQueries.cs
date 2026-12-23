@@ -5,47 +5,65 @@ using RepairDesk.DataAccess.Entities;
 namespace RepairDesk.Business;
 
 /// <summary>
-/// The eight reports as plain DTOs, independent of any rendering engine. Dates are Africa/Tripoli calendar days, inclusive on
+/// Reports as plain DTOs, independent of any rendering engine. Dates are Africa/Tripoli calendar days, inclusive on
 /// both ends and converted to half-open UTC ranges; a null bound is open. Read-only, no tracking.
 /// </summary>
 public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
 {
+    /// <summary>Finds customers by name with alef variants treated alike. Blank searches return no matches.</summary>
+    public async Task<IReadOnlyList<CustomerActivityMatch>> SearchCustomerActivityAsync(
+        string? name, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return [];
+        }
+
+        var normalizedName = name.Trim().Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا');
+        var pattern = $"%{ServiceSupport.EscapeLike(normalizedName)}%";
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Customers.AsNoTracking()
+            .Where(c => EF.Functions.ILike(
+                c.FullName.Replace("أ", "ا").Replace("إ", "ا").Replace("آ", "ا"), pattern, "\\"))
+            .OrderBy(c => c.FullName).ThenBy(c => c.Phone).ThenBy(c => c.Id)
+            .Select(c => new CustomerActivityMatch(c.Id, c.FullName, c.Phone,
+                context.Invoices.Count(i => i.RepairOrder.Device.CustomerId == c.Id), c.Address))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>All invoices for the selected customer, newest first.</summary>
+    public async Task<CustomerActivityReport> CustomerActivityAsync(
+        int customerId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var invoices = await ProjectInvoices(context, context.Invoices
+                .Where(i => i.RepairOrder.Device.CustomerId == customerId)
+                .OrderByDescending(i => i.IssuedAt).ThenByDescending(i => i.Id))
+            .ToListAsync(cancellationToken);
+        return new CustomerActivityReport(invoices);
+    }
+
     /// <summary>Itemized invoice of a repair, or null when the repair has no invoice.</summary>
     public async Task<RepairInvoiceReport?> RepairInvoiceAsync(int repairId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var head = await context.Invoices.AsNoTracking()
-            .Where(i => i.RepairOrderId == repairId)
-            .Select(i => new
-            {
-                i.Id, i.InvoiceNumber, i.RepairOrderId, RepairNumber = i.RepairOrder.RepairNumber,
-                CustomerName = i.RepairOrder.Device.Customer.FullName,
-                CustomerPhone = i.RepairOrder.Device.Customer.Phone,
-                DeviceName = i.RepairOrder.Device.Brand + " " + i.RepairOrder.Device.Model,
-                i.IssuedAt, i.LaborAmount, i.Subtotal, i.Discount, i.Total, i.PaidAmount,
-            })
+        return await ProjectInvoices(context, context.Invoices.Where(i => i.RepairOrderId == repairId))
             .SingleOrDefaultAsync(cancellationToken);
-        if (head is null)
-        {
-            return null;
-        }
-
-        var lines = await context.InvoiceLines.AsNoTracking()
-            .Where(l => l.InvoiceId == head.Id)
-            .OrderBy(l => l.Id)
-            .Select(l => new InvoiceLineItem(l.PartName, l.Sku, l.Quantity, l.UnitPrice, l.LineTotal))
-            .ToListAsync(cancellationToken);
-        var payments = await context.Payments.AsNoTracking()
-            .Where(p => p.InvoiceId == head.Id)
-            .OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
-            .Select(p => new InvoicePaymentItem(
-                p.Amount, p.PaidAt, context.StaffAccounts.Where(s => s.Id == p.StaffAccountId).Select(s => s.DisplayName).Single()))
-            .ToListAsync(cancellationToken);
-
-        return new RepairInvoiceReport(
-            head.Id, head.InvoiceNumber, head.RepairOrderId, head.RepairNumber, head.CustomerName, head.CustomerPhone, head.DeviceName,
-            head.IssuedAt, head.LaborAmount, head.Subtotal, head.Discount, head.Total, head.PaidAmount, lines, payments);
     }
+
+    private static IQueryable<RepairInvoiceReport> ProjectInvoices(RepairDbContext context, IQueryable<Invoice> invoices) =>
+        invoices.AsNoTracking().AsSingleQuery()
+            .Select(i => new RepairInvoiceReport(
+                i.Id, i.InvoiceNumber, i.RepairOrderId, i.RepairOrder.RepairNumber,
+                i.RepairOrder.Device.Customer.FullName, i.RepairOrder.Device.Customer.Phone,
+                i.RepairOrder.Device.Brand + " " + i.RepairOrder.Device.Model,
+                context.Technicians.Where(t => t.Id == i.RepairOrder.TechnicianId).Select(t => t.FullName).FirstOrDefault(),
+                i.IssuedAt, i.LaborAmount, i.Subtotal, i.Discount, i.Total, i.PaidAmount,
+                i.Lines.OrderBy(l => l.Id)
+                    .Select(l => new InvoiceLineItem(l.PartName, l.Sku, l.Quantity, l.UnitPrice, l.LineTotal)).ToList(),
+                i.Payments.OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
+                    .Select(p => new InvoicePaymentItem(p.Amount, p.PaidAt,
+                        context.StaffAccounts.Where(s => s.Id == p.StaffAccountId).Select(s => s.DisplayName).Single())).ToList()));
 
     /// <summary>Payments collected in the range, grouped by Tripoli day or month; periods without payments are omitted.</summary>
     public async Task<RevenueReport> RevenueByPeriodAsync(
@@ -74,27 +92,16 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         var (start, end) = OpenBounds(from, to);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
+        var queuedOrders = context.RepairOrders.InTechnicianQueue();
         var technicians = await context.Technicians.AsNoTracking()
-            .Select(t => new { t.Id, t.FullName })
-            .ToListAsync(cancellationToken);
-        var repairs = await context.RepairOrders.AsNoTracking()
-            .Where(r => r.TechnicianId != null)
-            .Where(r => (r.ReceivedAt >= start && r.ReceivedAt < end) || (r.CompletedAt >= start && r.CompletedAt < end))
-            .Select(r => new { TechnicianId = r.TechnicianId!.Value, r.ReceivedAt, r.CompletedAt })
+            .Select(t => new TechnicianPerformanceRow(t.Id, t.FullName,
+                queuedOrders.Count(r => r.TechnicianId == t.Id && r.ReceivedAt >= start && r.ReceivedAt < end),
+                context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.CompletedAt >= start && r.CompletedAt < end),
+                context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.DeliveredAt >= start && r.DeliveredAt < end)))
             .ToListAsync(cancellationToken);
 
         return technicians
-            .Select(t =>
-            {
-                var mine = repairs.Where(r => r.TechnicianId == t.Id).ToList();
-                var completed = mine.Where(r => r.CompletedAt >= start && r.CompletedAt < end).ToList();
-                TimeSpan? average = completed.Count == 0
-                    ? null
-                    : TimeSpan.FromTicks((long)completed.Average(r => (r.CompletedAt!.Value - r.ReceivedAt).Ticks));
-                return new TechnicianPerformanceRow(
-                    t.Id, t.FullName, mine.Count(r => r.ReceivedAt >= start && r.ReceivedAt < end), completed.Count, average);
-            })
-            .OrderByDescending(r => r.Completed).ThenBy(r => r.TechnicianName, StringComparer.Ordinal)
+            .OrderByDescending(r => r.Completed).ThenBy(r => r.TechnicianName, StringComparer.Ordinal).ThenBy(r => r.TechnicianId)
             .ToList();
     }
 
@@ -114,11 +121,12 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
     }
 
     /// <summary>
-    /// Net quantity used (consumed minus returned) per part from the stock movements dated in the range, largest first.
-    /// Parts with no net use are omitted. <paramref name="top"/> caps the row count.
+    /// Net quantity and value per part from the stock movements dated in the range, largest quantity first.
+    /// Consumption adds and returns subtract value at the linked usage's saved selling price.
+    /// Parts with no net use are omitted.
     /// </summary>
     public async Task<IReadOnlyList<MostUsedPartRow>> MostUsedPartsAsync(
-        DateOnly? from, DateOnly? to, int top, CancellationToken cancellationToken = default)
+        DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default)
     {
         var (start, end) = OpenBounds(from, to);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -126,13 +134,17 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             .Where(m => (m.Type == StockMovementType.RepairConsumption || m.Type == StockMovementType.Return)
                         && m.CreatedAt >= start && m.CreatedAt < end)
             .GroupBy(m => m.SparePartId)
-            .Select(g => new { SparePartId = g.Key, Net = -g.Sum(m => m.QuantityDelta) })
+            .Select(g => new
+            {
+                SparePartId = g.Key,
+                Net = -g.Sum(m => m.QuantityDelta),
+                NetValue = -g.Sum(m => m.QuantityDelta * (decimal?)m.RepairPart!.UnitSellingPrice) ?? 0m,
+            })
             .Where(g => g.Net > 0)
-            .Join(context.SpareParts, g => g.SparePartId, p => p.Id, (g, p) => new { p.Id, p.Name, p.Sku, g.Net })
+            .Join(context.SpareParts, g => g.SparePartId, p => p.Id, (g, p) => new { p.Id, p.Name, p.Sku, g.Net, g.NetValue })
             .OrderByDescending(r => r.Net).ThenBy(r => r.Name)
-            .Take(Math.Max(top, 0))
             .ToListAsync(cancellationToken);
-        return rows.Select(r => new MostUsedPartRow(r.Id, r.Name, r.Sku, r.Net)).ToList();
+        return rows.Select(r => new MostUsedPartRow(r.Id, r.Name, r.Sku, r.Net, r.NetValue)).ToList();
     }
 
     /// <summary>Parts at or below their minimum, emptiest first.</summary>

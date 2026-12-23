@@ -17,10 +17,19 @@ internal class ShellPage : UserControl
 
     protected void BindListShortcuts(TextBox search, DataGridView grid, AntdUI.Button create, AntdUI.Button open)
     {
+        BindListShortcuts(search, grid, create, () =>
+        {
+            if (open.Enabled && open.Visible) open.PerformClick();
+        });
+        _tips.SetToolTip(open, $"{open.Text} ({Keys.Enter})");
+    }
+
+    protected void BindListShortcuts(TextBox search, DataGridView grid, AntdUI.Button create, Action open)
+    {
         _shortcuts[Keys.Control | Keys.F] = () => { search.Focus(); search.SelectAll(); };
         _tips.SetToolTip(search, "Ctrl+F");
         Bind(Keys.Control | Keys.N, create);
-        Bind(Keys.Enter, open);
+        _shortcuts[Keys.Enter] = open;
 
         // A grid can consume Enter and Delete as input keys before the form sees a command.
         grid.KeyDown += (_, e) =>
@@ -57,6 +66,8 @@ internal class ShellPage : UserControl
 
     public virtual bool IsWriting => false;
     protected virtual bool HasUnsavedChanges => false;
+    /// <summary>False when the changes must be committed by their own button, so leaving only offers to discard them.</summary>
+    protected virtual bool CanSaveChanges => true;
     protected virtual Task<bool> SaveChangesAsync() => Task.FromResult(false);
     protected virtual void DiscardChanges() { }
 
@@ -68,15 +79,17 @@ internal class ShellPage : UserControl
         var save = new TaskDialogButton(Strings.Save);
         var discard = new TaskDialogButton(Strings.Discard);
         var stay = new TaskDialogButton(Strings.Stay);
-        var choice = TaskDialog.ShowDialog(this, new TaskDialogPage
+        var page = new TaskDialogPage
         {
             Caption = Strings.AppTitle,
             Heading = Strings.UnsavedChanges,
             RightToLeftLayout = true,
             AllowCancel = true,
-            Buttons = { save, discard, stay },
+            Buttons = { discard, stay },
             DefaultButton = stay,
-        });
+        };
+        if (CanSaveChanges) page.Buttons.Insert(0, save);
+        var choice = TaskDialog.ShowDialog(this, page);
         if (choice == discard)
         {
             // A pushed page can later return to this instance.

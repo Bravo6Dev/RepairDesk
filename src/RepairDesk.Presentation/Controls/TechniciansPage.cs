@@ -8,38 +8,77 @@ namespace RepairDesk.Presentation.Controls;
 internal sealed class TechniciansPage : ListPage<TechnicianListItem>
 {
     private readonly TechnicianService _technicians;
+    private readonly Label _technicianCount = MetricCard.Value();
+    private readonly Label _activeCount = MetricCard.Value();
+    private readonly Label _completedCount = MetricCard.Value();
 
-    public TechniciansPage(TechnicianService technicians)
-        : this(technicians, Buttons.Default(Strings.Edit), Buttons.DangerText(Strings.Delete)) { }
+    public TechniciansPage(TechnicianService technicians, Action<TechnicianListItem> open)
+        : this(technicians, open, Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete),
+            Grids.OpenArrow(Strings.TechnicianDetails)) { }
 
-    private TechniciansPage(TechnicianService technicians, Button edit, Button delete)
-        : base(Strings.TechniciansTitle, Strings.TechnicianSearchHint, Strings.TechnicianNew, Strings.NoTechnicians, edit, delete)
+    private TechniciansPage(TechnicianService technicians, Action<TechnicianListItem> open, Button edit, Button delete,
+        DataGridViewLinkColumn details)
+        : base(Strings.TechniciansTitle, Strings.TechnicianSearchHint, Strings.TechnicianNew, Strings.NoTechnicians,
+            filter: null, actions: [edit, delete], rowAction: (details, open),
+            subtitle: Strings.TechniciansSubtitle, listTitle: Strings.TechnicianTeam)
     {
         _technicians = technicians;
-        Grid.Columns.AddRange(
-            Grids.Column("name", Strings.FullName, 2),
-            Grids.Column("phone", Strings.Phone, 1.4f),
-            Grids.Column("specialization", Strings.Specialization, 1.6f, priority: 1),
-            Grids.Number("active", Strings.ActiveCount),
-            Grids.Number("completed", Strings.CompletedCount),
-            Grids.Number("average", Strings.AverageDuration, 1.8f));
+        var name = Grids.Column("name", Strings.TechnicianName, 1.65f);
+        name.DefaultCellStyle.Font = Theme.Type.Emphasis;
+        var active = Grids.Number("active", Strings.TechnicianActiveColumn);
+        active.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        var completed = Grids.Number("completed", Strings.TechnicianMonthlyCompletions, 1.45f);
+        completed.DefaultCellStyle.Font = Theme.Type.Emphasis;
+        completed.DefaultCellStyle.Alignment = completed.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        Grid.Columns.AddRange(name, Grids.Column("phone", Strings.Phone, 1.35f),
+            Grids.Column("specialization", Strings.Specialization, 1.8f), active, completed, details);
+
+        var cards = ListControls.Row(148,
+            MetricCard.Create(Strings.TechnicianCount, Strings.RegisteredTechnicians, _technicianCount,
+                OutlineIcons.Customers, Theme.Colors.Brown, Theme.Colors.BrownTint),
+            MetricCard.Create(Strings.ActiveRepairsCard, Strings.AssignedToTechnicians, _activeCount,
+                OutlineIcons.Repair, Theme.Colors.Info, Theme.Colors.InfoTint),
+            MetricCard.Create(Strings.TechnicianCompletions, Strings.TechnicianCompletionPeriod, _completedCount,
+                OutlineIcons.Completed,
+                Theme.Colors.Success, Theme.Colors.SuccessTint));
+        AddHeaderRow(cards);
+        ShowCounts(null);
         Bind(Keys.Delete, delete);
         CreateButton.Click += (_, _) => Edit(null);
         edit.Click += (_, _) => Edit(Selected);
         delete.Click += (_, _) => Delete();
     }
 
-    protected override Task<IReadOnlyList<TechnicianListItem>> LoadItemsAsync(string term, CancellationToken token)
-        => _technicians.ListAsync(term, token);
+    protected override async Task<ListResult> LoadItemsAsync(string term, CancellationToken token)
+    {
+        var workload = await _technicians.GetWorkloadAsync(term, token);
+        return new(workload.Items, () => ShowCounts(workload));
+    }
+
+    protected override void ShowLoadFailure(string error)
+    {
+        ShowCounts(null);
+        base.ShowLoadFailure(error);
+    }
+
+    private void ShowCounts(TechnicianWorkload? workload)
+    {
+        _technicianCount.Text = workload?.TechnicianCount.ToString() ?? "—";
+        _activeCount.Text = workload?.ActiveCount.ToString() ?? "—";
+        _completedCount.Text = workload?.CompletedThisMonth.ToString() ?? "—";
+    }
 
     protected override int Id(TechnicianListItem item) => item.Id;
+
     protected override object[] Cells(TechnicianListItem item) =>
-        [item.FullName, item.Phone, item.Specialization, item.ActiveCount, item.CompletedCount,
-            Strings.AverageDurationText(item.AverageDuration)];
+        [item.FullName, item.Phone, item.Specialization,
+            new StatusBadge($"{item.ActiveCount} {Strings.TechnicianOrdersUnit}", Theme.Colors.Info, Theme.Colors.InfoTint),
+            item.CompletedThisMonth];
 
     private void Edit(TechnicianListItem? item)
     {
-        using var form = new TechnicianEditForm(_technicians, item);
+        using var form = new TechnicianEditForm(_technicians, item == null ? null :
+            new(item.Id, item.FullName, item.Phone, item.Specialization, item.AssignedCount, item.Version));
         if (form.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
     }
 
