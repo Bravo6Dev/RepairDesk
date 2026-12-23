@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using RepairDesk.Business;
-using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Tests.Integration;
 
@@ -12,28 +11,50 @@ public class MigrationTests
     public async Task StaffProfilePhoto_MigratesExistingAccountsWithNoPhoto()
     {
         const string previousMigration = "20261219134510_StaffPhoneSignIn";
+        const string photoMigration = "20261219214851_StaffProfilePhoto";
         await using var database = await TestDatabase.CreateAsync(migrate: false);
         await using var context = database.CreateContext();
         var migrator = context.GetService<IMigrator>();
         await migrator.MigrateAsync(previousMigration);
-
-        const string password = "test-password";
-        var legacy = StaffAccount.Create("سالم", "0910000001", password, new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
-        await context.Database.ExecuteSqlInterpolatedAsync($"""
+        await context.Database.ExecuteSqlRawAsync("""
             INSERT INTO staff_accounts (phone_number, display_name, password_hash, password_salt, iterations, created_at)
-            VALUES ({legacy.PhoneNumber}, {legacy.DisplayName}, {legacy.PasswordHash}, {legacy.PasswordSalt}, {legacy.Iterations}, {legacy.CreatedAt})
+            VALUES ('0910000001', 'سالم', decode('00', 'hex'), decode('00', 'hex'), 1, now())
+            """);
+
+        await migrator.MigrateAsync(photoMigration);
+        await migrator.MigrateAsync(previousMigration);
+        await migrator.MigrateAsync(photoMigration);
+
+        var withoutPhoto = await context.Database
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM staff_accounts WHERE profile_photo IS NULL")
+            .SingleAsync();
+        Assert.Equal(1, withoutPhoto);
+    }
+
+    [PostgresFact]
+    public async Task BcryptPasswordHash_ClearsPbkdf2AccountsAndAllowsFreshSetup()
+    {
+        await using var database = await TestDatabase.CreateAsync(migrate: false);
+        await using var context = database.CreateContext();
+        var migrator = context.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261219214851_StaffProfilePhoto");
+        await context.Database.ExecuteSqlRawAsync("""
+            INSERT INTO staff_accounts (phone_number, display_name, password_hash, password_salt, iterations, created_at)
+            VALUES ('0910000001', 'legacy', decode('00', 'hex'), decode('00', 'hex'), 1, now())
             """);
 
         await migrator.MigrateAsync();
-        await migrator.MigrateAsync(previousMigration);
+        await migrator.MigrateAsync("20261219214851_StaffProfilePhoto");
         await migrator.MigrateAsync();
 
+        var hashColumnType = await context.Database
+            .SqlQuery<string>($"SELECT data_type AS \"Value\" FROM information_schema.columns WHERE table_name = 'staff_accounts' AND column_name = 'password_hash'")
+            .SingleAsync();
+        Assert.Equal("text", hashColumnType);
+        Assert.Empty(await context.StaffAccounts.ToListAsync());
         var auth = new AuthService(database.CreateContextFactory(), TimeProvider.System);
-        var profile = await auth.GetProfileAsync(await auth.LoginAsync(legacy.PhoneNumber, password));
-        Assert.Equal(legacy.DisplayName, profile.Session.DisplayName);
-        Assert.Equal(legacy.PhoneNumber, profile.PhoneNumber);
-        Assert.Equal(legacy.CreatedAt, profile.CreatedAt);
-        Assert.Null(profile.Photo);
+        var first = await auth.CreateFirstAccountAsync("New Staff", "0910000001", "test-password", "test-password");
+        Assert.Equal(first, await auth.LoginAsync("0910000001", "test-password"));
     }
 
     [PostgresFact]

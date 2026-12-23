@@ -23,7 +23,7 @@ Business owns services, DTOs, `BusinessRuleException` (Arabic message) and DB-er
 
 | Table | Key columns and constraints |
 |---|---|
-| `staff_accounts` | display_name, phone_number (unique local Libyan mobile), password_hash, password_salt, iterations, created_at |
+| `staff_accounts` | display_name, phone_number (unique local Libyan mobile), password_hash (BCrypt), created_at |
 | `customers` | full_name, phone (index), email, address, notes, created_at; xmin |
 | `devices` | customer_id FK Restrict, type (enum), brand, model, serial_number (index), notes; xmin |
 | `technicians` | full_name, phone, specialization; xmin |
@@ -72,7 +72,7 @@ Business services (each opens a context, loads roots, calls entity methods, save
 1. SDK installed is 11.0.101; project targets net10.0. A `global.json` pin to a 10.x SDK is added if one is installed, otherwise the build is verified under 11 with `net10.0` targets and this is documented.
 2. Npgsql EF Core 10 package version and its `xmin` mapping API are verified in slice 0 before anything depends on them.
 3. The RTL experiments are archived in `rtl-spike.md`. The current shell uses native navigation with AntdUI SVG icons. See `ui-redesign-spec.md` and `rtl-smoke-results.md` for current choices and verification.
-4. Reporting engine stays uninstalled. `ReportQueries` return DTOs only.
+4. Presentation uses the approved RDLC engine for printable reports. `ReportQueries` return DTOs only. See [the reporting decision](adr/0003-rdlc-reporting.md).
 5. Delivery of a zero-total invoice needs no payment.
 6. Repair status values are stored as English identifiers and shown in Arabic through a display mapping in Presentation.
 

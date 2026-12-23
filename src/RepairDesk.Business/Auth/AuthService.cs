@@ -10,7 +10,7 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
     private const long FirstAccountLockKey = 0x5245504149524445; // arbitrary app-specific advisory lock id
 
     // Verified against when the phone number is unknown to keep password verification work consistent.
-    private static readonly PasswordHashResult DummyHash = PasswordHasher.Hash("dummy-password");
+    private static readonly string DummyHash = PasswordHasher.Hash("dummy-password");
 
     public async Task<bool> HasAnyAccountAsync(CancellationToken cancellationToken = default)
     {
@@ -77,7 +77,7 @@ public class AuthService(IDbContextFactory<RepairDbContext> contextFactory, Time
 
         if (account is null)
         {
-            PasswordHasher.Verify(password ?? string.Empty, DummyHash.Hash, DummyHash.Salt, DummyHash.Iterations);
+            PasswordHasher.Verify(password ?? string.Empty, DummyHash);
             throw new BusinessRuleException(Messages.InvalidCredentials);
         }
 
