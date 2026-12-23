@@ -167,7 +167,8 @@ internal static class Strings
     public const string ReceiveForRepair = "استلام للإصلاح";
     public const string PickCustomerAndDevice = "اختر العميل والجهاز أولًا.";
     public const string NoTechnicianAssigned = "غير معيّن";
-    public const string RepairDetailsTitle = "أمر الإصلاح";
+    public const string RepairOrderHeading = "أمر الصيانة";
+    public const string RepairDetailsTitle = "تفاصيل أمر الصيانة";
     public const string HistoryTab = "السجل";
     public const string Change = "تغيير";
     public const string AssignFirst = "عيّن فنياً أولاً";
@@ -260,7 +261,7 @@ internal static class Strings
     public const string ReapprovalTitle = "موافقة جديدة من العميل";
     public const string ReapprovalTotalLabel = "الإجمالي المطلوب الموافقة عليه";
     public const string ReapprovalNeeded = "الإجمالي بعد الخصم يتجاوز آخر مبلغ موافق عليه ({0}). سجّل موافقة جديدة قبل إنشاء الفاتورة.";
-    public const string PaymentTitle = "تسجيل دفعة";
+    public const string InvalidPaymentAmount = "أدخل مبلغ دفعة أكبر من صفر، بثلاث منازل عشرية على الأكثر.";
     public const string DeliverBlocked = "يجب سداد المتبقي قبل التسليم";
     public const string DiscountTooHigh = "الخصم لا يمكن أن يتجاوز الإجمالي قبل الخصم.";
     public const string InvoiceCreated = "تم إنشاء الفاتورة.";
