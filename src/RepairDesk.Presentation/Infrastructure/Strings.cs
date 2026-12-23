@@ -357,7 +357,6 @@ internal static class Strings
     public const string PdfDocument = "مستند PDF";
     public const string PdfFileFilter = PdfDocument + " (*.pdf)|*.pdf";
     public const string ReportExportFailed = "تعذر حفظ التقرير بصيغة PDF. حاول مرة أخرى.";
-    public const string ReportTotalPrefix = "الإجمالي: ";
 
     public const string ReportRepairInvoice = "فاتورة الصيانة";
     public const string ReportCustomerActivity = "حركة الزبائن";
@@ -368,6 +367,8 @@ internal static class Strings
     public const string CustomerActivityPickMatch = "اختر زبوناً لعرض فواتيره.";
     public const string CustomerActivityInvoiceCount = "عدد الفواتير";
     public const string ReportRevenue = "الإيرادات حسب الفترة";
+    public const string ReportRevenueTotal = "إجمالي الإيرادات المحصّلة";
+    public const string ReportCollectedAmount = "المبلغ المحصّل";
     public const string ReportTechnicians = "أداء الفنيين";
     public const string ReportMostUsedParts = "القطع الأكثر استخداماً";
     public const string ReportLowStock = "المخزون المنخفض";
