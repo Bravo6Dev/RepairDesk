@@ -11,7 +11,7 @@ public class ReportNavigationTests
             ["التقارير المالية", "التقارير التشغيلية", "تقارير المخزون"],
             ReportsPage.Navigation.Select(group => group.Title));
         Assert.Collection(ReportsPage.Navigation.Select(group => group.Entries.Select(entry => entry.Title)),
-            financial => Assert.Equal(["الإيرادات حسب الفترة", "الفواتير المستحقة", "فاتورة الصيانة"], financial),
+            financial => Assert.Equal(["الإيرادات حسب الفترة", "الفواتير المستحقة", "حركة الزبائن"], financial),
             operational => Assert.Equal(["أداء الفنيين"], operational),
             inventory => Assert.Equal(["القطع الأكثر استخداماً", "المخزون المنخفض"], inventory));
     }

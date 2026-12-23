@@ -2,6 +2,15 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
+public sealed record CustomerActivityMatch(int CustomerId, string CustomerName, string Phone, int InvoiceCount);
+
+public sealed record CustomerActivityReport(IReadOnlyList<RepairInvoiceReport> Invoices)
+{
+    public int InvoiceCount => Invoices.Count;
+    public decimal PaidAmount => Invoices.Sum(i => i.PaidAmount);
+    public decimal Outstanding => Invoices.Sum(i => i.Outstanding);
+}
+
 public enum RevenueGrouping
 {
     Day,

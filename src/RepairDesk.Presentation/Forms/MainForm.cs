@@ -67,7 +67,7 @@ internal sealed partial class MainForm : AppForm
         AddModule(Strings.Inventory, OutlineIcons.Stock, () => new InventoryPage(this, inventory, _session.StaffAccountId));
         AddModule(Strings.Technicians, OutlineIcons.Person, () => new TechniciansPage(technicians, async item =>
             await PushAsync(Strings.TechnicianDetails, () => new TechnicianPage(this, technicians, item.Id, OpenRepair))));
-        AddModule(Strings.Reports, OutlineIcons.Reports, () => new ReportsPage(reportQueries, repairs));
+        AddModule(Strings.Reports, OutlineIcons.Reports, () => new ReportsPage(reportQueries));
 
         home.Click += async (_, _) => await SwitchModuleAsync(home, CreateDashboard);
         sidebar.LogoutRequested += (_, _) => DialogResult = DialogResult.Retry;
