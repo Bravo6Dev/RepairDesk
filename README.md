@@ -99,7 +99,7 @@ On start the app applies pending migrations (loading state shown). If the connec
 
 ### Demo data
 
-An explicit command fills an **empty** database with invented demo data (4 customers, 8 devices, 2 technicians, 4 spare parts and 8 repairs covering every status (received, diagnosing, awaiting approval, in progress, completed, delivered, cancelled), with parts, an invoice, a partial and a full payment, and a delivery). It goes through the real services, so all business rules apply. It creates **no** account and no credentials: start the app once, create the first staff account, close it, then run:
+The demo command requires a first Staff Account and an otherwise empty database. Start the app once, create the first account and close the app. The command uses that account to attribute demo activity and creates 4 customers, 8 devices, 2 technicians, 4 spare parts and 8 repairs covering every status. The demo includes part usage, two invoices, partial and full payments and a delivery. Run the seed against the same database:
 
 ```powershell
 dotnet run --project src/RepairDesk.Presentation -- --seed-demo
@@ -107,7 +107,13 @@ dotnet run --project src/RepairDesk.Presentation -- --seed-demo
 
 It applies pending migrations first, prints the created counts and exits with code 0. It refuses (exit code 1) when there is no staff account yet or when customers, technicians, spare parts or repairs already exist; it never deletes anything and never runs implicitly. Its output goes to the console it was started from. It is also available in Release builds. A mid-way failure can leave partial demo data: drop and recreate the database to start over.
 
-After login, the maximized window opens on the dashboard. Select the RepairDesk menu button to switch between the full sidebar and the icon rail. Hover over an icon for its module name. On lists, Ctrl+F focuses search, Ctrl+N creates a record, Enter opens the selected row, Delete asks for confirmation where supported, and F5 refreshes. Esc returns from a pushed record page.
+After login, the maximized window opens on the dashboard. The right sidebar lists Dashboard, Receive Device, Repair Orders, Customers, Inventory, Technicians and Reports. Settings, logout and the switch to the icon rail are next to the staff profile. Reception opens as a page where you can select existing customer and device records or register new ones.
+
+On lists, Ctrl+F focuses search, Ctrl+N creates a record, Enter opens the selected row, Delete asks for confirmation where supported, and F5 refreshes. Esc returns from a detail page. Search, filters, selection and scroll position are preserved when you return to a list.
+
+### Printing and PDF
+
+Open Reports for Revenue by Period, Outstanding Invoices, Customer Activity, Technician Performance, Most-Used Parts and Low Stock. Use the report's print action to open the RDLC preview, then print or save as PDF. Customer Activity lets you preview, print or export a selection of one or more invoices. You can also preview and export an issued invoice directly from a repair order's billing tab. The embedded layouts use Arabic A4 portrait pages. Each invoice in a batch starts on its own page.
 
 ## Package versions
 
