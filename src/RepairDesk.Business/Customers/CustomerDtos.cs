@@ -4,7 +4,7 @@ namespace RepairDesk.Business;
 
 public sealed record CustomerInput(string FullName, string Phone, string? Email, string? Address, string? Notes);
 
-public sealed record CustomerListItem(int Id, string FullName, string Phone, string? Email, int DeviceCount, uint Version);
+public sealed record CustomerListItem(int Id, string FullName, string Phone, string? Email, string? Address, uint Version);
 
 public sealed record RepairSummary(int Id, string RepairNumber, RepairStatus Status, string ReportedIssue, DateTime ReceivedAt);
 

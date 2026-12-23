@@ -103,6 +103,9 @@ internal static class Strings
     public const string Loading = "جارٍ التحميل...";
 
     public const string CustomersTitle = "العملاء";
+    public const string CustomersSubtitle = "البيانات الشخصية ووسائل التواصل";
+    public const string CustomerAdd = "إضافة عميل";
+    public const string CustomerName = "اسم العميل";
     public const string NoCustomers = "لا يوجد عملاء.";
     public const string CustomerDelete = "حذف العميل";
     public const string NoSearchResults = "لا توجد نتائج مطابقة للبحث.";
@@ -116,7 +119,6 @@ internal static class Strings
     public const string Email = "البريد الإلكتروني";
     public const string Address = "العنوان";
     public const string Notes = "ملاحظات";
-    public const string DeviceCount = "عدد الأجهزة";
     public const string CreatedAt = "تاريخ الإضافة";
 
     public const string DevicesTitle = "أجهزة العميل";

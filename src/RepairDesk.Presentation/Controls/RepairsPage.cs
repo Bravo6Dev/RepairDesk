@@ -37,10 +37,10 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         CreateButton.Click += (_, _) => receive();
     }
 
-    internal static DataGridViewLinkColumn OpenColumn() => new DataGridViewLinkColumn
+    internal static DataGridViewLinkColumn OpenColumn(string caption = Strings.OpenRepair) => new DataGridViewLinkColumn
         {
-            CellTemplate = new OpenOrderCell { ToolTipText = Strings.OpenRepair },
-            Text = Strings.OpenRepair,
+            CellTemplate = new OpenOrderCell { ToolTipText = caption },
+            Text = caption,
             Name = "open",
             HeaderText = " ",
             UseColumnTextForLinkValue = true,
@@ -161,8 +161,8 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
 
         private sealed class OpenOrderAccessibleObject(OpenOrderCell owner) : DataGridViewLinkCellAccessibleObject(owner)
         {
-            public override string? Name { get => Strings.OpenRepair; set => base.Name = value; }
-            public override string DefaultAction => Strings.OpenRepair;
+            public override string? Name { get => owner.ToolTipText; set => base.Name = value; }
+            public override string DefaultAction => owner.ToolTipText;
         }
     }
 }
