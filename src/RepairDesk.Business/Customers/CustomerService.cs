@@ -44,7 +44,7 @@ public class CustomerService(IDbContextFactory<RepairDbContext> contextFactory, 
 
         return await query
             .OrderBy(c => c.FullName).ThenBy(c => c.Id)
-            .Select(c => new CustomerListItem(c.Id, c.FullName, c.Phone, c.Email, c.Devices.Count, EF.Property<uint>(c, ServiceSupport.VersionColumn)))
+            .Select(c => new CustomerListItem(c.Id, c.FullName, c.Phone, c.Email, c.Address, EF.Property<uint>(c, ServiceSupport.VersionColumn)))
             .ToListAsync(cancellationToken);
     }
 
