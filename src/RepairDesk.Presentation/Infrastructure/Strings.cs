@@ -392,9 +392,9 @@ internal static class Strings
     public const string Period = "الفترة";
     public const string PaymentsCount = "عدد الدفعات";
     public const string Total = "الإجمالي";
-    public const string AssignedCount = "المستلمة";
+    public const string ReportActiveOrders = "الأوامر النشطة";
     public const string CompletedCount = "المكتملة";
-    public const string AverageDuration = "متوسط مدة الإصلاح";
+    public const string DeliveredCount = "المسلّمة";
     public const string NetUsed = "صافي المستخدم";
     public const string Description = "البند";
     public const string ReceivedOn = "تاريخ الاستلام";
@@ -411,10 +411,6 @@ internal static class Strings
     public const string DiscountLabel = "الخصم";
     public const string TotalLabel = "الإجمالي";
     public const string PaymentLabel = "دفعة";
-
-    public static string AverageDurationText(TimeSpan? duration) => duration is not { } d
-        ? "-"
-        : d.TotalDays >= 1 ? $"{d.TotalDays:0.0} يوم" : $"{d.TotalHours:0.0} ساعة";
 
     // Inventory
     public const string InventoryTitle = "المخزون";

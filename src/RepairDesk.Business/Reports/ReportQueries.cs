@@ -93,26 +93,15 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
         var technicians = await context.Technicians.AsNoTracking()
-            .Select(t => new { t.Id, t.FullName })
-            .ToListAsync(cancellationToken);
-        var repairs = await context.RepairOrders.AsNoTracking()
-            .Where(r => r.TechnicianId != null)
-            .Where(r => (r.ReceivedAt >= start && r.ReceivedAt < end) || (r.CompletedAt >= start && r.CompletedAt < end))
-            .Select(r => new { TechnicianId = r.TechnicianId!.Value, r.ReceivedAt, r.CompletedAt })
+            .Select(t => new TechnicianPerformanceRow(t.Id, t.FullName,
+                context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.ReceivedAt >= start && r.ReceivedAt < end &&
+                    r.Status != RepairStatus.Completed && r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled),
+                context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.CompletedAt >= start && r.CompletedAt < end),
+                context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.DeliveredAt >= start && r.DeliveredAt < end)))
             .ToListAsync(cancellationToken);
 
         return technicians
-            .Select(t =>
-            {
-                var mine = repairs.Where(r => r.TechnicianId == t.Id).ToList();
-                var completed = mine.Where(r => r.CompletedAt >= start && r.CompletedAt < end).ToList();
-                TimeSpan? average = completed.Count == 0
-                    ? null
-                    : TimeSpan.FromTicks((long)completed.Average(r => (r.CompletedAt!.Value - r.ReceivedAt).Ticks));
-                return new TechnicianPerformanceRow(
-                    t.Id, t.FullName, mine.Count(r => r.ReceivedAt >= start && r.ReceivedAt < end), completed.Count, average);
-            })
-            .OrderByDescending(r => r.Completed).ThenBy(r => r.TechnicianName, StringComparer.Ordinal)
+            .OrderByDescending(r => r.Completed).ThenBy(r => r.TechnicianName, StringComparer.Ordinal).ThenBy(r => r.TechnicianId)
             .ToList();
     }
 
