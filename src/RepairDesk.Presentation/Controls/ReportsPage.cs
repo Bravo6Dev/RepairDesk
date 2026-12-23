@@ -46,7 +46,7 @@ internal sealed class ReportsPage : ShellPage
         Dock = DockStyle.Fill, Font = Theme.Type.Emphasis, TextAlign = ContentAlignment.MiddleLeft,
         AutoEllipsis = true, UseMnemonic = false,
     };
-    private readonly Label _outstandingTotal = new()
+    private readonly Label _summaryAmount = new()
     {
         Dock = DockStyle.Left, Width = 280, Font = Theme.Type.Kpi, ForeColor = Theme.Colors.Brown,
         TextAlign = ContentAlignment.MiddleRight, AutoEllipsis = true, UseMnemonic = false,
@@ -58,6 +58,7 @@ internal sealed class ReportsPage : ShellPage
     private readonly EmptyState _failure = new();
     private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
     private Kind _kind;
+    private RevenueResult? _revenueResult;
     private bool UsesDates => _kind is not (Kind.RepairInvoice or Kind.LowStock);
 
     public ReportsPage(ReportQueries reports, RepairService repairs,
@@ -113,7 +114,7 @@ internal sealed class ReportsPage : ShellPage
         };
         _summary.TextChanged += (_, _) => totals.Visible = _summary.Text.Length > 0;
         totals.Visible = false;
-        totals.Controls.AddRange([_summary, _outstandingTotal]);
+        totals.Controls.AddRange([_summary, _summaryAmount]);
         var content = new Card { TabIndex = 1 };
         content.Controls.AddRange([results, totals, filters, heading]);
         var title = new Label
@@ -132,6 +133,9 @@ internal sealed class ReportsPage : ShellPage
         Bind(Keys.F5, _run);
         _run.Click += async (_, _) => await RunAsync();
         _preview.Click += async (_, _) => await PreviewAsync();
+        _from.ValueChanged += (_, _) => InvalidateRevenuePreview();
+        _to.ValueChanged += (_, _) => InvalidateRevenuePreview();
+        _grouping.SelectedIndexChanged += (_, _) => InvalidateRevenuePreview();
         _delay.Tick += (_, _) =>
         {
             _delay.Stop();
@@ -192,8 +196,9 @@ internal sealed class ReportsPage : ShellPage
         }
 
         _dates.Visible = UsesDates;
-        _preview.Visible = kind == Kind.Outstanding;
-        _outstandingTotal.Visible = kind == Kind.Outstanding;
+        _preview.Visible = kind is Kind.Revenue or Kind.Outstanding;
+        _preview.Enabled = kind == Kind.Outstanding;
+        _summaryAmount.Visible = kind is Kind.Revenue or Kind.Outstanding;
         _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
         if (kind == Kind.Revenue) _from.Checked = _to.Checked = true;
         _grouping.Parent!.Visible = kind == Kind.Revenue;
@@ -218,6 +223,8 @@ internal sealed class ReportsPage : ShellPage
         public override string ToString() => Text;
     }
 
+    private sealed record RevenueResult(RevenueReport Report, DateOnly First, DateOnly Last, RevenueGrouping Grouping);
+
     private static ComboBox Combo() => new() { DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Type.Input };
 
     private static DateTimePicker DatePicker() => new()
@@ -237,9 +244,19 @@ internal sealed class ReportsPage : ShellPage
         _message.BringToFront();
     }
 
+    private void InvalidateRevenuePreview()
+    {
+        _revenueResult = null;
+        if (_kind == Kind.Revenue) _preview.Enabled = false;
+    }
+
     private async Task PreviewAsync()
     {
-        bool CanPreview() => !IsDisposed && Visible && _kind == Kind.Outstanding;
+        var kind = _kind;
+        var revenue = _revenueResult;
+        bool CanPreview() => !IsDisposed && Visible && _kind == kind &&
+            (kind == Kind.Outstanding ||
+                kind == Kind.Revenue && revenue is not null && ReferenceEquals(revenue, _revenueResult));
 
         if (!CanPreview() || _preview.Loading) return;
 
@@ -256,10 +273,19 @@ internal sealed class ReportsPage : ShellPage
         {
             await Dialogs.RunAsync(this, async () =>
             {
-                var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
+                var printDate = ReportingCalendar.LocalDate(DateTime.UtcNow);
+                ReportDocument document;
+                if (revenue is not null)
+                {
+                    document = RevenueLayout.Create(revenue.Report, revenue.First, revenue.Last, revenue.Grouping, printDate);
+                }
+                else
+                {
+                    var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
+                    document = OutstandingInvoicesLayout.Create(data, from, to, printDate);
+                }
                 if (!CanPreview()) return;
 
-                var document = OutstandingInvoicesLayout.Create(data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
                 using var preview = new ReportPreview(document);
                 await preview.PrepareAsync();
                 if (!CanPreview()) return;
@@ -285,6 +311,7 @@ internal sealed class ReportsPage : ShellPage
     private async Task RunAsync()
     {
         if (_run.Loading) return;
+        InvalidateRevenuePreview();
         _grid.Rows.Clear();
         _grid.Columns.Clear();
         _invoiceHeader.Hide();
@@ -395,16 +422,21 @@ internal sealed class ReportsPage : ShellPage
 
             case Kind.Revenue:
             {
-                var report = await _reports.RevenueByPeriodAsync(from!.Value, to!.Value, grouping, ct);
+                var first = from!.Value;
+                var last = to!.Value;
+                var report = await _reports.RevenueByPeriodAsync(first, last, grouping, ct);
                 return () =>
                 {
-                    SetColumns(TextColumn(Strings.Period), Number(Strings.PaymentsCount), Money(Strings.Total));
+                    SetColumns(TextColumn(Strings.Period), Number(Strings.PaymentsCount), Money(Strings.ReportCollectedAmount));
                     foreach (var row in report.Rows)
                     {
-                        _grid.Rows.Add(grouping == RevenueGrouping.Month ? Format.Month(row.PeriodStart) : Format.Date(row.PeriodStart), row.PaymentCount, Format.Money(row.Total));
+                        _grid.Rows.Add(RevenueLayout.PeriodText(row.PeriodStart, grouping), row.PaymentCount, Format.Money(row.Total));
                     }
 
-                    _summary.Text = $"{Strings.PaymentsCount} {report.PaymentCount}    {Strings.ReportTotalPrefix}{Format.Total(report.Total)}";
+                    _summaryAmount.Text = Format.Total(report.Total);
+                    _summary.Text = Strings.ReportRevenueTotal;
+                    _revenueResult = new(report, first, last, grouping);
+                    _preview.Enabled = true;
                 };
             }
 
@@ -470,7 +502,7 @@ internal sealed class ReportsPage : ShellPage
                             row.InvoiceNumber, row.CustomerName, Format.Money(row.Total), Format.Money(row.PaidAmount), Format.Money(row.Remaining));
                     }
 
-                    _outstandingTotal.Text = Format.Total(report.TotalRemaining);
+                    _summaryAmount.Text = Format.Total(report.TotalRemaining);
                     _summary.Text = Strings.ReportOutstandingTotal;
                 };
             }
