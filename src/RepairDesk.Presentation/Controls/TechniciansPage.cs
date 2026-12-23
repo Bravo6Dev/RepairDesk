@@ -8,9 +8,9 @@ namespace RepairDesk.Presentation.Controls;
 internal sealed class TechniciansPage : ListPage<TechnicianListItem>
 {
     private readonly TechnicianService _technicians;
-    private readonly Label _technicianCount = MetricValue();
-    private readonly Label _activeCount = MetricValue();
-    private readonly Label _completedCount = MetricValue();
+    private readonly Label _technicianCount = MetricCard.Value();
+    private readonly Label _activeCount = MetricCard.Value();
+    private readonly Label _completedCount = MetricCard.Value();
 
     public TechniciansPage(TechnicianService technicians, Action<TechnicianListItem> open)
         : this(technicians, open, Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete),
@@ -34,11 +34,11 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
             Grids.Column("specialization", Strings.Specialization, 1.8f), active, completed, details);
 
         var cards = ListControls.Row(148,
-            Metric(Strings.TechnicianCount, Strings.RegisteredTechnicians, _technicianCount,
+            MetricCard.Create(Strings.TechnicianCount, Strings.RegisteredTechnicians, _technicianCount,
                 OutlineIcons.Customers, Theme.Colors.Brown, Theme.Colors.BrownTint),
-            Metric(Strings.ActiveRepairsCard, Strings.AssignedToTechnicians, _activeCount,
+            MetricCard.Create(Strings.ActiveRepairsCard, Strings.AssignedToTechnicians, _activeCount,
                 OutlineIcons.Repair, Theme.Colors.Info, Theme.Colors.InfoTint),
-            Metric(Strings.TechnicianCompletions, Strings.TechnicianCompletionPeriod, _completedCount,
+            MetricCard.Create(Strings.TechnicianCompletions, Strings.TechnicianCompletionPeriod, _completedCount,
                 "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-4-10 3 3 5-6",
                 Theme.Colors.Success, Theme.Colors.SuccessTint));
         AddHeaderRow(cards);
@@ -74,45 +74,6 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
         [item.FullName, item.Phone, item.Specialization,
             new StatusBadge($"{item.ActiveCount} {Strings.TechnicianActiveOrders}", Theme.Colors.Info, Theme.Colors.InfoTint),
             item.CompletedThisMonth];
-
-    internal static Label MetricValue() => new()
-    {
-        Dock = DockStyle.Fill, Font = Theme.Type.Kpi, TextAlign = ContentAlignment.MiddleLeft,
-    };
-
-    internal static Card Metric(string heading, string caption, Label value, string iconPath, Color ink, Color tint)
-    {
-        var card = new Card
-        {
-            Margin = new Padding(Theme.Space.Xs, 0, Theme.Space.Xs, Theme.Space.Md),
-            Padding = new Padding(Theme.Space.Md),
-        };
-        var icon = new PictureBox
-        {
-            Anchor = AnchorStyles.None, Size = new Size(36, 36), SizeMode = PictureBoxSizeMode.CenterImage, BackColor = tint,
-        };
-        void RenderIcon()
-        {
-            icon.Image?.Dispose();
-            icon.Image = OutlineIcons.Render(iconPath, Theme.Scale(icon, 18), ink);
-        }
-        icon.HandleCreated += (_, _) => RenderIcon();
-        icon.DpiChangedAfterParent += (_, _) => RenderIcon();
-        icon.Disposed += (_, _) => icon.Image?.Dispose();
-        var title = new Label
-        {
-            Text = heading, Font = Theme.Type.Emphasis, Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true,
-        };
-        var footer = new Label
-        {
-            Text = caption, Font = Theme.Type.Caption, ForeColor = Theme.Colors.TextSecondary,
-            Dock = DockStyle.Bottom, Height = Theme.Space.Xl, TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true,
-        };
-        card.Controls.AddRange([value, footer, ListControls.Row(36, title, icon)]);
-        return card;
-    }
 
     private void Edit(TechnicianListItem? item)
     {

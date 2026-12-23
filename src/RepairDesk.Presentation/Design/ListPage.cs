@@ -69,8 +69,8 @@ internal abstract class ListPage<T> : ShellPage where T : class
             _count.AutoSize = true;
             _count.Anchor = AnchorStyles.None;
         }
-        Control[] toolbarControls = rowAction != null ? [search, _count, ..actions]
-            : filter == null ? [search, ..actions] : [search, filter, ..actions];
+        Control[] toolbarControls = filter != null ? [search, filter, ..actions]
+            : rowAction != null ? [search, _count, ..actions] : [search, ..actions];
         if (listTitle != null)
         {
             var listHeading = new Label

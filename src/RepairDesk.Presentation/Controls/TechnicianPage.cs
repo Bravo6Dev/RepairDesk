@@ -26,9 +26,9 @@ internal sealed class TechnicianPage : ShellPage
     private readonly Panel _avatar = new() { Width = 64, Dock = DockStyle.Right, Margin = new Padding(0, 0, 12, 0) };
     private readonly Label _name = Caption("", Theme.Type.PageTitle);
     private readonly Label _contact = Caption("", Theme.Type.Body);
-    private readonly Label _active = TechniciansPage.MetricValue();
-    private readonly Label _completed = TechniciansPage.MetricValue();
-    private readonly Label _awaiting = TechniciansPage.MetricValue();
+    private readonly Label _active = MetricCard.Value();
+    private readonly Label _completed = MetricCard.Value();
+    private readonly Label _awaiting = MetricCard.Value();
     private readonly Card _chart = new();
     private readonly DataGridView _orders = Grids.Create();
     private readonly Label _orderCount = Caption("", Theme.Type.Caption);
@@ -62,11 +62,11 @@ internal sealed class TechnicianPage : ShellPage
 
         AddSection(IdentityCard(), 116);
         var metrics = ListControls.Row(Theme.Sizes.KpiCardHeight,
-            TechniciansPage.Metric(Strings.ActiveRepairsCard, Strings.TechnicianWorkInProgress, _active,
+            MetricCard.Create(Strings.ActiveRepairsCard, Strings.TechnicianWorkInProgress, _active,
                 OutlineIcons.Repair, Theme.Colors.Info, Theme.Colors.InfoTint),
-            TechniciansPage.Metric(Strings.CompletedCount, Strings.TechnicianCompletionPeriod, _completed,
+            MetricCard.Create(Strings.CompletedCount, Strings.TechnicianCompletionPeriod, _completed,
                 "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-4-10 3 3 5-6", Theme.Colors.Success, Theme.Colors.SuccessTint),
-            TechniciansPage.Metric(Strings.RepairStatusName(RepairStatus.AwaitingApproval), Strings.TechnicianAwaitingCustomer, _awaiting,
+            MetricCard.Create(Strings.RepairStatusName(RepairStatus.AwaitingApproval), Strings.TechnicianAwaitingCustomer, _awaiting,
                 "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m0-15v5l3 2", Theme.Colors.Warning, Theme.Colors.WarningTint));
         metrics.Dock = DockStyle.Fill;
         AddSection(metrics, Theme.Sizes.KpiCardHeight);

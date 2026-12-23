@@ -122,6 +122,33 @@ public class InventoryServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task Overview_FiltersStockStatusesAndSearch_WhileKeepingCatalogTotals()
+    {
+        var service = CreateService();
+        var outOfStock = await service.CreateAsync(Input(sku: "OUT", minStock: 0), 0, _staffId);
+        var below = await service.CreateAsync(Input(sku: "BELOW", category: "ملحقات", purchase: 8.250m), 1, _staffId);
+        var atMinimum = await service.CreateAsync(Input(sku: "AT", purchase: 2.125m), 2, _staffId);
+        var available = await service.CreateAsync(Input(sku: "ABOVE", purchase: 10.500m), 3, _staffId);
+
+        var all = await service.GetOverviewAsync(null, InventoryFilter.All);
+        Assert.Equal(4, all.Items.Count);
+        Assert.Equal(new InventorySummary(4, 44m, 2, 1), all.Summary);
+        Assert.Equal(StockStatus.OutOfStock, all.Items.Single(p => p.Id == outOfStock).Status);
+        Assert.Equal(StockStatus.Low, all.Items.Single(p => p.Id == below).Status);
+        Assert.Equal(StockStatus.Low, all.Items.Single(p => p.Id == atMinimum).Status);
+        Assert.Equal(StockStatus.Available, all.Items.Single(p => p.Id == available).Status);
+
+        Assert.Equal(new[] { below, atMinimum }, (await service.GetOverviewAsync(null, InventoryFilter.Low)).Items.Select(p => p.Id));
+        Assert.Equal(outOfStock, Assert.Single((await service.GetOverviewAsync(null, InventoryFilter.OutOfStock)).Items).Id);
+        Assert.Equal(available, Assert.Single((await service.GetOverviewAsync(null, InventoryFilter.Available)).Items).Id);
+        var category = await service.GetOverviewAsync("  ملحقات  ", InventoryFilter.Low);
+        Assert.Equal(below, Assert.Single(category.Items).Id);
+        Assert.Equal(all.Summary, category.Summary);
+        Assert.Empty((await service.GetOverviewAsync("above", InventoryFilter.Low)).Items);
+        Assert.Equal(available, Assert.Single((await service.GetOverviewAsync("above", InventoryFilter.Available)).Items).Id);
+    }
+
+    [PostgresFact]
     public async Task UpdateDetails_ChangesDataAndPrices_ButNotQuantity()
     {
         var service = CreateService();
