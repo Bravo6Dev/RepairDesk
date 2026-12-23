@@ -33,6 +33,7 @@ internal sealed partial class MainForm : AppForm
     private bool _leaving;
     private bool _closeApproved;
     private SidebarButton? _selected;
+    private readonly SidebarButton _receptionNav;
     private Rectangle _workingArea;
 
     public MainForm(StaffSession session, AuthService auth, CustomerService customers, DeviceService devices,
@@ -56,7 +57,8 @@ internal sealed partial class MainForm : AppForm
 
         sidebar.AddCaption(Strings.Workspace);
         var home = AddModule(Strings.Dashboard, OutlineIcons.Dashboard);
-        sidebar.AddModule(Strings.Reception, OutlineIcons.Add).Click += (_, _) => Receive();
+        _receptionNav = sidebar.AddModule(Strings.Reception, OutlineIcons.Add);
+        _receptionNav.Click += (_, _) => Receive();
         var repairNav = AddModule(Strings.Repairs, OutlineIcons.Repair,
             () => new RepairsPage(repairs, OpenRepair, () => Receive()));
         sidebar.AddCaption(Strings.Management);
@@ -103,9 +105,15 @@ internal sealed partial class MainForm : AppForm
 
         async void Receive(CustomerDetail? customer = null, DeviceSummary? device = null)
         {
-            if (!await CanLeaveAsync()) return;
-            using var dialog = new ReceptionDialog(repairs, customers, devices, _session.StaffAccountId, customer, device);
-            if (dialog.ShowDialog(this) == DialogResult.OK) OpenRepair(dialog.CreatedId);
+            if (!_history.TryPeek(out var current) || current.Page is ReceptionPage) return;
+            await PushAsync(Strings.Reception, () => new ReceptionPage(repairs, customers, devices, _session.StaffAccountId,
+                () => _ = BackAsync(), OpenReceivedRepair, () => ShowSuccess(Strings.ReceiveSucceeded), customer, device));
+        }
+
+        async void OpenReceivedRepair(int id)
+        {
+            await BackAsync();
+            OpenRepair(id);
         }
 
         Task OpenCustomer(int id, string name) =>
@@ -234,6 +242,9 @@ internal sealed partial class MainForm : AppForm
 
     private void UpdateBreadcrumb()
     {
+        var receiving = _history.Peek().Page is ReceptionPage;
+        _receptionNav.SetSelected(receiving);
+        _selected?.SetSelected(!receiving);
         var prefix = $"{Strings.CenterLocation}  /  ";
         var parent = _history.Count > 1 ? _history.ElementAt(1).Title : null;
         _location.Text = parent == null ? prefix + _history.Peek().Title : $"{prefix}{parent}  /  {_history.Peek().Title}";

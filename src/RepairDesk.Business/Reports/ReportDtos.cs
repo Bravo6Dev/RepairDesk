@@ -57,5 +57,7 @@ public sealed record OutstandingInvoiceRow(
 
 public sealed record OutstandingInvoicesReport(IReadOnlyList<OutstandingInvoiceRow> Rows)
 {
+    public decimal Total => Rows.Sum(r => r.Total);
+    public decimal PaidAmount => Rows.Sum(r => r.PaidAmount);
     public decimal TotalRemaining => Rows.Sum(r => r.Remaining);
 }

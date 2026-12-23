@@ -9,7 +9,7 @@ Read before any design or implementation work:
 - `docs/technical-requirements.md`: stack, architecture, data-integrity and concurrency rules (mandatory).
 - `docs/project-reference.md`: business source of truth.
 
-Approved decisions are not reopened without a concrete justification. Surface genuine ambiguities instead of silently expanding scope. The reporting engine is deferred until instructor confirmation: do not install or implement one; keep report queries independent of rendering.
+Approved decisions are not reopened without a concrete justification. Surface genuine ambiguities instead of silently expanding scope. The instructor approved RDLC. Keep report queries independent of rendering and render only Presentation's embedded definitions. See [the reporting decision](docs/adr/0003-rdlc-reporting.md).
 
 ## Solution layout
 

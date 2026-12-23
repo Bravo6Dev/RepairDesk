@@ -1,6 +1,8 @@
 using RepairDesk.Business;
 using RepairDesk.DataAccess.Entities;
+using RepairDesk.Presentation.Forms;
 using RepairDesk.Presentation.Infrastructure;
+using RepairDesk.Presentation.Reporting;
 
 namespace RepairDesk.Presentation.Controls;
 
@@ -21,6 +23,7 @@ internal sealed class ReportsPage : ShellPage
     private readonly TableLayoutPanel _dates;
     private readonly Panel _picker;
     private readonly AntdUI.Button _run = Buttons.Primary(Strings.RunReport);
+    private readonly AntdUI.Button _preview = Buttons.Default(Strings.ReportPreview, 144);
     private readonly DataGridView _grid = Grids.Create();
     private readonly Label _invoiceHeader = new()
     {
@@ -74,7 +77,9 @@ internal sealed class ReportsPage : ShellPage
         _run.Width = 112;
         _run.Anchor = AnchorStyles.Bottom;
         _run.Margin = new(Theme.Space.Xs, 0, 0, Theme.Space.Md);
-        var filters = ListControls.Row(Theme.Sizes.PageHeader + Theme.Space.Sm, inputs, _run);
+        _preview.Anchor = _run.Anchor;
+        _preview.Margin = _run.Margin;
+        var filters = ListControls.Row(Theme.Sizes.PageHeader + Theme.Space.Sm, inputs, _run, _preview);
         var results = new Card { Padding = new(Theme.Space.Sm), TabIndex = 1 };
         results.Controls.AddRange([_grid, _message, _failure, _invoiceHeader]);
         var footer = new Card { Dock = DockStyle.Bottom, Height = Theme.Sizes.PageHeader, Padding = new(Theme.Space.Sm) };
@@ -88,6 +93,7 @@ internal sealed class ReportsPage : ShellPage
         Controls.AddRange([content, _menu, title]);
         Bind(Keys.F5, _run);
         _run.Click += async (_, _) => await RunAsync();
+        _preview.Click += async (_, _) => await PreviewAsync();
         _delay.Tick += (_, _) =>
         {
             _delay.Stop();
@@ -143,6 +149,7 @@ internal sealed class ReportsPage : ShellPage
         }
 
         _dates.Visible = UsesDates;
+        _preview.Visible = kind == Kind.Outstanding;
         _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
         if (kind == Kind.Revenue) _from.Checked = _to.Checked = true;
         _grouping.Parent!.Visible = kind == Kind.Revenue;
@@ -183,6 +190,51 @@ internal sealed class ReportsPage : ShellPage
         _message.Text = text;
         _message.Show();
         _message.BringToFront();
+    }
+
+    private async Task PreviewAsync()
+    {
+        bool CanPreview() => !IsDisposed && Visible && _kind == Kind.Outstanding;
+
+        if (!CanPreview() || _preview.Loading) return;
+
+        var (from, to) = (From, To);
+        if (from > to)
+        {
+            Dialogs.Error(this, Strings.ReportInvalidRange);
+            return;
+        }
+
+        _preview.Text = Strings.Loading;
+        _preview.Loading = true;
+        try
+        {
+            await Dialogs.RunAsync(this, async () =>
+            {
+                var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
+                if (!CanPreview()) return;
+
+                var input = new OutstandingInvoicesReportInput(data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
+                using var preview = new OutstandingInvoicesPreview(input);
+                await preview.PrepareAsync();
+                if (!CanPreview()) return;
+
+                if (preview.ShowDialog(this) == DialogResult.Abort)
+                    Dialogs.Error(this, Strings.ReportPreviewFailed);
+            }, error =>
+            {
+                if (CanPreview())
+                    Dialogs.Error(this, error);
+            });
+        }
+        finally
+        {
+            if (!IsDisposed)
+            {
+                _preview.Loading = false;
+                _preview.Text = Strings.ReportPreview;
+            }
+        }
     }
 
     private async Task RunAsync()
@@ -411,7 +463,7 @@ internal sealed class ReportsPage : ShellPage
                             row.InvoiceNumber, row.RepairNumber, row.CustomerName, Day(row.IssuedAtUtc), Format.Money(row.Total), Format.Money(row.PaidAmount), Format.Money(row.Remaining));
                     }
 
-                    SummarizePayments(report.Rows.Sum(r => r.Total), report.Rows.Sum(r => r.PaidAmount), report.TotalRemaining);
+                    SummarizePayments(report.Total, report.PaidAmount, report.TotalRemaining);
                 };
             }
         }
