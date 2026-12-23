@@ -88,14 +88,15 @@ internal sealed class ReportsPage : ShellPage
         _to.SetDate(last);
         _grouping.SetItems([Strings.GroupByDay, Strings.GroupByMonth]);
         _grouping.SelectedIndex = 0;
-        const int filterHeight = Theme.Sizes.ControlHeight + Theme.Space.Xl + Theme.Sizes.FieldGap;
+        const int filterHeight = Theme.Sizes.ControlHeight + Theme.Space.Xxl + Theme.Sizes.FieldGap;
         foreach (var field in new FieldLayout[] { _from, _to, _grouping })
             field.Margin = new Padding(Theme.Space.Xs, 0, Theme.Space.Xs, Theme.Sizes.FieldGap);
         _dates = ListControls.Row(filterHeight, _from, _to, _grouping);
         _dates.Dock = DockStyle.Fill;
+        _dates.Margin = Padding.Empty;
         _run.Width = 112;
         _run.Anchor = AnchorStyles.Bottom;
-        _run.Margin = new(Theme.Space.Xs, 0, 0, Theme.Sizes.FieldGap);
+        _run.Margin = new(Theme.Space.Xs, 0, 0, Theme.Sizes.FieldGap + Theme.Space.Xs);
         _preview.Anchor = AnchorStyles.None;
         _preview.IconSvg = OutlineIcons.Svg(OutlineIcons.Print, Theme.Colors.Primary);
         _preview.IconPosition = AntdUI.TAlignMini.Right;
