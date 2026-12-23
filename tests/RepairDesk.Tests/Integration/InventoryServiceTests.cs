@@ -42,6 +42,21 @@ public class InventoryServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task Get_ShowsStockValuesAtCurrentPricesAndSignedUnitDifference()
+    {
+        var service = CreateService();
+        var id = await service.CreateAsync(Input(), 8, _staffId);
+        var part = await service.GetAsync(id);
+        Assert.Equal((804m, 1200m, 49.5m), (part.PurchaseValue, part.PotentialSellingValue, part.UnitPriceDifference));
+
+        await service.UpdateDetailsAsync(id, Input(selling: 90.125m), part.Version);
+        await service.StockInAsync(id, 2, null, _staffId);
+
+        part = await service.GetAsync(id);
+        Assert.Equal((1005m, 901.25m, -10.375m), (part.PurchaseValue, part.PotentialSellingValue, part.UnitPriceDifference));
+    }
+
+    [PostgresFact]
     public async Task Create_StoresThePart_AndRecordsTheOpeningBalanceAsAMovement()
     {
         var service = CreateService();
