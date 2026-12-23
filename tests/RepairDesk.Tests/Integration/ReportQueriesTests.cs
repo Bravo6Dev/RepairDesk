@@ -318,6 +318,24 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task MostUsedParts_ValuesEachConsumptionAndReturnAtItsSavedSellingPrice()
+    {
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var ram = await inventory.GetAsync(_ram);
+        await inventory.UpdateDetailsAsync(_ram, new(ram.Name, ram.Sku, ram.Category, ram.PurchasePrice, 120m, ram.MinStock), ram.Version);
+
+        var newRepair = await InProgressAsync(_customer2, DeviceType.Laptop, _t2, Utc(2026, 12, 12), 500m);
+        var repairs = Repairs;
+        await repairs.ConsumePartAsync(newRepair, _ram, 2, _staffId, await VersionAsync(repairs, newRepair));
+        ram = await inventory.GetAsync(_ram);
+        await inventory.UpdateDetailsAsync(_ram, new(ram.Name, ram.Sku, ram.Category, ram.PurchasePrice, 200m, ram.MinStock), ram.Version);
+
+        var rows = await Reports.MostUsedPartsAsync(Dec1, Dec31, 10);
+
+        Assert.Equal([("RAM-1", 5, 480m), ("SSD-1", 2, 300m)], rows.Select(r => (r.Sku, r.NetQuantity, r.NetValue)));
+    }
+
+    [PostgresFact]
     public async Task MostUsedParts_FiltersByMovementDate_AndLimitsTheRowCount()
     {
         var fromDec5 = await Reports.MostUsedPartsAsync(new DateOnly(2026, 12, 5), Dec31, 10);

@@ -19,6 +19,8 @@
     <EmbeddedResource Include="Reporting\OutstandingInvoices.rdlc" />
     <EmbeddedResource Include="Reporting\Revenue.rdlc" />
     <EmbeddedResource Include="Reporting\TechnicianPerformance.rdlc" />
+    <EmbeddedResource Include="Reporting\MostUsedParts.rdlc" />
+    <EmbeddedResource Include="Reporting\LowStock.rdlc" />
     <EmbeddedResource Include="Reporting\RepairInvoice.rdlc" />
   </ItemGroup>
 

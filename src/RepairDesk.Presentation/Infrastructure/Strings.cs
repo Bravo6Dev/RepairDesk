@@ -372,6 +372,12 @@ internal static class Strings
     public const string ReportTechnicians = "أداء الفنيين";
     public const string ReportMostUsedParts = "القطع الأكثر استخداماً";
     public const string ReportLowStock = "المخزون المنخفض";
+    public const string ReportStockItem = "الصنف";
+    public const string ReportUsedQuantity = "الكمية المستخدمة";
+    public const string ReportUsedPartsValue = "قيمة القطع";
+    public const string ReportUsedPartsTotal = "إجمالي القطع المستخدمة";
+    public const string ReportAvailableQuantity = "المتاح";
+    public const string ReportStockReviewTotal = "أصناف تحتاج مراجعة";
     public const string ReportOutstanding = "الفواتير المستحقة";
     public const string ReportOutstandingTotal = "إجمالي المستحقات";
 

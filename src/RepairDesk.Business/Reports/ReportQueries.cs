@@ -121,7 +121,8 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
     }
 
     /// <summary>
-    /// Net quantity used (consumed minus returned) per part from the stock movements dated in the range, largest first.
+    /// Net quantity and value per part from the stock movements dated in the range, largest quantity first.
+    /// Consumption adds and returns subtract value at the linked usage's saved selling price.
     /// Parts with no net use are omitted. <paramref name="top"/> caps the row count.
     /// </summary>
     public async Task<IReadOnlyList<MostUsedPartRow>> MostUsedPartsAsync(
@@ -133,13 +134,18 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             .Where(m => (m.Type == StockMovementType.RepairConsumption || m.Type == StockMovementType.Return)
                         && m.CreatedAt >= start && m.CreatedAt < end)
             .GroupBy(m => m.SparePartId)
-            .Select(g => new { SparePartId = g.Key, Net = -g.Sum(m => m.QuantityDelta) })
+            .Select(g => new
+            {
+                SparePartId = g.Key,
+                Net = -g.Sum(m => m.QuantityDelta),
+                NetValue = -g.Sum(m => m.QuantityDelta * (decimal?)m.RepairPart!.UnitSellingPrice) ?? 0m,
+            })
             .Where(g => g.Net > 0)
-            .Join(context.SpareParts, g => g.SparePartId, p => p.Id, (g, p) => new { p.Id, p.Name, p.Sku, g.Net })
+            .Join(context.SpareParts, g => g.SparePartId, p => p.Id, (g, p) => new { p.Id, p.Name, p.Sku, g.Net, g.NetValue })
             .OrderByDescending(r => r.Net).ThenBy(r => r.Name)
             .Take(Math.Max(top, 0))
             .ToListAsync(cancellationToken);
-        return rows.Select(r => new MostUsedPartRow(r.Id, r.Name, r.Sku, r.Net)).ToList();
+        return rows.Select(r => new MostUsedPartRow(r.Id, r.Name, r.Sku, r.Net, r.NetValue)).ToList();
     }
 
     /// <summary>Parts at or below their minimum, emptiest first.</summary>

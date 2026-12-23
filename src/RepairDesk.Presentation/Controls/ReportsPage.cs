@@ -187,9 +187,9 @@ internal sealed class ReportsPage : ShellPage
         }
 
         _dates.Visible = UsesDates;
-        _preview.Visible = kind is Kind.Revenue or Kind.Outstanding or Kind.Technicians;
+        _preview.Visible = kind != Kind.CustomerActivity;
         _preview.Enabled = kind == Kind.Outstanding;
-        _summaryAmount.Visible = kind is Kind.Revenue or Kind.Outstanding;
+        _summaryAmount.Visible = kind is Kind.Revenue or Kind.Outstanding or Kind.MostUsedParts or Kind.LowStock;
         _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
         if (kind == Kind.Revenue) _from.Checked = _to.Checked = true;
         _grouping.Parent!.Visible = kind == Kind.Revenue;
@@ -233,7 +233,7 @@ internal sealed class ReportsPage : ShellPage
     private void InvalidatePreview()
     {
         _previewResult = null;
-        if (_kind is Kind.Revenue or Kind.Technicians) _preview.Enabled = false;
+        _preview.Enabled = _kind == Kind.Outstanding;
     }
 
     private async Task PreviewAsync()
@@ -306,6 +306,7 @@ internal sealed class ReportsPage : ShellPage
         _grid.Rows.Clear();
         _grid.Columns.Clear();
         _summary.Text = "";
+        _summaryAmount.Text = "";
         _failure.Hide();
         _message.Hide();
         var (from, to) = (From, To);
@@ -407,12 +408,15 @@ internal sealed class ReportsPage : ShellPage
                 var rows = await _reports.MostUsedPartsAsync(from, to, 20, ct);
                 return () =>
                 {
-                    SetColumns(TextColumn(Strings.PartName, 2), TextColumn(Strings.Sku), Number(Strings.NetUsed, 1.3f));
-                    _summary.Text = $"{Strings.PartsLabel} {rows.Count}    {Strings.NetUsed} {rows.Sum(r => (long)r.NetQuantity)}";
+                    SetColumns(TextColumn(Strings.ReportStockItem, 2), Number(Strings.ReportUsedQuantity, 1.3f), Money(Strings.ReportUsedPartsValue));
+                    _summary.Text = Strings.ReportUsedPartsTotal;
+                    _summaryAmount.Text = MostUsedPartsLayout.TotalQuantity(rows);
                     foreach (var row in rows)
                     {
-                        _grid.Rows.Add(row.Name, row.Sku, row.NetQuantity);
+                        _grid.Rows.Add(row.Name, row.NetQuantity, Format.Money(row.NetValue));
                     }
+                    _previewResult = new(from, to, printDate => MostUsedPartsLayout.Create(rows, from, to, printDate));
+                    _preview.Enabled = true;
                 };
             }
 
@@ -421,13 +425,17 @@ internal sealed class ReportsPage : ShellPage
                 var rows = await _reports.LowStockAsync(ct);
                 return () =>
                 {
-                    SetColumns(TextColumn(Strings.PartName, 2), TextColumn(Strings.Sku, 1.2f), TextColumn(Strings.Category, priority: 2),
-                        Number(Strings.Quantity), Number(Strings.MinStock));
-                    _summary.Text = $"{Strings.PartsLabel} {rows.Count}    {Strings.Quantity} {rows.Sum(r => (long)r.Quantity)}";
+                    SetColumns(TextColumn(Strings.ReportStockItem, 2), Number(Strings.ReportAvailableQuantity),
+                        Number(Strings.MinStock), TextColumn(Strings.StockStatus, 1.4f));
+                    _summary.Text = Strings.ReportStockReviewTotal;
+                    _summaryAmount.Text = LowStockLayout.PartCount(rows);
                     foreach (var row in rows)
                     {
-                        _grid.Rows.Add(row.Name, row.Sku, row.Category, row.Quantity, row.MinStock);
+                        var badge = StatusBadge.Stock(row.Quantity, low: true) with { Text = LowStockLayout.StatusText(row) };
+                        _grid.Rows.Add(row.Name, row.Quantity, row.MinStock, badge);
                     }
+                    _previewResult = new(null, null, printDate => LowStockLayout.Create(rows, printDate));
+                    _preview.Enabled = true;
                 };
             }
 

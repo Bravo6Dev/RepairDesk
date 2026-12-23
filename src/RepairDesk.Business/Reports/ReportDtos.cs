@@ -49,7 +49,7 @@ public sealed record TechnicianPerformanceRow(int TechnicianId, string Technicia
 public sealed record RepairsByStatusRow(RepairStatus Status, int Count);
 
 // 5. Most-used parts
-public sealed record MostUsedPartRow(int SparePartId, string Name, string Sku, int NetQuantity);
+public sealed record MostUsedPartRow(int SparePartId, string Name, string Sku, int NetQuantity, decimal NetValue);
 
 // 6. Low stock
 public sealed record LowStockRow(int SparePartId, string Name, string Sku, string Category, int Quantity, int MinStock);
