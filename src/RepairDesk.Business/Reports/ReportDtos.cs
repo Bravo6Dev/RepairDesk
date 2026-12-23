@@ -33,8 +33,8 @@ public sealed record RevenueReport(IReadOnlyList<RevenuePeriodRow> Rows)
 }
 
 // 3. Technician performance
-/// <summary>Assigned: repairs received in the range. Completed: repairs completed in the range. Average: receipt to completion over the completed ones.</summary>
-public sealed record TechnicianPerformanceRow(int TechnicianId, string TechnicianName, int Assigned, int Completed, TimeSpan? AverageDuration);
+/// <summary>Active work received in the period, plus completions and deliveries by their respective dates.</summary>
+public sealed record TechnicianPerformanceRow(int TechnicianId, string TechnicianName, int Active, int Completed, int Delivered);
 
 // 4. Repairs by status
 public sealed record RepairsByStatusRow(RepairStatus Status, int Count);

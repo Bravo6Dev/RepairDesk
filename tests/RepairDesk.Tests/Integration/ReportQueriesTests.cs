@@ -196,14 +196,24 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task TechnicianPerformance_CountsAssignedAndCompleted_AndAveragesDurationOfCompletedRepairs()
+    public async Task TechnicianPerformance_CountsActiveCompletedAndDelivered_ByTheirOwnDates()
     {
+        var cancelled = await InProgressAsync(_customer2, DeviceType.Desktop, _t2, Utc(2026, 12, 5), 100m);
+        await Repairs.CancelAsync(cancelled, "العميل غير مهتم", _staffId, await VersionAsync(Repairs, cancelled));
         var rows = await Reports.TechnicianPerformanceAsync(Dec1, Dec31);
 
         var one = rows.Single(r => r.TechnicianId == _t1);
-        Assert.Equal((3, 2, TimeSpan.FromHours(30)), (one.Assigned, one.Completed, one.AverageDuration)); // (48 h + 12 h) / 2
+        Assert.Equal((1, 2, 1), (one.Active, one.Completed, one.Delivered));
         var two = rows.Single(r => r.TechnicianId == _t2);
-        Assert.Equal((0, 0, null), (two.Assigned, two.Completed, two.AverageDuration)); // the cancelled repair was received in November
+        Assert.Equal((0, 0, 0), (two.Active, two.Completed, two.Delivered));
+
+        var deliveryDay = Dec1.AddDays(9);
+        var delivered = (await Reports.TechnicianPerformanceAsync(deliveryDay, deliveryDay)).Single(r => r.TechnicianId == _t1);
+        Assert.Equal((0, 0, 1), (delivered.Active, delivered.Completed, delivered.Delivered));
+
+        var completionDay = Dec1.AddDays(2);
+        var completed = (await Reports.TechnicianPerformanceAsync(completionDay, completionDay)).Single(r => r.TechnicianId == _t1);
+        Assert.Equal((0, 1, 0), (completed.Active, completed.Completed, completed.Delivered));
     }
 
     [PostgresFact]
@@ -211,8 +221,9 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var rows = await Reports.TechnicianPerformanceAsync(null, null);
 
-        Assert.Equal(1, rows.Single(r => r.TechnicianId == _t2).Assigned);
-        Assert.Equal(3, rows.Single(r => r.TechnicianId == _t1).Assigned);
+        Assert.Collection(rows,
+            one => Assert.Equal((_t1, 1, 2, 1), (one.TechnicianId, one.Active, one.Completed, one.Delivered)),
+            two => Assert.Equal((_t2, 0, 0, 0), (two.TechnicianId, two.Active, two.Completed, two.Delivered)));
     }
 
     [PostgresFact]

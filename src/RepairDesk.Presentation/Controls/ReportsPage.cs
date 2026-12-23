@@ -58,7 +58,7 @@ internal sealed class ReportsPage : ShellPage
     private readonly EmptyState _failure = new();
     private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
     private Kind _kind;
-    private RevenueResult? _revenueResult;
+    private PreviewResult? _previewResult;
     private bool UsesDates => _kind is not (Kind.RepairInvoice or Kind.LowStock);
 
     public ReportsPage(ReportQueries reports, RepairService repairs,
@@ -133,9 +133,9 @@ internal sealed class ReportsPage : ShellPage
         Bind(Keys.F5, _run);
         _run.Click += async (_, _) => await RunAsync();
         _preview.Click += async (_, _) => await PreviewAsync();
-        _from.ValueChanged += (_, _) => InvalidateRevenuePreview();
-        _to.ValueChanged += (_, _) => InvalidateRevenuePreview();
-        _grouping.SelectedIndexChanged += (_, _) => InvalidateRevenuePreview();
+        _from.ValueChanged += (_, _) => InvalidatePreview();
+        _to.ValueChanged += (_, _) => InvalidatePreview();
+        _grouping.SelectedIndexChanged += (_, _) => InvalidatePreview();
         _delay.Tick += (_, _) =>
         {
             _delay.Stop();
@@ -196,7 +196,7 @@ internal sealed class ReportsPage : ShellPage
         }
 
         _dates.Visible = UsesDates;
-        _preview.Visible = kind is Kind.Revenue or Kind.Outstanding;
+        _preview.Visible = kind is Kind.Revenue or Kind.Outstanding or Kind.Technicians;
         _preview.Enabled = kind == Kind.Outstanding;
         _summaryAmount.Visible = kind is Kind.Revenue or Kind.Outstanding;
         _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
@@ -223,7 +223,7 @@ internal sealed class ReportsPage : ShellPage
         public override string ToString() => Text;
     }
 
-    private sealed record RevenueResult(RevenueReport Report, DateOnly First, DateOnly Last, RevenueGrouping Grouping);
+    private sealed record PreviewResult(DateOnly? From, DateOnly? To, Func<DateOnly, ReportDocument> Build);
 
     private static ComboBox Combo() => new() { DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Type.Input };
 
@@ -244,21 +244,26 @@ internal sealed class ReportsPage : ShellPage
         _message.BringToFront();
     }
 
-    private void InvalidateRevenuePreview()
+    private void InvalidatePreview()
     {
-        _revenueResult = null;
-        if (_kind == Kind.Revenue) _preview.Enabled = false;
+        _previewResult = null;
+        if (_kind is Kind.Revenue or Kind.Technicians) _preview.Enabled = false;
     }
 
     private async Task PreviewAsync()
     {
         var kind = _kind;
-        var revenue = _revenueResult;
+        var result = _previewResult;
         bool CanPreview() => !IsDisposed && Visible && _kind == kind &&
-            (kind == Kind.Outstanding ||
-                kind == Kind.Revenue && revenue is not null && ReferenceEquals(revenue, _revenueResult));
+            (kind == Kind.Outstanding || result is not null && ReferenceEquals(result, _previewResult) &&
+                result.From == From && result.To == To);
 
-        if (!CanPreview() || _preview.Loading) return;
+        if (!CanPreview())
+        {
+            if (result is not null) InvalidatePreview();
+            return;
+        }
+        if (_preview.Loading) return;
 
         var (from, to) = (From, To);
         if (from > to)
@@ -275,9 +280,9 @@ internal sealed class ReportsPage : ShellPage
             {
                 var printDate = ReportingCalendar.LocalDate(DateTime.UtcNow);
                 ReportDocument document;
-                if (revenue is not null)
+                if (result is not null)
                 {
-                    document = RevenueLayout.Create(revenue.Report, revenue.First, revenue.Last, revenue.Grouping, printDate);
+                    document = result.Build(printDate);
                 }
                 else
                 {
@@ -311,7 +316,7 @@ internal sealed class ReportsPage : ShellPage
     private async Task RunAsync()
     {
         if (_run.Loading) return;
-        InvalidateRevenuePreview();
+        InvalidatePreview();
         _grid.Rows.Clear();
         _grid.Columns.Clear();
         _invoiceHeader.Hide();
@@ -435,7 +440,7 @@ internal sealed class ReportsPage : ShellPage
 
                     _summaryAmount.Text = Format.Total(report.Total);
                     _summary.Text = Strings.ReportRevenueTotal;
-                    _revenueResult = new(report, first, last, grouping);
+                    _previewResult = new(first, last, printDate => RevenueLayout.Create(report, first, last, grouping, printDate));
                     _preview.Enabled = true;
                 };
             }
@@ -445,13 +450,15 @@ internal sealed class ReportsPage : ShellPage
                 var rows = await _reports.TechnicianPerformanceAsync(from, to, ct);
                 return () =>
                 {
-                    SetColumns(TextColumn(Strings.Technician, 1.6f), Number(Strings.AssignedCount),
-                        Number(Strings.CompletedCount), Number(Strings.AverageDuration, 1.8f));
-                    _summary.Text = $"{Strings.AssignedCount} {rows.Sum(r => r.Assigned)}    {Strings.CompletedCount} {rows.Sum(r => r.Completed)}";
+                    SetColumns(TextColumn(Strings.Technician, 1.6f), Number(Strings.ReportActiveOrders, 1.3f),
+                        Number(Strings.CompletedCount), Number(Strings.DeliveredCount));
+                    _summary.Text = TechnicianPerformanceLayout.Summary(rows);
                     foreach (var row in rows)
                     {
-                        _grid.Rows.Add(row.TechnicianName, row.Assigned, row.Completed, Strings.AverageDurationText(row.AverageDuration));
+                        _grid.Rows.Add(row.TechnicianName, row.Active, row.Completed, row.Delivered);
                     }
+                    _previewResult = new(from, to, printDate => TechnicianPerformanceLayout.Create(rows, from, to, printDate));
+                    _preview.Enabled = true;
                 };
             }
 
