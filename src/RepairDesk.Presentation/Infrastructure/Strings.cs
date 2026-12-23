@@ -157,8 +157,6 @@ internal static class Strings
     public const string RepairSearchHint = "ابحث برقم الإصلاح أو العميل أو الهاتف أو الجهاز أو المشكلة";
     public const string ActiveFilter = "النشطة";
     public const string AllFilter = "الكل";
-    public static string StatusChip(RepairStatus status) => $"{RepairStatusName(status)}  ×";
-    public const string MonthChip = "أُكملت هذا الشهر  ×";
     public const string ClearFilter = "مسح التصفية";
     public const string NoRepairsYet = "لا توجد أوامر إصلاح. استلم أول جهاز من زر \"استلام جهاز\".";
     public const string ReceiveDevice = "استلام جهاز";
@@ -291,12 +289,20 @@ internal static class Strings
     public const string DashboardTitle = "لوحة المعلومات";
     public const string Refresh = "تحديث";
     public const string ActiveRepairsCard = "الأوامر النشطة";
-    public const string CompletedThisMonthCard = "المكتملة هذا الشهر";
-    public const string RevenueThisMonthCard = "إيرادات هذا الشهر";
-    public const string LowStockCard = "قطع منخفضة المخزون";
-    public const string StatusDistributionTitle = "توزيع الأوامر حسب الحالة";
-    public const string MonthlyTrendTitle = "الإيراد المحصّل خلال آخر 12 شهرًا";
-    public const string CollectedRevenueCaption = "الإيرادات المحصلة فعلياً";
+    public static string DashboardGreeting(string name) => $"أهلاً، {name}";
+    public const string ActiveRepairsCaption = "داخل مركز الصيانة";
+    public const string AwaitingApprovalCaption = "تحتاج متابعة العميل";
+    public const string InProgressCaption = "لدى الفنيين";
+    public const string ReadyForDeliveryCard = "جاهزة للتسليم";
+    public const string ReadyForDeliveryCaption = "اكتملت الصيانة";
+    public const string DeliveredDevices = "الأجهزة المسلّمة";
+    public const string DeliveredDevicesScope = "جميع الفنيين على مستوى المركز";
+    public const string DeliveredLastSevenDays = "آخر 7 أيام";
+    public const string DeliveredThisYear = "هذا العام";
+    public const string DeliveredPeriodCaption = "جهاز تم تسليمه خلال الفترة";
+    public const string LatestRepairOrders = "أحدث أوامر الصيانة";
+    public const string ViewAllOrders = "عرض الكل";
+    public const string NoLatestOrders = "لا توجد أوامر صيانة بعد.";
     public const string Count = "العدد";
     public const string Revenue = "الإيراد";
 

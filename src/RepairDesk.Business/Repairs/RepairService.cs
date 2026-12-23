@@ -143,16 +143,18 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
                     (EF.Functions.ILike(c.FullName, pattern, "\\") || EF.Functions.ILike(c.Phone, pattern, "\\"))));
         }
 
-        return await query
+        return await ListItems(query, context).ToListAsync(cancellationToken);
+    }
+
+    internal static IQueryable<RepairListItem> ListItems(IQueryable<RepairOrder> query, RepairDbContext context) =>
+        query
             .OrderByDescending(r => r.ReceivedAt).ThenByDescending(r => r.Id)
             .Select(r => new RepairListItem(
                 r.Id, r.RepairNumber, r.Status,
                 context.Customers.Where(c => c.Id == r.Device.CustomerId).Select(c => c.FullName).Single(),
                 r.Device.Brand + " " + r.Device.Model,
                 context.Technicians.Where(t => t.Id == r.TechnicianId).Select(t => t.FullName).FirstOrDefault(),
-                r.ReportedIssue, r.ReceivedAt, EF.Property<uint>(r, ServiceSupport.VersionColumn)))
-            .ToListAsync(cancellationToken);
-    }
+                r.ReportedIssue, r.ReceivedAt, EF.Property<uint>(r, ServiceSupport.VersionColumn)));
 
     public async Task<RepairDetail> GetAsync(int id, CancellationToken cancellationToken = default)
     {

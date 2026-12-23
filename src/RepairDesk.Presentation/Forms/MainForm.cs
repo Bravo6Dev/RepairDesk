@@ -62,9 +62,9 @@ internal sealed partial class MainForm : AppForm
         sidebar.AddCaption(Strings.Management);
         AddModule(Strings.Customers, OutlineIcons.Customers, () => new CustomersPage(customers, item =>
             OpenCustomer(item.Id, item.FullName)));
-        var stockNav = AddModule(Strings.Inventory, OutlineIcons.Stock, () => new InventoryPage(this, inventory, _session.StaffAccountId));
+        AddModule(Strings.Inventory, OutlineIcons.Stock, () => new InventoryPage(this, inventory, _session.StaffAccountId));
         AddModule(Strings.Technicians, OutlineIcons.Person, () => new TechniciansPage(technicians));
-        var reportNav = AddModule(Strings.Reports, OutlineIcons.Reports, () => new ReportsPage(reportQueries, repairs, customers));
+        AddModule(Strings.Reports, OutlineIcons.Reports, () => new ReportsPage(reportQueries, repairs, customers));
 
         home.Click += async (_, _) => await SwitchModuleAsync(home, CreateDashboard);
         sidebar.LogoutRequested += (_, _) => DialogResult = DialogResult.Retry;
@@ -96,10 +96,9 @@ internal sealed partial class MainForm : AppForm
             sidebar.ShowProfile(_session.DisplayName, profile.Photo);
         }
 
-        ShellPage CreateDashboard() => new DashboardPage(dashboard,
-            (month, status) => SwitchModuleAsync(repairNav, () => new RepairsPage(repairs, OpenRepair, () => Receive(), month, status), reuseCurrent: false),
-            period => SwitchModuleAsync(reportNav, () => new ReportsPage(reportQueries, repairs, customers, ReportsPage.Kind.Revenue, period), reuseCurrent: false),
-            () => SwitchModuleAsync(stockNav, () => new InventoryPage(this, inventory, _session.StaffAccountId, lowOnly: true), reuseCurrent: false));
+        ShellPage CreateDashboard() => new DashboardPage(dashboard, _session.DisplayName,
+            filter => SwitchModuleAsync(repairNav, () => new RepairsPage(repairs, OpenRepair, () => Receive(), filter), reuseCurrent: false),
+            OpenRepair, () => Receive());
 
         async void Receive(CustomerDetail? customer = null, DeviceSummary? device = null)
         {

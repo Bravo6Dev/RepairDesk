@@ -99,9 +99,7 @@ public class DemoSeederTests(PostgresFixture fixture) : IAsyncLifetime
 
         var row = Assert.Single(outstanding);
         Assert.True(row.PaidAmount > 0 && row.PaidAmount < row.Total);
-        Assert.Equal(1, dashboard.StatusDistribution.Single(s => s.Status == RepairStatus.Delivered).Count);
-        await using var context = fixture.RequireDatabase().CreateContext();
-        Assert.Equal(await context.Payments.SumAsync(p => p.Amount), dashboard.CollectedRevenueThisMonth);
+        Assert.Equal(1, dashboard.DeliveredYear.Sum(bucket => bucket.Count));
     }
 
     [PostgresFact]
