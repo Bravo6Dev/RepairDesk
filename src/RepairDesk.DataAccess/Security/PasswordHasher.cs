@@ -1,42 +1,28 @@
-using System.Security.Cryptography;
-using System.Text;
+using BCrypt.Net;
 
 namespace RepairDesk.DataAccess.Security;
 
-public readonly record struct PasswordHashResult(byte[] Hash, byte[] Salt, int Iterations);
-
-/// <summary>Salted PBKDF2-HMAC-SHA256 password hashing with constant-time verification.</summary>
+/// <summary>BCrypt password hashing. The stored string carries the version, work factor and salt.</summary>
 public static class PasswordHasher
 {
-    public const int DefaultIterations = 600_000;
-    public const int MaxIterations = 10_000_000;
-    private const int SaltSize = 16;
-    private const int HashSize = 32;
+    public const int WorkFactor = 12;
 
-    public static PasswordHashResult Hash(string password)
-    {
-        ArgumentNullException.ThrowIfNull(password);
+    // "Enhanced" pre-hashes with SHA-384: plain BCrypt silently ignores everything after 72 bytes.
+    public static string Hash(string password) =>
+        BCrypt.Net.BCrypt.EnhancedHashPassword(password, WorkFactor);
 
-        var salt = RandomNumberGenerator.GetBytes(SaltSize);
-        var hash = Derive(password, salt, DefaultIterations, HashSize);
-        return new PasswordHashResult(hash, salt, DefaultIterations);
-    }
-
-    public static bool Verify(string password, byte[] hash, byte[] salt, int iterations)
+    public static bool Verify(string password, string hash)
     {
         ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(hash);
-        ArgumentNullException.ThrowIfNull(salt);
 
-        if (iterations is < 1 or > MaxIterations || hash.Length != HashSize || salt.Length == 0)
+        try
+        {
+            return BCrypt.Net.BCrypt.EnhancedVerify(password, hash);
+        }
+        catch (Exception ex) when (ex is SaltParseException or ArgumentException)
         {
             return false;
         }
-
-        var actual = Derive(password, salt, iterations, hash.Length);
-        return CryptographicOperations.FixedTimeEquals(actual, hash);
     }
-
-    private static byte[] Derive(string password, byte[] salt, int iterations, int length) =>
-        Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA256, length);
 }

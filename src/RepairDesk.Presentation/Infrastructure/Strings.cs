@@ -151,6 +151,14 @@ internal static class Strings
     public const string TechnicianActiveColumn = "نشطة";
     public const string TechnicianActiveOrders = "أوامر";
     public const string TechnicianDetails = "تفاصيل الفني";
+    public const string BackToTechnicians = "العودة إلى الفنيين";
+    public const string TechnicianWorkInProgress = "قيد العمل";
+    public const string TechnicianAwaitingCustomer = "بانتظار قرار العميل";
+    public const string TechnicianMonthlyPerformance = "الأداء خلال الشهر";
+    public const string TechnicianWeeklyCompletions = "الإصلاحات المكتملة أسبوعياً";
+    public const string TechnicianWeek = "الأسبوع {0}";
+    public const string TechnicianAssignedOrders = "أحدث الأوامر المسندة";
+    public const string TechnicianNoAssignedOrders = "لا توجد أوامر صيانة مسندة لهذا الفني.";
     public const string TechniciansTitle = "الفنيون";
     public const string TechnicianSearchHint = "ابحث بالاسم أو الهاتف أو التخصص";
     public const string NoTechnicians = "لا يوجد فنيون بعد.";
@@ -341,6 +349,14 @@ internal static class Strings
     public const string ReportNoRows = "لا توجد بيانات لهذه الخيارات.";
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
+    public const string ReportPreview = "معاينة وطباعة";
+    public const string ReportPreviewFailed = "تعذر إعداد معاينة التقرير. اضغط «معاينة وطباعة» للمحاولة مرة أخرى.";
+    public const string ReportPrint = "طباعة";
+    public const string ReportPrintFailed = "تعذرت طباعة التقرير. تحقق من الطابعة ثم حاول مرة أخرى.";
+    public const string ReportExportPdf = "حفظ بصيغة PDF";
+    public const string PdfDocument = "مستند PDF";
+    public const string PdfFileFilter = PdfDocument + " (*.pdf)|*.pdf";
+    public const string ReportExportFailed = "تعذر حفظ التقرير بصيغة PDF. حاول مرة أخرى.";
     public const string ReportTotalPrefix = "الإجمالي: ";
 
     public const string ReportRepairInvoice = "فاتورة إصلاح";

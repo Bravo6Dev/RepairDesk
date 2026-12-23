@@ -9,7 +9,7 @@ internal sealed class CustomersPage : ListPage<CustomerListItem>
     private readonly CustomerService _customers;
 
     public CustomersPage(CustomerService customers, Func<CustomerListItem, Task> open)
-        : this(customers, open, RepairsPage.OpenColumn(Strings.Details), Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete)) { }
+        : this(customers, open, Grids.OpenArrow(Strings.Details), Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete)) { }
 
     private CustomersPage(CustomerService customers, Func<CustomerListItem, Task> open,
         DataGridViewLinkColumn details, AntdUI.Button edit, AntdUI.Button delete)

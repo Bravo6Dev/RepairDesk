@@ -12,12 +12,14 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
     private readonly Label _activeCount = MetricValue();
     private readonly Label _completedCount = MetricValue();
 
-    public TechniciansPage(TechnicianService technicians)
-        : this(technicians, Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete), DetailsColumn()) { }
+    public TechniciansPage(TechnicianService technicians, Action<TechnicianListItem> open)
+        : this(technicians, open, Buttons.Default(Strings.Edit), Buttons.Danger(Strings.Delete),
+            Grids.OpenArrow(Strings.TechnicianDetails)) { }
 
-    private TechniciansPage(TechnicianService technicians, Button edit, Button delete, DataGridViewLinkColumn details)
+    private TechniciansPage(TechnicianService technicians, Action<TechnicianListItem> open, Button edit, Button delete,
+        DataGridViewLinkColumn details)
         : base(Strings.TechniciansTitle, Strings.TechnicianSearchHint, Strings.TechnicianNew, Strings.NoTechnicians,
-            filter: null, actions: [edit, delete], rowAction: (details, item => OpenDetails(details.DataGridView?.FindForm(), item)),
+            filter: null, actions: [edit, delete], rowAction: (details, open),
             subtitle: Strings.TechniciansSubtitle, listTitle: Strings.TechnicianTeam)
     {
         _technicians = technicians;
@@ -73,22 +75,18 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
             new StatusBadge($"{item.ActiveCount} {Strings.TechnicianActiveOrders}", Theme.Colors.Info, Theme.Colors.InfoTint),
             item.CompletedThisMonth];
 
-    private static DataGridViewLinkColumn DetailsColumn() => new()
-    {
-        Name = "details", HeaderText = " ", Text = Strings.Details, UseColumnTextForLinkValue = true,
-        LinkColor = Theme.Colors.Primary, ActiveLinkColor = Theme.Colors.PrimaryHover,
-        TrackVisitedState = false, FillWeight = 80,
-        DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter },
-    };
-
-    private static Label MetricValue() => new()
+    internal static Label MetricValue() => new()
     {
         Dock = DockStyle.Fill, Font = Theme.Type.Kpi, TextAlign = ContentAlignment.MiddleLeft,
     };
 
-    private static Card Metric(string heading, string caption, Label value, string iconPath, Color ink, Color tint)
+    internal static Card Metric(string heading, string caption, Label value, string iconPath, Color ink, Color tint)
     {
-        var card = new Card { Margin = new Padding(Theme.Space.Xs, 0, Theme.Space.Xs, Theme.Space.Md) };
+        var card = new Card
+        {
+            Margin = new Padding(Theme.Space.Xs, 0, Theme.Space.Xs, Theme.Space.Md),
+            Padding = new Padding(Theme.Space.Md),
+        };
         var icon = new PictureBox
         {
             Anchor = AnchorStyles.None, Size = new Size(36, 36), SizeMode = PictureBoxSizeMode.CenterImage, BackColor = tint,
@@ -109,22 +107,17 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
         var footer = new Label
         {
             Text = caption, Font = Theme.Type.Caption, ForeColor = Theme.Colors.TextSecondary,
-            Dock = DockStyle.Bottom, Height = Theme.Space.Xxl, TextAlign = ContentAlignment.MiddleLeft,
+            Dock = DockStyle.Bottom, Height = Theme.Space.Xl, TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
         };
         card.Controls.AddRange([value, footer, ListControls.Row(36, title, icon)]);
         return card;
     }
 
-    private static void OpenDetails(Form? owner, TechnicianListItem item)
-    {
-        using var dialog = new TechnicianDetailsDialog(item);
-        dialog.ShowDialog(owner);
-    }
-
     private void Edit(TechnicianListItem? item)
     {
-        using var form = new TechnicianEditForm(_technicians, item);
+        using var form = new TechnicianEditForm(_technicians, item == null ? null :
+            new(item.Id, item.FullName, item.Phone, item.Specialization, item.AssignedCount, item.Version));
         if (form.ShowDialog(FindForm()) != DialogResult.Cancel) RefreshList();
     }
 

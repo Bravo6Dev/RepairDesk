@@ -37,20 +37,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         CreateButton.Click += (_, _) => receive();
     }
 
-    internal static DataGridViewLinkColumn OpenColumn(string caption = Strings.OpenRepair) => new DataGridViewLinkColumn
-        {
-            CellTemplate = new OpenOrderCell { ToolTipText = caption },
-            Text = caption,
-            Name = "open",
-            HeaderText = " ",
-            UseColumnTextForLinkValue = true,
-            LinkBehavior = LinkBehavior.NeverUnderline,
-            LinkColor = Theme.Colors.Primary,
-            ActiveLinkColor = Theme.Colors.PrimaryHover,
-            TrackVisitedState = false,
-            FillWeight = 48,
-            DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter },
-        };
+    internal static DataGridViewLinkColumn OpenColumn() => Grids.OpenArrow(Strings.OpenRepair);
 
     internal static void ConfigureGrid(DataGridView grid, DataGridViewLinkColumn openColumn)
     {
@@ -153,16 +140,4 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         return status == RepairStatus.InProgress ? badge with { Text = Strings.RepairInProgressFilter } : badge;
     }
 
-    private sealed class OpenOrderCell : DataGridViewLinkCell
-    {
-        protected override object GetValue(int rowIndex) => "←";
-
-        protected override AccessibleObject CreateAccessibilityInstance() => new OpenOrderAccessibleObject(this);
-
-        private sealed class OpenOrderAccessibleObject(OpenOrderCell owner) : DataGridViewLinkCellAccessibleObject(owner)
-        {
-            public override string? Name { get => owner.ToolTipText; set => base.Name = value; }
-            public override string DefaultAction => owner.ToolTipText;
-        }
-    }
 }

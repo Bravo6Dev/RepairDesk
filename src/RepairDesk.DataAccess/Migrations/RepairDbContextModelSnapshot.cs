@@ -660,19 +660,10 @@ namespace RepairDesk.DataAccess.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("display_name");
 
-                    b.Property<int>("Iterations")
-                        .HasColumnType("integer")
-                        .HasColumnName("iterations");
-
-                    b.Property<byte[]>("PasswordHash")
+                    b.Property<string>("PasswordHash")
                         .IsRequired()
-                        .HasColumnType("bytea")
+                        .HasColumnType("text")
                         .HasColumnName("password_hash");
-
-                    b.Property<byte[]>("PasswordSalt")
-                        .IsRequired()
-                        .HasColumnType("bytea")
-                        .HasColumnName("password_salt");
 
                     b.Property<string>("PhoneNumber")
                         .IsRequired()

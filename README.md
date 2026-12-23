@@ -75,6 +75,8 @@ The `StaffPhoneSignIn` migration clears old username-based staff accounts. If an
 
 The `StaffProfilePhoto` migration adds an optional photo to existing staff accounts. Apply it before running the updated app. Rolling it back drops saved profile photos.
 
+The `BcryptPasswordHash` migration replaces the stored password format and **deletes all staff accounts** (with their profile photos); create the first account again after it. It fails on a database where payments, approvals, status history or stock movements reference a staff account: drop and recreate that database.
+
 ## 4. Build, test, run
 
 ```powershell
@@ -115,6 +117,7 @@ After login, the maximized window opens on the dashboard. Select the RepairDesk 
 | DataAccess | Microsoft.EntityFrameworkCore.Relational | 10.0.16 |
 | DataAccess | Microsoft.EntityFrameworkCore.Design (build-time only) | 10.0.16 |
 | DataAccess | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 |
+| DataAccess | BCrypt.Net-Next | 4.2.0 |
 | DataAccess | Microsoft.Extensions.DependencyInjection | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration | 10.0.16 |
 | DataAccess | Microsoft.Extensions.Configuration.UserSecrets | 10.0.16 |
@@ -122,11 +125,13 @@ After login, the maximized window opens on the dashboard. Select the RepairDesk 
 | Business | [SkiaSharp](https://www.nuget.org/packages/SkiaSharp/4.159.0) | 4.159.0 |
 | Presentation | AntdUI | 2.4.24 |
 | Presentation | Microsoft.Extensions.DependencyInjection | 10.0.16 |
+| Presentation | ReportViewerCore.WinForms | 15.1.34 |
 | Tests | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Tests | xunit | 2.9.3 |
 | Tests | xunit.runner.visualstudio | 3.1.5 |
-| Tests (Linux only) | [SkiaSharp.NativeAssets.Linux.NoDependencies](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.159.0) | 4.159.0 |
 | Tool | dotnet-ef | 10.0.16 |
 | Docker | postgres | 18.7 |
 
 `Microsoft.EntityFrameworkCore.Relational` is referenced explicitly so every project resolves the same version as the Npgsql provider's transitive dependency.
+
+The optional Microsoft RDLC Report Designer extension for Visual Studio 2022 is for editing report layouts. The WinForms viewer is created in code. See [the reporting decision](docs/adr/0003-rdlc-reporting.md).
