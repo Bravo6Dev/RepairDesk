@@ -149,6 +149,14 @@ internal static class Strings
     public const string TechnicianActiveColumn = "نشطة";
     public const string TechnicianActiveOrders = "أوامر";
     public const string TechnicianDetails = "تفاصيل الفني";
+    public const string BackToTechnicians = "العودة إلى الفنيين";
+    public const string TechnicianWorkInProgress = "قيد العمل";
+    public const string TechnicianAwaitingCustomer = "بانتظار قرار العميل";
+    public const string TechnicianMonthlyPerformance = "الأداء خلال الشهر";
+    public const string TechnicianWeeklyCompletions = "الإصلاحات المكتملة أسبوعياً";
+    public const string TechnicianWeek = "الأسبوع {0}";
+    public const string TechnicianAssignedOrders = "أحدث الأوامر المسندة";
+    public const string TechnicianNoAssignedOrders = "لا توجد أوامر صيانة مسندة لهذا الفني.";
     public const string TechniciansTitle = "الفنيون";
     public const string TechnicianSearchHint = "ابحث بالاسم أو الهاتف أو التخصص";
     public const string NoTechnicians = "لا يوجد فنيون بعد.";

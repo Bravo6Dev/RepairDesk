@@ -7,12 +7,12 @@ namespace RepairDesk.Presentation.Forms;
 internal sealed class TechnicianEditForm : AppDialog
 {
     private readonly TechnicianService _service;
-    private readonly TechnicianListItem? _existing;
+    private readonly TechnicianDetail? _existing;
     private readonly TextField _name;
     private readonly TextField _phone;
     private readonly TextField _specialization;
 
-    public TechnicianEditForm(TechnicianService service, TechnicianListItem? existing)
+    public TechnicianEditForm(TechnicianService service, TechnicianDetail? existing)
         : base(existing == null ? Strings.TechnicianNew : Strings.TechnicianEdit, Strings.Save)
     {
         _service = service;

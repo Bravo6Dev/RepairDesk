@@ -15,3 +15,9 @@ public sealed record TechnicianWorkload(
 
 /// <summary><see cref="Version"/> is the row's concurrency token; send it back with the edit or delete.</summary>
 public sealed record TechnicianDetail(int Id, string FullName, string Phone, string Specialization, int AssignedCount, uint Version);
+
+public sealed record TechnicianCompletionWeek(DateOnly Start, DateOnly End, int Count);
+
+public sealed record TechnicianOverview(
+    TechnicianDetail Technician, int ActiveCount, int CompletedThisMonth, int AwaitingApprovalCount,
+    IReadOnlyList<TechnicianCompletionWeek> Weeks, IReadOnlyList<RepairListItem> Orders);

@@ -70,6 +70,55 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
             ?? throw new BusinessRuleException(Messages.TechnicianNotFound, BusinessRuleCode.NotFound);
     }
 
+    public async Task<TechnicianOverview> GetOverviewAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var now = (timeProvider ?? TimeProvider.System).UtcNow();
+        var today = ReportingCalendar.LocalDate(now);
+        var (first, _) = ReportingCalendar.CurrentMonthDates(now);
+        var (monthStart, monthEnd) = ReportingCalendar.MonthRange(now);
+
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var overview = await context.Technicians.AsNoTracking()
+            .Where(t => t.Id == id)
+            .Select(t => new
+            {
+                t.Id, t.FullName, t.Phone, t.Specialization,
+                Version = EF.Property<uint>(t, ServiceSupport.VersionColumn),
+                Orders = context.RepairOrders.Where(r => r.TechnicianId == t.Id)
+                    .OrderByDescending(r => r.ReceivedAt).ThenByDescending(r => r.Id)
+                    .Select(r => new
+                    {
+                        r.CompletedAt,
+                        Item = new RepairListItem(
+                            r.Id, r.RepairNumber, r.Status,
+                            context.Customers.Where(c => c.Id == r.Device.CustomerId).Select(c => c.FullName).Single(),
+                            r.Device.Brand + " " + r.Device.Model, t.FullName,
+                            r.ReportedIssue, r.ReceivedAt, EF.Property<uint>(r, ServiceSupport.VersionColumn)),
+                    }).ToList(),
+            }).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new BusinessRuleException(Messages.TechnicianNotFound, BusinessRuleCode.NotFound);
+
+        var completionDays = overview.Orders
+            .Where(r => r.CompletedAt >= monthStart && r.CompletedAt < monthEnd)
+            .Select(r => ReportingCalendar.LocalDate(r.CompletedAt!.Value))
+            .ToList();
+        var weeks = new List<TechnicianCompletionWeek>();
+        for (var start = first; start <= today;)
+        {
+            var end = start.Day + 6 > today.Day ? today : start.AddDays(6);
+            weeks.Add(new(start, end, completionDays.Count(day => day >= start && day <= end)));
+            start = end.AddDays(1);
+        }
+
+        var orders = overview.Orders.Select(r => r.Item).ToList();
+        return new(
+            new(overview.Id, overview.FullName, overview.Phone, overview.Specialization, orders.Count, overview.Version),
+            orders.Count(r => r.Status is not (RepairStatus.Completed or RepairStatus.Delivered or RepairStatus.Cancelled)),
+            completionDays.Count,
+            orders.Count(r => r.Status == RepairStatus.AwaitingApproval),
+            weeks, orders);
+    }
+
     public async Task UpdateAsync(int id, TechnicianInput input, uint version, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);

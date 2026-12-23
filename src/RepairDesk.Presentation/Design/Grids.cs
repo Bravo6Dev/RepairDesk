@@ -123,4 +123,27 @@ internal static class Grids
         column.DefaultCellStyle.Alignment = column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
         return column;
     }
+
+    public static DataGridViewLinkColumn OpenArrow(string action) => new()
+    {
+        CellTemplate = new OpenArrowCell { ToolTipText = action },
+        Text = action, Name = "open", HeaderText = " ", UseColumnTextForLinkValue = true,
+        LinkBehavior = LinkBehavior.NeverUnderline, LinkColor = Theme.Colors.Primary,
+        ActiveLinkColor = Theme.Colors.PrimaryHover, TrackVisitedState = false, FillWeight = 48,
+        DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter },
+    };
+
+    private sealed class OpenArrowCell : DataGridViewLinkCell
+    {
+        protected override object GetValue(int rowIndex) => "←";
+
+        protected override AccessibleObject CreateAccessibilityInstance() => new OpenArrowAccessibleObject(this);
+
+        private sealed class OpenArrowAccessibleObject(OpenArrowCell owner) : DataGridViewLinkCellAccessibleObject(owner)
+        {
+            private string Action => (owner.OwningColumn as DataGridViewLinkColumn)?.Text ?? "";
+            public override string? Name { get => Action; set => base.Name = value; }
+            public override string DefaultAction => Action;
+        }
+    }
 }
