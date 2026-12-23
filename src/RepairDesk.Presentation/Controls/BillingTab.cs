@@ -23,6 +23,8 @@ internal sealed class BillingTab : Panel
 
     private readonly Label _number = new() { AutoSize = true, Font = Theme.Type.PageTitle, UseMnemonic = false };
     private readonly Panel _badge = new() { Width = Theme.Sizes.BadgeWidth, Height = Theme.Sizes.ControlHeight };
+    private readonly Button _print = Buttons.Primary(Strings.PrintInvoice, OutlineIcons.Print);
+    private readonly Button _export = Buttons.Default(Strings.ReportExportPdf, Theme.Sizes.ButtonLong);
     private readonly Label _invoiceTotal = Figure();
     private readonly Label _paid = Figure();
     private readonly Label _outstanding = new() { AutoSize = true, Font = Theme.Type.Kpi, UseMnemonic = false };
@@ -70,6 +72,8 @@ internal sealed class BillingTab : Panel
         _reapprove.Click += (_, _) => ReapproveRequested?.Invoke();
         _deliver.Click += (_, _) => DeliverRequested?.Invoke();
         _pay.Click += (_, _) => RequestPayment();
+        _print.Click += (_, _) => PrintRequested?.Invoke();
+        _export.Click += (_, _) => ExportRequested?.Invoke();
         _paymentAmount.Input.KeyDown += (_, e) =>
         {
             if (e.KeyData != Keys.Enter) return;
@@ -83,7 +87,8 @@ internal sealed class BillingTab : Panel
         _preview = Stack(Title(Strings.InvoicePreviewTitle), figures, _previewLines, _discount,
             Labeled(Strings.InvoiceTotal, _total), alert);
 
-        var invoiceHeading = ListControls.Row(Theme.Sizes.PageHeader, Labeled(Strings.InvoiceNumber, _number), Wrap(_badge));
+        var invoiceHeading = ListControls.Row(Theme.Sizes.PageHeader,
+            Labeled(Strings.InvoiceNumber, _number), Wrap(_badge), _print, _export);
         var charges = ListControls.Row(Theme.Sizes.NavItem + Theme.Space.Sm,
             Labeled(Strings.PartsTotal, _issuedParts), Labeled(Strings.LaborLine, _issuedLabor), Labeled(Strings.Discount, _issuedDiscount));
         var summary = ListControls.Row(Theme.Sizes.NavItem + Theme.Space.Xl,
@@ -113,6 +118,8 @@ internal sealed class BillingTab : Panel
     public event Action? ReapproveRequested;
     public event Action<decimal>? PaymentRequested;
     public event Action? DeliverRequested;
+    public event Action? PrintRequested;
+    public event Action? ExportRequested;
 
     /// <summary>The Discount to invoice, or null while the field is invalid or above the subtotal.</summary>
     public decimal? Discount => DiscountProblem() is null ? ParsedDiscount : null;

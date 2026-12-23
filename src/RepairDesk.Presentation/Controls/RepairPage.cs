@@ -2,6 +2,7 @@ using RepairDesk.Business;
 using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Forms;
 using RepairDesk.Presentation.Infrastructure;
+using RepairDesk.Presentation.Reporting;
 using Button = AntdUI.Button;
 
 namespace RepairDesk.Presentation.Controls;
@@ -12,6 +13,7 @@ internal sealed class RepairPage : ShellPage
     private readonly RepairService _repairs;
     private readonly InventoryService _inventory;
     private readonly BillingService _billing;
+    private readonly ReportQueries _reports;
     private readonly BillingTab _billingTab = new();
     private readonly int _id;
     private readonly int _staff;
@@ -68,12 +70,14 @@ internal sealed class RepairPage : ShellPage
     private bool _reading;
 
     public RepairPage(MainForm shell, RepairService repairs, TechnicianService technicians, DeviceService devices,
-        InventoryService inventory, BillingService billing, int id, int staff, Func<int, string, Task> openCustomer)
+        InventoryService inventory, BillingService billing, ReportQueries reports, int id, int staff,
+        Func<int, string, Task> openCustomer)
     {
         _shell = shell;
         _repairs = repairs;
         _inventory = inventory;
         _billing = billing;
+        _reports = reports;
         _id = id;
         _staff = staff;
         _diagnosisTab = Tab(Strings.Diagnosis, RepairTab.Diagnosis);
@@ -93,6 +97,8 @@ internal sealed class RepairPage : ShellPage
         _billingTab.ReapproveRequested += async () => await ReapproveAsync();
         _billingTab.PaymentRequested += async amount => await PayAsync(amount);
         _billingTab.DeliverRequested += async () => await DeliverAsync();
+        _billingTab.PrintRequested += async () => await OutputInvoiceAsync(PreviewInvoiceAsync);
+        _billingTab.ExportRequested += async () => await OutputInvoiceAsync(document => ReportPreview.SavePdfAsync(_shell, document));
         _diagnosis.Input.TextChanged += (_, _) => UpdateMarker();
         _estimate.Input.TextChanged += (_, _) => UpdateMarker();
         _labor.Input.TextChanged += (_, _) => UpdateMarker();
@@ -670,6 +676,30 @@ internal sealed class RepairPage : ShellPage
     private void ShowError(string message)
     {
         _error.Display(message);
+    }
+
+    private async Task OutputInvoiceAsync(Func<ReportDocument, Task> output)
+    {
+        if (_busy || _reading || _invoice is null) return;
+
+        await RunAsync(async () =>
+        {
+            var invoice = await _reports.RepairInvoiceAsync(_id);
+            if (IsDisposed) return;
+
+            if (invoice is null)
+                ShowError(Strings.ReportNoInvoice);
+            else
+                await output(RepairInvoiceLayout.Create(invoice));
+        });
+    }
+
+    private async Task PreviewInvoiceAsync(ReportDocument document)
+    {
+        using var preview = new ReportPreview(document);
+        await preview.PrepareAsync();
+        if (!IsDisposed && preview.ShowDialog(_shell) == DialogResult.Abort)
+            ShowError(Strings.ReportPreviewFailed);
     }
 
     private async Task<ActionOutcome> RunAsync(Func<Task> action, Func<BusinessRuleException, bool>? fieldError = null)

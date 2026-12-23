@@ -121,7 +121,7 @@ internal sealed partial class MainForm : AppForm
 
         async void OpenRepair(int repairId) =>
             await PushAsync(Strings.RepairDetailsTitle, () => new RepairPage(this, repairs, technicians, devices,
-                inventory, billing, repairId, _session.StaffAccountId, OpenCustomer));
+                inventory, billing, reportQueries, repairId, _session.StaffAccountId, OpenCustomer));
     }
 
     private void UpdateDate() => _date.Text = Format.ShellDate(DateTime.UtcNow);

@@ -22,6 +22,8 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
                 CustomerName = i.RepairOrder.Device.Customer.FullName,
                 CustomerPhone = i.RepairOrder.Device.Customer.Phone,
                 DeviceName = i.RepairOrder.Device.Brand + " " + i.RepairOrder.Device.Model,
+                TechnicianName = context.Technicians.Where(t => t.Id == i.RepairOrder.TechnicianId)
+                    .Select(t => t.FullName).FirstOrDefault(),
                 i.IssuedAt, i.LaborAmount, i.Subtotal, i.Discount, i.Total, i.PaidAmount,
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -43,7 +45,8 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             .ToListAsync(cancellationToken);
 
         return new RepairInvoiceReport(
-            head.Id, head.InvoiceNumber, head.RepairOrderId, head.RepairNumber, head.CustomerName, head.CustomerPhone, head.DeviceName,
+            head.Id, head.InvoiceNumber, head.RepairOrderId, head.RepairNumber, head.CustomerName, head.CustomerPhone,
+            head.DeviceName, head.TechnicianName,
             head.IssuedAt, head.LaborAmount, head.Subtotal, head.Discount, head.Total, head.PaidAmount, lines, payments);
     }
 

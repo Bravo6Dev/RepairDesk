@@ -10,12 +10,17 @@ public enum RevenueGrouping
 
 // 1. Repair invoice
 public sealed record RepairInvoiceReport(
-    int InvoiceId, string InvoiceNumber, int RepairId, string RepairNumber, string CustomerName, string CustomerPhone, string DeviceName,
+    int InvoiceId, string InvoiceNumber, int RepairId, string RepairNumber, string CustomerName, string CustomerPhone,
+    string DeviceName, string? TechnicianName,
     DateTime IssuedAtUtc, decimal LaborAmount, decimal Subtotal, decimal Discount, decimal Total, decimal PaidAmount,
     IReadOnlyList<InvoiceLineItem> Lines, IReadOnlyList<InvoicePaymentItem> Payments)
 {
-    public decimal PartsTotal => Lines.Sum(l => l.LineTotal);
+    public decimal PartsTotal => Subtotal - LaborAmount;
     public decimal Outstanding => Total - PaidAmount;
+    public InvoicePaymentStatus PaymentStatus =>
+        Outstanding == 0 ? InvoicePaymentStatus.Paid
+        : PaidAmount == 0 ? InvoicePaymentStatus.Unpaid
+        : InvoicePaymentStatus.PartiallyPaid;
 }
 
 // 2. Revenue by period (payments collected, grouped by Africa/Tripoli day or month)
