@@ -113,32 +113,40 @@ internal sealed class ReportPreview : AppForm
 
     private async Task ExportPdfAsync()
     {
-        using var dialog = new SaveFileDialog
-        {
-            Title = Strings.ReportExportPdf,
-            Filter = Strings.PdfFileFilter,
-            DefaultExt = "pdf",
-            FileName = _document.Title,
-        };
-
+        _exporting = true;
+        UpdateActions();
         try
         {
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
-
-            _exporting = true;
-            UpdateActions();
-            var (pdf, _) = await ReportRenderer.RenderPdfAsync(_document);
-            await File.WriteAllBytesAsync(dialog.FileName, pdf);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            FailureLog.Write("report PDF export", ex);
-            Dialogs.Error(this, Strings.ReportExportFailed);
+            await SavePdfAsync(this, _document);
         }
         finally
         {
             _exporting = false;
             if (!IsDisposed) UpdateActions();
+        }
+    }
+
+    internal static async Task SavePdfAsync(IWin32Window owner, ReportDocument document)
+    {
+        using var dialog = new SaveFileDialog
+        {
+            Title = Strings.ReportExportPdf,
+            Filter = Strings.PdfFileFilter,
+            DefaultExt = "pdf",
+            FileName = document.Title,
+        };
+
+        try
+        {
+            if (dialog.ShowDialog(owner) != DialogResult.OK) return;
+
+            var (pdf, _) = await ReportRenderer.RenderPdfAsync(document);
+            await File.WriteAllBytesAsync(dialog.FileName, pdf);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            FailureLog.Write("report PDF export", ex);
+            Dialogs.Error(owner, Strings.ReportExportFailed);
         }
     }
 }

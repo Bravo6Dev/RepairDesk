@@ -352,6 +352,7 @@ internal static class Strings
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
     public const string ReportPreviewFailed = "تعذر إعداد معاينة التقرير. اضغط «طباعة» للمحاولة مرة أخرى.";
     public const string ReportPrint = "طباعة";
+    public const string PrintInvoice = "طباعة الفاتورة";
     public const string ReportPrintFailed = "تعذرت طباعة التقرير. تحقق من الطابعة ثم حاول مرة أخرى.";
     public const string ReportExportPdf = "حفظ بصيغة PDF";
     public const string PdfDocument = "مستند PDF";

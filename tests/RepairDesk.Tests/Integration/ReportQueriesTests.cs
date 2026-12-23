@@ -137,15 +137,21 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task RepairInvoice_ItemizesLaborPartsDiscountTotalsAndPayments()
+    public async Task RepairInvoice_ShowsTechnicianAndKeepsSavedAmountsAfterCatalogPriceChange()
     {
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var part = await inventory.GetAsync(_ssd);
+        await inventory.UpdateDetailsAsync(_ssd, new SparePartInput("قرص SSD جديد", "SSD-1", "تخزين", 120m, 250m, 1), part.Version);
+
         var report = await Reports.RepairInvoiceAsync(_r1);
 
         Assert.NotNull(report);
         Assert.Matches(@"^INV-\d{6}$", report.InvoiceNumber);
         Assert.Matches(@"^R-\d{6}$", report.RepairNumber);
-        Assert.Equal(("أحمد علي", "0911111111", "Dell XPS"), (report.CustomerName, report.CustomerPhone, report.DeviceName));
+        Assert.Equal(("أحمد علي", "0911111111", "Dell XPS", "خالد سالم"),
+            (report.CustomerName, report.CustomerPhone, report.DeviceName, report.TechnicianName));
         Assert.Equal((100m, 300m, 400m, 40m, 360m, 160m, 200m), (report.LaborAmount, report.PartsTotal, report.Subtotal, report.Discount, report.Total, report.PaidAmount, report.Outstanding));
+        Assert.Equal(InvoicePaymentStatus.PartiallyPaid, report.PaymentStatus);
         var line = Assert.Single(report.Lines);
         Assert.Equal(("قرص SSD", 2, 150m, 300m), (line.PartName, line.Quantity, line.UnitPrice, line.LineTotal));
         Assert.Equal([100m, 60m], report.Payments.Select(p => p.Amount));
