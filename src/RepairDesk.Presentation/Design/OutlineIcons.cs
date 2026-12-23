@@ -8,6 +8,10 @@ internal static class OutlineIcons
     public const string Stock = "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5";
     public const string Person = "M12 3a4 4 0 1 0 .01 0M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2";
     public const string Reports = "M4 3v18h17M8 16v-5M13 16V5M18 16V9";
+    public const string Money = "M3 5h18v14H3zM12 9a3 3 0 1 0 .01 0M6 12h1M17 12h1";
+    public const string File = "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6";
+    public const string Warning = "M12 3L2 21h20zM12 9v5M12 17v1";
+    public const string Print = "M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 12h1";
     public const string Add = "M12 5v14M5 12h14";
     public const string Search = "M10 3a7 7 0 1 0 .01 0M15 15l6 6";
     public const string Menu = "M4 6h16M4 12h16M4 18h16";

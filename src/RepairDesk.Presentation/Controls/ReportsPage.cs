@@ -1,5 +1,4 @@
 using RepairDesk.Business;
-using RepairDesk.DataAccess.Entities;
 using RepairDesk.Presentation.Forms;
 using RepairDesk.Presentation.Infrastructure;
 using RepairDesk.Presentation.Reporting;
@@ -8,22 +7,34 @@ namespace RepairDesk.Presentation.Controls;
 
 internal sealed class ReportsPage : ShellPage
 {
-    internal enum Kind { Revenue, Outstanding, RepairInvoice, ByStatus, Technicians, CustomerHistory, MostUsedParts, LowStock }
+    internal enum Kind { Revenue, Outstanding, RepairInvoice, Technicians, MostUsedParts, LowStock }
+
+    internal static IReadOnlyList<(string Title, IReadOnlyList<(Kind Kind, string Title, string Icon)> Entries)> Navigation { get; } =
+    [
+        (Strings.ReportFinancial, [(Kind.Revenue, Strings.ReportRevenue, OutlineIcons.Money),
+            (Kind.Outstanding, Strings.ReportOutstanding, OutlineIcons.File),
+            (Kind.RepairInvoice, Strings.ReportRepairInvoice, OutlineIcons.File)]),
+        (Strings.ReportOperational, [(Kind.Technicians, Strings.ReportTechnicians, OutlineIcons.Person)]),
+        (Strings.ReportInventory, [(Kind.MostUsedParts, Strings.ReportMostUsedParts, OutlineIcons.Stock),
+            (Kind.LowStock, Strings.ReportLowStock, OutlineIcons.Warning)]),
+    ];
 
     private readonly ReportQueries _reports;
     private readonly RepairService _repairs;
-    private readonly CustomerService _customers;
     private readonly CancellationTokenSource _cts = new();
     private readonly DateTimePicker _from = DatePicker();
     private readonly DateTimePicker _to = DatePicker();
     private readonly ComboBox _grouping = Combo();
     private readonly ComboBox _choice = Combo();
-    private readonly Label _choiceLabel = new();
-    private readonly TableLayoutPanel _menu = new() { Dock = DockStyle.Right, Width = Theme.Sizes.MenuWidth, ColumnCount = 1 };
+    private readonly TableLayoutPanel _menu = new() { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1 };
     private readonly TableLayoutPanel _dates;
     private readonly Panel _picker;
     private readonly AntdUI.Button _run = Buttons.Primary(Strings.RunReport);
-    private readonly AntdUI.Button _preview = Buttons.Default(Strings.ReportPreview, 144);
+    private readonly AntdUI.Button _preview = Buttons.Default(Strings.ReportPrint);
+    private readonly Label _reportTitle = new()
+    {
+        Dock = DockStyle.Fill, Font = Theme.Type.SectionTitle, TextAlign = ContentAlignment.MiddleLeft,
+    };
     private readonly DataGridView _grid = Grids.Create();
     private readonly Label _invoiceHeader = new()
     {
@@ -35,6 +46,11 @@ internal sealed class ReportsPage : ShellPage
         Dock = DockStyle.Fill, Font = Theme.Type.Emphasis, TextAlign = ContentAlignment.MiddleLeft,
         AutoEllipsis = true, UseMnemonic = false,
     };
+    private readonly Label _outstandingTotal = new()
+    {
+        Dock = DockStyle.Left, Width = 280, Font = Theme.Type.Kpi, ForeColor = Theme.Colors.Brown,
+        TextAlign = ContentAlignment.MiddleRight, AutoEllipsis = true, UseMnemonic = false,
+    };
     private readonly Label _message = new()
     {
         Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
@@ -42,14 +58,13 @@ internal sealed class ReportsPage : ShellPage
     private readonly EmptyState _failure = new();
     private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
     private Kind _kind;
-    private bool UsesDates => _kind is not (Kind.RepairInvoice or Kind.CustomerHistory or Kind.LowStock);
+    private bool UsesDates => _kind is not (Kind.RepairInvoice or Kind.LowStock);
 
-    public ReportsPage(ReportQueries reports, RepairService repairs, CustomerService customers,
+    public ReportsPage(ReportQueries reports, RepairService repairs,
         Kind initialReport = Kind.Revenue, (DateOnly First, DateOnly Last)? period = null)
     {
         _reports = reports;
         _repairs = repairs;
-        _customers = customers;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         RightToLeft = RightToLeft.Yes;
@@ -57,11 +72,16 @@ internal sealed class ReportsPage : ShellPage
         Resize += (_, _) => Padding = new(Theme.Scale(this, Width < Theme.Scale(this, Theme.Sizes.NarrowWidth)
             ? Theme.Sizes.NarrowPagePadding : Theme.Sizes.PagePadding));
 
-        AddGroup(Strings.ReportFinancial, (Kind.Revenue, Strings.ReportRevenue),
-            (Kind.Outstanding, Strings.ReportOutstanding), (Kind.RepairInvoice, Strings.ReportRepairInvoice));
-        AddGroup(Strings.ReportOperational, (Kind.ByStatus, Strings.ReportByStatus),
-            (Kind.Technicians, Strings.ReportTechnicians), (Kind.CustomerHistory, Strings.ReportCustomerHistory));
-        AddGroup(Strings.Inventory, (Kind.MostUsedParts, Strings.ReportMostUsedParts), (Kind.LowStock, Strings.ReportLowStock));
+        foreach (var (group, entries) in Navigation)
+            AddGroup(group, entries);
+        var navigationCard = new Card { Dock = DockStyle.Top, AutoSize = true, Padding = new(Theme.Space.Sm) };
+        navigationCard.Controls.Add(_menu);
+        var navigation = new Panel
+        {
+            Dock = DockStyle.Right, Width = 218, AutoScroll = true,
+            Padding = new(Theme.Space.Md, 0, 0, 0), TabIndex = 0,
+        };
+        navigation.Controls.Add(navigationCard);
 
         var (first, last) = period ?? ReportingCalendar.CurrentMonthDates(DateTime.UtcNow);
         _from.Value = first.ToDateTime(TimeOnly.MinValue);
@@ -71,26 +91,44 @@ internal sealed class ReportsPage : ShellPage
         _dates = ListControls.Row(Theme.Sizes.PageHeader, Field(new() { Text = Strings.DateFrom }, _from),
             Field(new() { Text = Strings.DateTo }, _to), Field(new() { Text = Strings.Grouping }, _grouping));
         _dates.Dock = DockStyle.Fill;
-        _picker = Field(_choiceLabel, _choice);
+        _picker = Field(new() { Text = Strings.ReportPickRepair }, _choice);
         var inputs = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         inputs.Controls.AddRange([_dates, _picker]);
         _run.Width = 112;
         _run.Anchor = AnchorStyles.Bottom;
         _run.Margin = new(Theme.Space.Xs, 0, 0, Theme.Space.Md);
-        _preview.Anchor = _run.Anchor;
-        _preview.Margin = _run.Margin;
-        var filters = ListControls.Row(Theme.Sizes.PageHeader + Theme.Space.Sm, inputs, _run, _preview);
-        var results = new Card { Padding = new(Theme.Space.Sm), TabIndex = 1 };
+        _preview.Anchor = AnchorStyles.None;
+        _preview.IconSvg = OutlineIcons.Svg(OutlineIcons.Print, Theme.Colors.Primary);
+        _preview.IconPosition = AntdUI.TAlignMini.Right;
+        var heading = ListControls.Row(Theme.Sizes.PageHeader, _reportTitle, _preview);
+        var filters = ListControls.Row(Theme.Sizes.PageHeader + Theme.Space.Sm, inputs, _run);
+        heading.TabIndex = 0;
+        filters.TabIndex = 1;
+        var results = new Panel { Dock = DockStyle.Fill, TabIndex = 2 };
         results.Controls.AddRange([_grid, _message, _failure, _invoiceHeader]);
-        var footer = new Card { Dock = DockStyle.Bottom, Height = Theme.Sizes.PageHeader, Padding = new(Theme.Space.Sm) };
-        footer.Controls.Add(_summary);
-        var content = new Panel { Dock = DockStyle.Fill, TabIndex = 1 };
-        content.Controls.AddRange([results, footer, filters]);
+        var totals = new Panel
+        {
+            Dock = DockStyle.Top, Height = Theme.Sizes.PageHeader, Padding = new(Theme.Space.Sm),
+            BackColor = Theme.Colors.BrownTint,
+        };
+        _summary.TextChanged += (_, _) => totals.Visible = _summary.Text.Length > 0;
+        totals.Visible = false;
+        totals.Controls.AddRange([_summary, _outstandingTotal]);
+        var content = new Card { TabIndex = 1 };
+        content.Controls.AddRange([results, totals, filters, heading]);
         var title = new Label
         {
-            Dock = DockStyle.Top, Height = Theme.Sizes.PageHeader, Font = Theme.Type.PageTitle, Text = Strings.ReportsTitle,
+            Dock = DockStyle.Top, Height = Theme.Space.Xxl, Font = Theme.Type.PageTitle,
+            Text = Strings.ReportsTitle, TextAlign = ContentAlignment.MiddleLeft,
         };
-        Controls.AddRange([content, _menu, title]);
+        var subtitle = new Label
+        {
+            Dock = DockStyle.Top, Height = Theme.Space.Xl, Font = Theme.Type.Caption,
+            ForeColor = Theme.Colors.TextSecondary, Text = Strings.ReportsSubtitle, TextAlign = ContentAlignment.MiddleLeft,
+        };
+        var pageHeading = new Panel { Dock = DockStyle.Top, Height = Theme.Sizes.PageHeader + Theme.Space.Sm };
+        pageHeading.Controls.AddRange([subtitle, title]);
+        Controls.AddRange([content, navigation, pageHeading]);
         Bind(Keys.F5, _run);
         _run.Click += async (_, _) => await RunAsync();
         _preview.Click += async (_, _) => await PreviewAsync();
@@ -103,18 +141,22 @@ internal sealed class ReportsPage : ShellPage
         Load += async (_, _) => await RunAsync();
     }
 
-    private void AddGroup(string title, params (Kind Kind, string Title)[] entries)
+    private void AddGroup(string title, IReadOnlyList<(Kind Kind, string Title, string Icon)> entries)
     {
-        _menu.RowStyles.Add(new(SizeType.Percent, 1));
+        _menu.RowStyles.Add(new(SizeType.Absolute, Theme.Space.Xxl));
         _menu.Controls.Add(new Label
         {
-            Text = title, Font = Theme.Type.SectionTitle, ForeColor = Theme.Colors.Primary,
+            Text = title, Font = Theme.Type.Caption, ForeColor = Theme.Colors.TextSecondary,
             Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft,
         });
-        foreach (var (kind, text) in entries)
+        foreach (var (kind, text, icon) in entries)
         {
             var button = Buttons.Default(text);
             button.Dock = DockStyle.Fill;
+            button.TextAlign = ContentAlignment.MiddleRight;
+            button.IconSvg = OutlineIcons.Svg(icon, Theme.Colors.Primary);
+            button.IconPosition = AntdUI.TAlignMini.Right;
+            button.IconSize = new Size(16, 16);
             button.Tag = kind;
             button.BorderWidth = 0;
             button.Click += async (_, _) =>
@@ -123,7 +165,7 @@ internal sealed class ReportsPage : ShellPage
                 SelectReport(kind);
                 await RunAsync();
             };
-            _menu.RowStyles.Add(new(SizeType.Percent, 1));
+            _menu.RowStyles.Add(new(SizeType.Absolute, Theme.Sizes.FilterButtonHeight));
             _menu.Controls.Add(button);
         }
     }
@@ -144,17 +186,19 @@ internal sealed class ReportsPage : ShellPage
         foreach (var button in _menu.Controls.OfType<AntdUI.Button>())
         {
             var selected = Equals(button.Tag, kind);
-            button.Type = selected ? AntdUI.TTypeMini.Primary : AntdUI.TTypeMini.Default;
             button.Ghost = !selected;
+            button.DefaultBack = selected ? Theme.Colors.Selected : null;
+            if (selected) _reportTitle.Text = button.Text;
         }
 
         _dates.Visible = UsesDates;
         _preview.Visible = kind == Kind.Outstanding;
+        _outstandingTotal.Visible = kind == Kind.Outstanding;
         _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
         if (kind == Kind.Revenue) _from.Checked = _to.Checked = true;
         _grouping.Parent!.Visible = kind == Kind.Revenue;
-        _picker.Visible = kind is Kind.RepairInvoice or Kind.CustomerHistory;
-        _choiceLabel.Text = kind == Kind.RepairInvoice ? Strings.ReportPickRepair : Strings.ReportPickCustomer;
+        _dates.ColumnStyles[2].Width = kind == Kind.Revenue ? 100 : 0;
+        _picker.Visible = kind == Kind.RepairInvoice;
         _choice.DataSource = null;
     }
 
@@ -187,6 +231,7 @@ internal sealed class ReportsPage : ShellPage
 
     private void ShowMessage(string text)
     {
+        _grid.Hide();
         _message.Text = text;
         _message.Show();
         _message.BringToFront();
@@ -214,8 +259,8 @@ internal sealed class ReportsPage : ShellPage
                 var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
                 if (!CanPreview()) return;
 
-                var input = new OutstandingInvoicesReportInput(data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
-                using var preview = new OutstandingInvoicesPreview(input);
+                var document = OutstandingInvoicesLayout.Create(data, from, to, ReportingCalendar.LocalDate(DateTime.UtcNow));
+                using var preview = new ReportPreview(document);
                 await preview.PrepareAsync();
                 if (!CanPreview()) return;
 
@@ -232,7 +277,7 @@ internal sealed class ReportsPage : ShellPage
             if (!IsDisposed)
             {
                 _preview.Loading = false;
-                _preview.Text = Strings.ReportPreview;
+                _preview.Text = Strings.ReportPrint;
             }
         }
     }
@@ -261,13 +306,11 @@ internal sealed class ReportsPage : ShellPage
         var outcome = await Dialogs.RunAsync(this, async () =>
         {
             var ct = _cts.Token;
-            if (_choice.Items.Count == 0 && _kind is Kind.RepairInvoice or Kind.CustomerHistory)
+            if (_choice.Items.Count == 0 && _kind == Kind.RepairInvoice)
             {
-                var choices = _kind == Kind.RepairInvoice
-                    ? (await _repairs.ListAsync(null, false, ct)).Select(r => new Choice(r.Id, $"{r.RepairNumber} - {r.CustomerName}"))
-                    : (await _customers.SearchAsync(null, ct)).Select(c => new Choice(c.Id, c.FullName));
+                var repairs = await _repairs.ListAsync(null, false, ct);
                 if (IsDisposed) return;
-                _choice.DataSource = choices.ToList();
+                _choice.DataSource = repairs.Select(r => new Choice(r.Id, $"{r.RepairNumber} - {r.CustomerName}")).ToList();
             }
             var grouping = _grouping.SelectedIndex == 1 ? RevenueGrouping.Month : RevenueGrouping.Day;
             render = await BuildAsync(_kind, from, to, grouping, (_choice.SelectedItem as Choice)?.Id);
@@ -280,12 +323,15 @@ internal sealed class ReportsPage : ShellPage
         _menu.Enabled = _dates.Enabled = _picker.Enabled = true;
         if (outcome != ActionOutcome.Succeeded || render == null)
         {
+            _grid.Hide();
             _failure.Display(error, Strings.StartupRetry, async () => await RunAsync());
             return;
         }
         render();
         if (_grid.Rows.Count == 0)
             ShowMessage(_kind == Kind.RepairInvoice ? Strings.ReportNoInvoice : Strings.ReportNoRows);
+        else
+            _grid.Show();
     }
 
     private void SetColumns(params DataGridViewColumn[] columns)
@@ -307,7 +353,6 @@ internal sealed class ReportsPage : ShellPage
         _summary.Text = $"{Strings.TotalLabel} {Format.Total(total)}    {Strings.PaidLabel} {Format.Total(paid)}    {Strings.RemainingLabel} {Format.Total(remaining)}";
 
     private static string Day(DateTime utc) => Format.Date(ReportingCalendar.LocalDate(utc));
-    private static string Day(DateTime? utc) => utc is { } v ? Day(v) : "-";
 
     /// <summary>Runs the query and returns the action that fills the grid once the result is known to be good.</summary>
     private async Task<Action> BuildAsync(Kind kind, DateOnly? from, DateOnly? to, RevenueGrouping grouping, int? choiceId)
@@ -378,20 +423,6 @@ internal sealed class ReportsPage : ShellPage
                 };
             }
 
-            case Kind.ByStatus:
-            {
-                var rows = await _reports.RepairsByStatusAsync(from, to, ct);
-                return () =>
-                {
-                    SetColumns(TextColumn(Strings.Status, 2), Number(Strings.Count));
-                    _summary.Text = $"{Strings.RepairsCount} {rows.Sum(r => r.Count)}";
-                    foreach (var row in rows)
-                    {
-                        _grid.Rows.Add(StatusBadge.Repair(row.Status), row.Count);
-                    }
-                };
-            }
-
             case Kind.MostUsedParts:
             {
                 var rows = await _reports.MostUsedPartsAsync(from, to, 20, ct);
@@ -421,51 +452,30 @@ internal sealed class ReportsPage : ShellPage
                 };
             }
 
-            case Kind.CustomerHistory:
-            {
-                var report = choiceId is { } id ? await _reports.CustomerRepairHistoryAsync(id, ct) : null;
-                return () =>
-                {
-                    if (report is null)
-                    {
-                        return;
-                    }
-
-                    SetColumns(
-                        TextColumn(Strings.RepairNumber), TextColumn(Strings.Device, 1.5f), TextColumn(Strings.Status, 1.4f),
-                        TextColumn(Strings.ReceivedOn, priority: 2),
-                        TextColumn(Strings.CompletedOn, priority: 1),
-                        TextColumn(Strings.DeliveredOn, priority: 1), TextColumn(Strings.InvoiceNumberLabel, priority: 1),
-                        Money(Strings.InvoiceTotalLabel));
-                    foreach (var row in report.Repairs)
-                    {
-                        _grid.Rows.Add(
-                            row.RepairNumber, row.DeviceName, StatusBadge.Repair(row.Status), Day(row.ReceivedAtUtc),
-                            Day(row.CompletedAtUtc), Day(row.DeliveredAtUtc), row.InvoiceNumber ?? "-", row.InvoiceTotal is { } t ? Format.Money(t) : "-");
-                    }
-
-                    _summary.Text = $"{Strings.RepairsCount} {report.Repairs.Count}    {Strings.InvoiceTotalLabel} {Format.Total(report.Repairs.Sum(r => r.InvoiceTotal ?? 0))}    {report.Phone}";
-                };
-            }
-
-            default:
+            case Kind.Outstanding:
             {
                 var report = await _reports.OutstandingInvoicesAsync(from, to, ct);
                 return () =>
                 {
+                    var remaining = Money(Strings.RemainingLabel);
+                    remaining.DefaultCellStyle.Font = Theme.Type.Emphasis;
+                    remaining.DefaultCellStyle.ForeColor = Theme.Colors.Error;
+                    remaining.DefaultCellStyle.SelectionForeColor = Theme.Colors.Error;
                     SetColumns(
-                        TextColumn(Strings.InvoiceNumberLabel, 1.2f), TextColumn(Strings.RepairNumber, priority: 1),
-                        TextColumn(Strings.Customer, 1.5f), TextColumn(Strings.IssuedOn, priority: 2),
-                        Money(Strings.TotalLabel), Money(Strings.PaidLabel, priority: 2), Money(Strings.RemainingLabel));
+                        TextColumn(Strings.InvoiceNumberLabel, 1.3f), TextColumn(Strings.Customer, 1.7f),
+                        Money(Strings.TotalLabel), Money(Strings.PaidLabel), remaining);
                     foreach (var row in report.Rows)
                     {
                         _grid.Rows.Add(
-                            row.InvoiceNumber, row.RepairNumber, row.CustomerName, Day(row.IssuedAtUtc), Format.Money(row.Total), Format.Money(row.PaidAmount), Format.Money(row.Remaining));
+                            row.InvoiceNumber, row.CustomerName, Format.Money(row.Total), Format.Money(row.PaidAmount), Format.Money(row.Remaining));
                     }
 
-                    SummarizePayments(report.Total, report.PaidAmount, report.TotalRemaining);
+                    _outstandingTotal.Text = Format.Total(report.TotalRemaining);
+                    _summary.Text = Strings.ReportOutstandingTotal;
                 };
             }
+
+            default: throw new ArgumentOutOfRangeException(nameof(kind));
         }
     }
 }
