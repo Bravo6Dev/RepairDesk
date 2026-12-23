@@ -69,9 +69,9 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
             MetricCard.Create(Strings.InventoryPartCount, Strings.InventoryRegisteredParts, _partCount,
                 OutlineIcons.Stock, Theme.Colors.Brown, Theme.Colors.BrownTint, () => SelectFilter(InventoryFilter.All)),
             MetricCard.Create(Strings.InventoryPurchaseValue, Format.MoneyHeader(Strings.InventoryAtPurchasePrice), _purchaseValue,
-                "M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6", Theme.Colors.Success, Theme.Colors.SuccessTint),
+                OutlineIcons.InventoryValue, Theme.Colors.Success, Theme.Colors.SuccessTint),
             MetricCard.Create(Strings.InventoryLowStock, Strings.InventoryNeedsRestock, _lowCount,
-                "M12 3 2 20h20zM12 9v4m0 3v.1", Theme.Colors.Warning, Theme.Colors.WarningTint,
+                OutlineIcons.StockWarning, Theme.Colors.Warning, Theme.Colors.WarningTint,
                 () => SelectFilter(InventoryFilter.Low)),
             MetricCard.Create(Strings.InventoryOutOfStock, Strings.InventoryUnavailable, _outCount,
                 OutlineIcons.Stock, Theme.Colors.Error, Theme.Colors.ErrorTint, () => SelectFilter(InventoryFilter.OutOfStock))));
@@ -152,18 +152,9 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
 
     protected override int Id(SparePartListItem item) => item.Id;
 
-    protected override object[] Cells(SparePartListItem item)
-    {
-        var badge = StatusBadge.Stock(item.Quantity, item.IsLowStock);
-        badge = item.Status switch
-        {
-            Business.StockStatus.OutOfStock => badge with { Text = Strings.InventoryOutBadge },
-            Business.StockStatus.Low => badge with { Text = Strings.InventoryLowStock },
-            _ => badge,
-        };
-        return [item.Name, item.Sku, item.Quantity, item.MinStock,
-            Format.Money(item.PurchasePrice), Format.Money(item.SellingPrice), badge];
-    }
+    protected override object[] Cells(SparePartListItem item) =>
+        [item.Name, item.Sku, item.Quantity, item.MinStock, Format.Money(item.PurchasePrice),
+            Format.Money(item.SellingPrice), StatusBadge.Stock(item.Quantity, item.IsLowStock)];
 
     internal static ConfirmDialog ConfirmDelete(InventoryService inventory, int id, string name, uint version)
         => new(Strings.DeletePart, string.Format(Strings.SparePartDeleteConfirm, name), Strings.Delete,

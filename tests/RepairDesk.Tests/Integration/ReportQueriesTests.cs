@@ -33,7 +33,7 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         await using (var context = fixture.RequireDatabase().CreateContext())
         {
             _staffId = await TestData.SeedStaffAsync(context, "Admin");
-            var c1 = Customer.Create("أحمد علي", "0911111111", null, null, null, DateTime.UtcNow);
+            var c1 = Customer.Create("أحمد علي", "0911111111", null, "طرابلس", null, DateTime.UtcNow);
             var c2 = Customer.Create("سارة محمد", "0922222222", null, null, null, DateTime.UtcNow);
             var t1 = Technician.Create("خالد سالم", "0912345678", "لابتوب");
             var t2 = Technician.Create("ياسر عمر", "0933333333", "طابعات");
@@ -150,6 +150,8 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
             Assert.Equal(
                 [(_customer1, "أحمد علي", "0911111111", 2), (namesake.Id, "أحمد علي", "0931111111", 0)],
                 matches.Select(m => (m.CustomerId, m.CustomerName, m.Phone, m.InvoiceCount)));
+            Assert.Equal("طرابلس", matches[0].Address);
+            Assert.Null(matches[1].Address);
         }
 
         Assert.Empty(await Reports.SearchCustomerActivityAsync("0911111111"));
@@ -312,9 +314,28 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     [PostgresFact]
     public async Task MostUsedParts_ReportsNetQuantitiesSortedDescending()
     {
-        var rows = await Reports.MostUsedPartsAsync(null, null, 10);
+        var rows = await Reports.MostUsedPartsAsync(null, null);
 
         Assert.Equal([("RAM-1", 3), ("SSD-1", 2)], rows.Select(r => (r.Sku, r.NetQuantity))); // 4 consumed, 1 returned
+    }
+
+    [PostgresFact]
+    public async Task MostUsedParts_IncludesEveryPartBeyondTheFirstTwenty()
+    {
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var repair = await InProgressAsync(_customer2, DeviceType.Laptop, _t2, Utc(2026, 12, 15), 500m);
+        var repairs = Repairs;
+        for (var i = 0; i < 21; i++)
+        {
+            var part = await inventory.CreateAsync(new($"Part {i}", $"TEST-{i}", "Test", 1m, 2m, 0), 1, _staffId);
+            await repairs.ConsumePartAsync(repair, part, 1, _staffId, await VersionAsync(repairs, repair));
+        }
+
+        var rows = await Reports.MostUsedPartsAsync(new DateOnly(2026, 12, 15), Dec31);
+
+        Assert.Equal(21, rows.Count);
+        Assert.Equal(21, rows.Sum(row => row.NetQuantity));
+        Assert.Equal(42m, rows.Sum(row => row.NetValue));
     }
 
     [PostgresFact]
@@ -330,19 +351,16 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
         ram = await inventory.GetAsync(_ram);
         await inventory.UpdateDetailsAsync(_ram, new(ram.Name, ram.Sku, ram.Category, ram.PurchasePrice, 200m, ram.MinStock), ram.Version);
 
-        var rows = await Reports.MostUsedPartsAsync(Dec1, Dec31, 10);
+        var rows = await Reports.MostUsedPartsAsync(Dec1, Dec31);
 
         Assert.Equal([("RAM-1", 5, 480m), ("SSD-1", 2, 300m)], rows.Select(r => (r.Sku, r.NetQuantity, r.NetValue)));
     }
 
     [PostgresFact]
-    public async Task MostUsedParts_FiltersByMovementDate_AndLimitsTheRowCount()
+    public async Task MostUsedParts_FiltersByMovementDate()
     {
-        var fromDec5 = await Reports.MostUsedPartsAsync(new DateOnly(2026, 12, 5), Dec31, 10);
+        var fromDec5 = await Reports.MostUsedPartsAsync(new DateOnly(2026, 12, 5), Dec31);
         Assert.Equal([("RAM-1", 3)], fromDec5.Select(r => (r.Sku, r.NetQuantity)));
-
-        var top = await Reports.MostUsedPartsAsync(null, null, 1);
-        Assert.Equal("RAM-1", Assert.Single(top).Sku);
     }
 
     [PostgresFact]

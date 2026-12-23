@@ -4,7 +4,7 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider? timeProvider = null)
+public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider timeProvider)
 {
     public async Task<int> CreateAsync(TechnicianInput input, CancellationToken cancellationToken = default)
     {
@@ -35,8 +35,9 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
         var trimmed = term?.Trim();
         var search = !string.IsNullOrEmpty(trimmed);
         var pattern = search ? $"%{ServiceSupport.EscapeLike(trimmed!)}%" : "%";
-        var (start, end) = ReportingCalendar.MonthRange((timeProvider ?? TimeProvider.System).UtcNow());
+        var (start, end) = ReportingCalendar.MonthRange(timeProvider.UtcNow());
 
+        var queuedOrders = context.RepairOrders.InTechnicianQueue();
         var team = await context.Technicians.AsNoTracking()
             .OrderBy(t => t.FullName).ThenBy(t => t.Id)
             .Select(t => new
@@ -46,8 +47,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
                 Item = new TechnicianListItem(
                     t.Id, t.FullName, t.Phone, t.Specialization,
                     context.RepairOrders.Count(r => r.TechnicianId == t.Id),
-                    context.RepairOrders.Count(r => r.TechnicianId == t.Id &&
-                        r.Status != RepairStatus.Completed && r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled),
+                    queuedOrders.Count(r => r.TechnicianId == t.Id),
                     context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.CompletedAt >= start && r.CompletedAt < end),
                     EF.Property<uint>(t, ServiceSupport.VersionColumn)),
             })
@@ -72,7 +72,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
 
     public async Task<TechnicianOverview> GetOverviewAsync(int id, CancellationToken cancellationToken = default)
     {
-        var now = (timeProvider ?? TimeProvider.System).UtcNow();
+        var now = timeProvider.UtcNow();
         var today = ReportingCalendar.LocalDate(now);
         var (first, _) = ReportingCalendar.CurrentMonthDates(now);
         var (monthStart, monthEnd) = ReportingCalendar.MonthRange(now);
@@ -113,7 +113,7 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
         var orders = overview.Orders.Select(r => r.Item).ToList();
         return new(
             new(overview.Id, overview.FullName, overview.Phone, overview.Specialization, orders.Count, overview.Version),
-            orders.Count(r => r.Status is not (RepairStatus.Completed or RepairStatus.Delivered or RepairStatus.Cancelled)),
+            orders.Count(r => RepairStatusRules.IsInTechnicianQueue(r.Status)),
             completionDays.Count,
             orders.Count(r => r.Status == RepairStatus.AwaitingApproval),
             weeks, orders);

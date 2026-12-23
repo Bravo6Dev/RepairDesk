@@ -31,7 +31,7 @@ internal sealed class ReportPreview : AppForm
     private readonly ReportDocument _document;
     private bool _exporting;
 
-    public ReportPreview(ReportDocument document, bool exportFirst = false)
+    public ReportPreview(ReportDocument document)
     {
         _document = document;
 
@@ -49,7 +49,7 @@ internal sealed class ReportPreview : AppForm
         _viewer.TabIndex = 1;
         _print.Enabled = _export.Enabled = false;
         _loading.Anchor = AnchorStyles.None;
-        actions.Controls.AddRange(exportFirst ? [_export, _print, _loading] : [_print, _export, _loading]);
+        actions.Controls.AddRange([_print, _export, _loading]);
         Controls.AddRange([_viewer, actions]);
 
         _viewer.LocalReport.DisplayName = document.Title;

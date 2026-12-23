@@ -99,10 +99,10 @@ internal sealed class DashboardPage : ShellPage
             Metric(Strings.RepairStatusName(RepairStatus.AwaitingApproval), snapshot.AwaitingApproval,
                 Strings.AwaitingApprovalCaption, RepairListFilter.AwaitingApproval, OutlineIcons.Calendar,
                 Theme.Colors.Warning, Theme.Colors.WarningTint),
-            Metric(Strings.RepairInProgressFilter, snapshot.InProgress, Strings.InProgressCaption,
+            Metric(Strings.RepairStatusName(RepairStatus.InProgress), snapshot.InProgress, Strings.InProgressCaption,
                 RepairListFilter.InProgress, OutlineIcons.Repair, Theme.Colors.Info, Theme.Colors.InfoTint),
             Metric(Strings.ReadyForDeliveryCard, snapshot.ReadyForDelivery, Strings.ReadyForDeliveryCaption,
-                RepairListFilter.Completed, "M5 12l4 4L19 6", Theme.Colors.Success, Theme.Colors.SuccessTint),
+                RepairListFilter.Completed, OutlineIcons.Check, Theme.Colors.Success, Theme.Colors.SuccessTint),
         };
         void Arrange()
         {

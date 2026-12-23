@@ -26,7 +26,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         [
             Filter(RepairListFilter.Active, Strings.ActiveFilter),
             Filter(RepairListFilter.AwaitingApproval, Strings.RepairStatusName(RepairStatus.AwaitingApproval)),
-            Filter(RepairListFilter.InProgress, Strings.RepairInProgressFilter),
+            Filter(RepairListFilter.InProgress, Strings.RepairStatusName(RepairStatus.InProgress)),
             Filter(RepairListFilter.Completed, Strings.CompletedCount),
             Filter(RepairListFilter.All, Strings.AllFilter),
         ];
@@ -131,13 +131,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
     protected override object[] Cells(RepairListItem item) => OrderCells(item);
 
     internal static object[] OrderCells(RepairListItem item) =>
-        [item.RepairNumber, item.CustomerName, item.DeviceName, RepairBadge(item.Status),
-         item.TechnicianName ?? Strings.NoTechnicianAssigned, Format.Date(item.ReceivedAtUtc.ToLocalTime())];
-
-    private static StatusBadge RepairBadge(RepairStatus status)
-    {
-        var badge = StatusBadge.Repair(status);
-        return status == RepairStatus.InProgress ? badge with { Text = Strings.RepairInProgressFilter } : badge;
-    }
+        [item.RepairNumber, item.CustomerName, item.DeviceName, StatusBadge.Repair(item.Status),
+         item.TechnicianName ?? Strings.NoTechnicianAssigned, Format.Date(ReportingCalendar.LocalDate(item.ReceivedAtUtc))];
 
 }

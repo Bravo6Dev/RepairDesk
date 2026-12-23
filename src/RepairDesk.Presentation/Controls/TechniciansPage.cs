@@ -39,7 +39,7 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
             MetricCard.Create(Strings.ActiveRepairsCard, Strings.AssignedToTechnicians, _activeCount,
                 OutlineIcons.Repair, Theme.Colors.Info, Theme.Colors.InfoTint),
             MetricCard.Create(Strings.TechnicianCompletions, Strings.TechnicianCompletionPeriod, _completedCount,
-                "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-4-10 3 3 5-6",
+                OutlineIcons.Completed,
                 Theme.Colors.Success, Theme.Colors.SuccessTint));
         AddHeaderRow(cards);
         ShowCounts(null);
@@ -72,7 +72,7 @@ internal sealed class TechniciansPage : ListPage<TechnicianListItem>
 
     protected override object[] Cells(TechnicianListItem item) =>
         [item.FullName, item.Phone, item.Specialization,
-            new StatusBadge($"{item.ActiveCount} {Strings.TechnicianActiveOrders}", Theme.Colors.Info, Theme.Colors.InfoTint),
+            new StatusBadge($"{item.ActiveCount} {Strings.TechnicianOrdersUnit}", Theme.Colors.Info, Theme.Colors.InfoTint),
             item.CompletedThisMonth];
 
     private void Edit(TechnicianListItem? item)

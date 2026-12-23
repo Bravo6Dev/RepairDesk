@@ -132,11 +132,10 @@ internal static class Strings
     public const string Brand = "الماركة";
     public const string Model = "الموديل";
     public const string SerialNumber = "الرقم التسلسلي";
-    public const string RepairNumber = "رقم الإصلاح";
+    public const string RepairNumber = "رقم أمر الصيانة";
     public const string Status = "الحالة";
     public const string ReportedIssue = "المشكلة المبلّغ عنها";
     public const string ReceivedAt = "تاريخ الاستلام";
-    public const string RepairsCount = "عدد الإصلاحات";
 
     // Technicians
     public const string TechniciansSubtitle = "متابعة فريق الصيانة وتوزيع أوامر العمل";
@@ -149,8 +148,9 @@ internal static class Strings
     public const string TechnicianCompletionPeriod = "هذا الشهر";
     public const string TechnicianMonthlyCompletions = "مكتملة هذا الشهر";
     public const string TechnicianActiveColumn = "نشطة";
-    public const string TechnicianActiveOrders = "أوامر";
+    public const string TechnicianOrdersUnit = "أوامر";
     public const string TechnicianDetails = "تفاصيل الفني";
+    public const string BackToPage = "العودة إلى {0}";
     public const string BackToTechnicians = "العودة إلى الفنيين";
     public const string TechnicianWorkInProgress = "قيد العمل";
     public const string TechnicianAwaitingCustomer = "بانتظار قرار العميل";
@@ -175,12 +175,11 @@ internal static class Strings
     // Repairs
     public const string RepairsTitle = "أوامر الصيانة";
     public const string RepairListNumber = "رقم الأمر";
-    public const string RepairInProgressFilter = "قيد الصيانة";
-    public const string RepairSearchHint = "ابحث برقم الإصلاح أو العميل أو الهاتف أو الجهاز أو المشكلة";
+    public const string RepairSearchHint = "ابحث برقم أمر الصيانة أو العميل أو الهاتف أو الجهاز أو المشكلة";
     public const string ActiveFilter = "النشطة";
     public const string AllFilter = "الكل";
     public const string ClearFilter = "مسح التصفية";
-    public const string NoRepairsYet = "لا توجد أوامر إصلاح. استلم أول جهاز من زر \"استلام جهاز\".";
+    public const string NoRepairsYet = "لا توجد أوامر صيانة. استلم أول جهاز من زر \"استقبال جهاز\".";
     public const string ReceiveDevice = Reception;
     public const string ReceiveTitle = "استقبال جهاز جديد";
     public const string ReceiveSubtitle = "تسجيل بيانات العميل والجهاز وفتح أمر صيانة";
@@ -227,8 +226,8 @@ internal static class Strings
     public const string ApprovedAmount = "المبلغ المعتمد (د.ل)";
     public const string ApprovalNote = "ملاحظة الموافقة (اختياري)";
     public const string ReviseReasonTitle = "سبب إعادة الأمر للتشخيص";
-    public const string CancelReasonTitle = "سبب إلغاء أمر الإصلاح";
-    public const string CancelRepairConfirm = "هل تريد إلغاء أمر الإصلاح؟ لا يمكن التراجع.";
+    public const string CancelReasonTitle = "سبب إلغاء أمر الصيانة";
+    public const string CancelRepairConfirm = "هل تريد إلغاء أمر الصيانة؟ لا يمكن التراجع.";
     public const string TrackRepairStatus = "تتبع حالة الطلب";
     public const string StatusHistoryTitle = "سجل النشاط";
     public const string ApprovalsTitle = "الموافقات";
@@ -258,20 +257,20 @@ internal static class Strings
     public const string NoMatchingParts = "لا توجد قطع مطابقة.";
     public const string PartChoice = "{0} ({1}) · المتوفر {2}";
     public const string InvalidPartQuantity = "أدخل عددًا صحيحًا بين 1 و{0}.";
-    public const string CancelWithReturnsConfirm = "سيُلغى أمر الإصلاح. القطع المستهلكة التي لا تُرجَع تبقى مستهلكة.";
+    public const string CancelWithReturnsConfirm = "سيُلغى أمر الصيانة. القطع المستهلكة التي لا تُرجَع تبقى مستهلكة.";
     public const string NoPartsInStock = "لا توجد قطع متوفرة في المخزون.";
     public const string ReturnableQuantity = "الأقصى القابل للإرجاع";
     public const string LaborCost = "أجور العمل (د.ل)";
     public const string SaveLabor = "حفظ العمالة";
     public const string CompleteRepair = "إكمال الإصلاح";
     public const string ReopenRepair = "إعادة فتح";
-    public const string ReopenReasonTitle = "سبب إعادة فتح أمر الإصلاح";
-    public const string ReopenConfirm = "هل تريد إعادة الأمر إلى قيد الإصلاح؟ يُمسح تاريخ الإكمال.";
+    public const string ReopenReasonTitle = "سبب إعادة فتح أمر الصيانة";
+    public const string ReopenConfirm = "هل تريد إعادة الأمر إلى قيد الصيانة؟ يُمسح تاريخ الإكمال.";
     public const string PartsTotal = "تكلفة القطع";
     public const string LaborSummary = "أجور العمل";
     public const string PreDiscountTotal = "الإجمالي قبل الخصم";
     public const string LatestApproved = "آخر مبلغ موافق عليه";
-    public const string CancelWithReturnsTitle = "إلغاء أمر الإصلاح وإرجاع القطع";
+    public const string CancelWithReturnsTitle = "إلغاء أمر الصيانة وإرجاع القطع";
     public const string ReturnQuantityColumn = "الكمية المُرجعة";
     public const string CancelReturnsHint = "حدّد الكمية المُرجعة فعليًا إلى المخزون لكل قطعة. ما لا يُرجَع يبقى مستهلكًا ولا يُفوتَر.";
     public const string ReturnQuantityInvalid = "كمية الإرجاع يجب أن تكون عددًا صحيحًا بين 0 والكمية القابلة للإرجاع.";
@@ -315,7 +314,6 @@ internal static class Strings
     };
 
     // Dashboard and reports
-    public const string DashboardTitle = "لوحة المعلومات";
     public const string Refresh = "تحديث";
     public const string ActiveRepairsCard = "الأوامر النشطة";
     public static string DashboardGreeting(string name) => $"أهلاً، {name}";
@@ -353,6 +351,10 @@ internal static class Strings
     public const string ReportPrint = "طباعة";
     public const string PrintInvoice = "طباعة الفاتورة";
     public const string ReportPrintFailed = "تعذرت طباعة التقرير. تحقق من الطابعة ثم حاول مرة أخرى.";
+    public const string ReportUnspecifiedDate = "غير محدد";
+    public const string ReportPartCount = "{0} أصناف";
+    public const string ReportUsedPartCount = "{0} قطعة";
+    public const string ReportResultCount = "عدد النتائج  {0}";
     public const string ReportExportPdf = "حفظ بصيغة PDF";
     public const string PdfDocument = "مستند PDF";
     public const string PdfFileFilter = PdfDocument + " (*.pdf)|*.pdf";
@@ -401,22 +403,12 @@ internal static class Strings
     public const string ReportActiveOrders = "الأوامر النشطة";
     public const string CompletedCount = "المكتملة";
     public const string DeliveredCount = "المسلّمة";
-    public const string NetUsed = "صافي المستخدم";
-    public const string Description = "البند";
-    public const string ReceivedOn = "تاريخ الاستلام";
-    public const string CompletedOn = "تاريخ الاكتمال";
-    public const string DeliveredOn = "تاريخ التسليم";
     public const string InvoiceNumberLabel = "رقم الفاتورة";
-    public const string InvoiceTotalLabel = "إجمالي الفاتورة";
-    public const string IssuedOn = "تاريخ الإصدار";
     public const string PaidLabel = "المدفوع";
     public const string RemainingLabel = "المتبقي";
     public const string LaborLabel = "أجرة العمل";
-    public const string PartsLabel = "القطع";
-    public const string SubtotalLabel = "المجموع الفرعي";
     public const string DiscountLabel = "الخصم";
     public const string TotalLabel = "الإجمالي";
-    public const string PaymentLabel = "دفعة";
 
     // Inventory
     public const string InventoryTitle = "المخزون";
@@ -433,16 +425,14 @@ internal static class Strings
     public const string InventoryOutOfStock = "أصناف نافدة";
     public const string InventoryUnavailable = "غير متاحة للصيانة";
     public const string InventoryOutFilter = "نافد";
-    public const string InventoryOutBadge = "نفد المخزون";
     public const string InventoryPartColumn = "الصنف";
     public const string InventoryPurchaseColumn = "الشراء";
     public const string InventorySellingColumn = "البيع";
     public const string InventoryResultCount = "عرض {0} من {1} أصناف";
     public const string BackToInventory = "العودة إلى المخزون";
     public const string NoInventoryFilterMatches = "لا توجد أصناف بهذه الحالة.";
-    public const string OpenPart = "فتح";
     public const string DeletePart = "حذف القطعة";
-    public const string StockOut = "نفد";
+    public const string StockOut = "نفد المخزون";
     public const string InvalidPrice = "أدخل مبلغًا غير سالب بأقصى حد 999999999.999 وبثلاث منازل عشرية على الأكثر.";
     public const string InvalidQuantity = "أدخل عددًا صحيحًا بين 0 و{0}.";
     public const string SparePartNew = "قطعة جديدة";
@@ -511,7 +501,7 @@ internal static class Strings
         RepairStatus.Received => "تم الاستلام",
         RepairStatus.Diagnosing => "قيد التشخيص",
         RepairStatus.AwaitingApproval => "بانتظار الموافقة",
-        RepairStatus.InProgress => "قيد الإصلاح",
+        RepairStatus.InProgress => "قيد الصيانة",
         RepairStatus.Completed => "مكتمل",
         RepairStatus.Delivered => "تم التسليم",
         _ => "ملغى",

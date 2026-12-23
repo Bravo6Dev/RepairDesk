@@ -7,7 +7,6 @@ namespace RepairDesk.Presentation.Controls;
 
 internal sealed class RepairStepper : Control
 {
-    private static readonly Color DoneOutline = Color.FromArgb(0x67, 0x9B, 0x7D);
     private RepairStepState[] _states = [];
 
     public RepairStepper()
@@ -42,7 +41,7 @@ internal sealed class RepairStepper : Control
         int Edge(int i) => Width - i * Width / _states.Length;
         int Center(int i) => (Edge(i) + Edge(i + 1)) / 2;
 
-        using var doneLine = new Pen(DoneOutline, Theme.Scale(this, 3));
+        using var doneLine = new Pen(SuccessOutline, Theme.Scale(this, 3));
         using var mutedLine = new Pen(Border, Theme.Scale(this, 3));
         for (var i = 0; i < _states.Length - 1; i++)
             graphics.DrawLine(_states[i] == RepairStepState.Done ? doneLine : mutedLine,
@@ -53,7 +52,7 @@ internal sealed class RepairStepper : Control
         {
             var (fill, border, ink, labelInk, marker) = _states[i] switch
             {
-                RepairStepState.Done => (SuccessTint, DoneOutline, Success, Success, "✓"),
+                RepairStepState.Done => (SuccessTint, SuccessOutline, Success, Success, "✓"),
                 RepairStepState.Current => (Primary, Primary, Surface, Primary, Number(i)),
                 RepairStepState.Cancelled => (ErrorTint, Error, Error, Error, "×"),
                 _ => (NeutralTint, Border, Neutral, Neutral, Number(i)),

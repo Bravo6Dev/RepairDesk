@@ -2,7 +2,7 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-public sealed record CustomerActivityMatch(int CustomerId, string CustomerName, string Phone, int InvoiceCount);
+public sealed record CustomerActivityMatch(int CustomerId, string CustomerName, string Phone, int InvoiceCount, string? Address);
 
 public sealed record CustomerActivityReport(IReadOnlyList<RepairInvoiceReport> Invoices)
 {

@@ -38,7 +38,7 @@ internal readonly record struct StatusBadge(string Text, Color Ink, Color Tint)
 
     public static StatusBadge Stock(int quantity, bool low) => quantity == 0
         ? new(Strings.StockOut, Error, ErrorTint)
-        : low ? new(Strings.StockLow, Warning, WarningTint) : new(Strings.StockOk, Success, SuccessTint);
+        : low ? new(Strings.InventoryLowStock, Warning, WarningTint) : new(Strings.StockOk, Success, SuccessTint);
 
     public static StatusBadge Movement(StockMovementType type)
     {

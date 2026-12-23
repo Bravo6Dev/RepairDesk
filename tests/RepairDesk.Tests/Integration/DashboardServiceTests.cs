@@ -140,22 +140,6 @@ public class DashboardServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task CompletedWithin_UsesTheCompletionInstant_AndIncludesDeliveredRepairs()
-    {
-        var month = ReportingCalendar.MonthRange(Utc(2026, 12, 12));
-        await RepairAsync(month.StartUtc.AddSeconds(-1), RepairStatus.Completed);
-        await DeliverAtAsync(month.StartUtc.AddDays(1)); // Completed exactly at month start.
-        var completed = await RepairAsync(Utc(2026, 12, 5), RepairStatus.Completed);
-        await RepairAsync(month.EndUtc, RepairStatus.Completed);
-
-        var list = await Repairs.ListAsync(null, activeOnly: true, completedWithin: month);
-
-        Assert.Collection(list,
-            order => Assert.Equal(completed, order.Id),
-            order => Assert.Equal(RepairStatus.Delivered, order.Status));
-    }
-
-    [PostgresFact]
     public async Task DeliveredWeek_StartsAtTripoliMidnight_AndIncludesDaysWithZeroDeliveries()
     {
         await DeliverAtAsync(Utc(2026, 12, 5, 21, 59, 59));

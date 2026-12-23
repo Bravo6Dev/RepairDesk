@@ -11,8 +11,8 @@ internal static class TechnicianPerformanceLayout
             [new ReportDataSource("TechnicianPerformance", rows)],
         [
             new ReportParameter("AppName", Strings.AppName),
-            new ReportParameter("FromDate", from is { } first ? Format.Date(first) : "غير محدد"),
-            new ReportParameter("ToDate", to is { } last ? Format.Date(last) : "غير محدد"),
+            new ReportParameter("FromDate", from is { } first ? Format.Date(first) : Strings.ReportUnspecifiedDate),
+            new ReportParameter("ToDate", to is { } last ? Format.Date(last) : Strings.ReportUnspecifiedDate),
             new ReportParameter("PrintDate", Format.Date(printDate)),
             new ReportParameter("Summary", Summary(rows)),
             new ReportParameter("HasRows", (rows.Count > 0).ToString()),

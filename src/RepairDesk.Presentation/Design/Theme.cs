@@ -62,6 +62,7 @@ internal static class Theme
         public static readonly Color TableHeader = Hex(0xFAF8F6);
         public static readonly Color TableHeaderText = Hex(0x86776D);
         public static readonly Color Success = Hex(0x28734F);
+        public static readonly Color SuccessOutline = Hex(0x679B7D);
         public static readonly Color SuccessTint = Hex(0xE5F3E9);
         public static readonly Color Warning = Hex(0x946111);
         public static readonly Color WarningTint = Hex(0xFFF1D9);
@@ -91,10 +92,10 @@ internal static class Theme
         public const int GridRow = 59, GridHeader = 49, GridInset = 17;
         public const int BadgeHeight = 28, BadgeInset = 10, BadgeGap = 6, BadgeDot = 6;
         public const int Sidebar = 204, Rail = 64, NavItem = 44, ShellHeader = 64, PageHeader = 56;
-        public const int BadgeWidth = 132, MenuWidth = 164, ListBoxHeight = 160;
+        public const int BadgeWidth = 132, ListBoxHeight = 160;
         public const int ButtonCompact = 116, ButtonWide = 140, ButtonAction = 144, ButtonLong = 160;
-        public const int ButtonShort = 76, ButtonFilterSmall = 112, ButtonFilterMedium = 128, ButtonFilterLarge = 156, TabWidth = 164, ChipWidth = 184;
-        public const int KpiCardHeight = 149, ChartHeight = 320, ChartLabelWidth = 132;
+        public const int ButtonShort = 76;
+        public const int KpiCardHeight = 149, ChartHeight = 320;
         public const int DialogSmall = 440, DialogMedium = 600;
         public const int Border = 1, CardRadius = 12, ButtonRadius = 8, BadgeRadius = 6, LoadingDelay = 300;
     }

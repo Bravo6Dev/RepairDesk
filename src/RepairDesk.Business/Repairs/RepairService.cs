@@ -111,23 +111,14 @@ public class RepairService(IDbContextFactory<RepairDbContext> contextFactory, Ti
 
     /// <summary>
     /// Newest first. Matches repair number, customer, phone, device or issue.
-    /// A completion period [StartUtc, EndUtc) overrides activeOnly so delivered repairs are included.
     /// </summary>
     public async Task<IReadOnlyList<RepairListItem>> ListAsync(
-        string? term, bool activeOnly, CancellationToken cancellationToken = default,
-        (DateTime StartUtc, DateTime EndUtc)? completedWithin = null)
+        string? term, bool activeOnly, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = context.RepairOrders.AsNoTracking();
 
-        if (completedWithin is { } period)
-        {
-            query = query.CompletedWithin(period);
-        }
-        else if (activeOnly)
-        {
-            query = query.Where(r => r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled);
-        }
+        if (activeOnly) query = query.Active();
 
         var trimmed = term?.Trim();
         if (!string.IsNullOrEmpty(trimmed))

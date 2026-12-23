@@ -13,13 +13,13 @@ internal static class MostUsedPartsLayout
             [new ReportDataSource("MostUsedParts", details)],
         [
             new ReportParameter("AppName", Strings.AppName),
-            new ReportParameter("FromDate", from is { } first ? Format.Date(first) : "غير محدد"),
-            new ReportParameter("ToDate", to is { } last ? Format.Date(last) : "غير محدد"),
+            new ReportParameter("FromDate", from is { } first ? Format.Date(first) : Strings.ReportUnspecifiedDate),
+            new ReportParameter("ToDate", to is { } last ? Format.Date(last) : Strings.ReportUnspecifiedDate),
             new ReportParameter("PrintDate", Format.Date(printDate)),
             new ReportParameter("Summary", $"{Strings.ReportUsedPartsTotal}   {TotalQuantity(rows)}"),
             new ReportParameter("HasRows", (details.Length > 0).ToString()),
         ]);
     }
 
-    public static string TotalQuantity(IReadOnlyList<MostUsedPartRow> rows) => $"{rows.Sum(r => (long)r.NetQuantity)} قطعة";
+    public static string TotalQuantity(IReadOnlyList<MostUsedPartRow> rows) => string.Format(Strings.ReportUsedPartCount, rows.Sum(r => (long)r.NetQuantity));
 }

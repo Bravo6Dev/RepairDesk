@@ -47,7 +47,13 @@ internal sealed class ReportsPage : ShellPage
     };
     private readonly Label _message = new()
     {
-        Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
+        Dock = DockStyle.Top, Height = Theme.Sizes.GridRow, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
+    };
+    private readonly Label _resultCount = new()
+    {
+        Dock = DockStyle.Top, Height = Theme.Sizes.FilterButtonHeight, Visible = false,
+        TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Type.Caption, ForeColor = Theme.Colors.TextSecondary,
+        Padding = new(Theme.Space.Sm, 0, Theme.Space.Sm, 0),
     };
     private readonly EmptyState _failure = new();
     private readonly System.Windows.Forms.Timer _delay = new() { Interval = 300 };
@@ -55,8 +61,7 @@ internal sealed class ReportsPage : ShellPage
     private PreviewResult? _previewResult;
     private bool UsesDates => _kind is not (Kind.CustomerActivity or Kind.LowStock);
 
-    public ReportsPage(ReportQueries reports,
-        Kind initialReport = Kind.Revenue, (DateOnly First, DateOnly Last)? period = null)
+    public ReportsPage(ReportQueries reports)
     {
         _reports = reports;
         _customerActivity = new CustomerActivityView(reports) { Dock = DockStyle.Fill, TabIndex = 1 };
@@ -78,7 +83,7 @@ internal sealed class ReportsPage : ShellPage
         };
         navigation.Controls.Add(navigationCard);
 
-        var (first, last) = period ?? ReportingCalendar.CurrentMonthDates(DateTime.UtcNow);
+        var (first, last) = ReportingCalendar.CurrentMonthDates(DateTime.UtcNow);
         _from.Value = first.ToDateTime(TimeOnly.MinValue);
         _to.Value = last.ToDateTime(TimeOnly.MinValue);
         _grouping.Items.AddRange([Strings.GroupByDay, Strings.GroupByMonth]);
@@ -97,7 +102,10 @@ internal sealed class ReportsPage : ShellPage
         heading.TabIndex = 0;
         filters.TabIndex = 1;
         var results = new Panel { Dock = DockStyle.Fill, TabIndex = 2 };
-        results.Controls.AddRange([_grid, _message, _failure]);
+        _grid.Dock = DockStyle.Top;
+        results.Controls.AddRange([_failure, _resultCount, _message, _grid]);
+        results.SizeChanged += (_, _) => FitGrid();
+        _grid.DpiChangedAfterParent += (_, _) => FitGrid();
         var totals = new Panel
         {
             Dock = DockStyle.Top, Height = Theme.Sizes.PageHeader, Padding = new(Theme.Space.Sm),
@@ -132,7 +140,7 @@ internal sealed class ReportsPage : ShellPage
             _delay.Stop();
             ShowMessage(Strings.Loading);
         };
-        SelectReport(initialReport);
+        SelectReport(Kind.Revenue);
         Load += async (_, _) => await RunAsync();
     }
 
@@ -188,7 +196,8 @@ internal sealed class ReportsPage : ShellPage
 
         _dates.Visible = UsesDates;
         _preview.Visible = kind != Kind.CustomerActivity;
-        _preview.Enabled = kind == Kind.Outstanding;
+        InvalidatePreview();
+        _resultCount.Hide();
         _summaryAmount.Visible = kind is Kind.Revenue or Kind.Outstanding or Kind.MostUsedParts or Kind.LowStock;
         _from.ShowCheckBox = _to.ShowCheckBox = kind != Kind.Revenue;
         if (kind == Kind.Revenue) _from.Checked = _to.Checked = true;
@@ -227,36 +236,23 @@ internal sealed class ReportsPage : ShellPage
         _grid.Hide();
         _message.Text = text;
         _message.Show();
-        _message.BringToFront();
     }
 
     private void InvalidatePreview()
     {
         _previewResult = null;
-        _preview.Enabled = _kind == Kind.Outstanding;
+        _preview.Enabled = false;
     }
 
     private async Task PreviewAsync()
     {
         var kind = _kind;
         var result = _previewResult;
+        if (result is null) return;
         bool CanPreview() => !IsDisposed && Visible && _kind == kind &&
-            (kind == Kind.Outstanding || result is not null && ReferenceEquals(result, _previewResult) &&
-                result.From == From && result.To == To);
+            ReferenceEquals(result, _previewResult) && result.From == From && result.To == To;
 
-        if (!CanPreview())
-        {
-            if (result is not null) InvalidatePreview();
-            return;
-        }
-        if (_preview.Loading) return;
-
-        var (from, to) = (From, To);
-        if (from > to)
-        {
-            Dialogs.Error(this, Strings.ReportInvalidRange);
-            return;
-        }
+        if (!CanPreview() || _preview.Loading) return;
 
         _preview.Text = Strings.Loading;
         _preview.Loading = true;
@@ -265,19 +261,7 @@ internal sealed class ReportsPage : ShellPage
             await Dialogs.RunAsync(this, async () =>
             {
                 var printDate = ReportingCalendar.LocalDate(DateTime.UtcNow);
-                ReportDocument document;
-                if (result is not null)
-                {
-                    document = result.Build(printDate);
-                }
-                else
-                {
-                    var data = await _reports.OutstandingInvoicesAsync(from, to, _cts.Token);
-                    document = OutstandingInvoicesLayout.Create(data, from, to, printDate);
-                }
-                if (!CanPreview()) return;
-
-                using var preview = new ReportPreview(document);
+                using var preview = new ReportPreview(result.Build(printDate));
                 await preview.PrepareAsync();
                 if (!CanPreview()) return;
 
@@ -303,6 +287,7 @@ internal sealed class ReportsPage : ShellPage
     {
         if (_kind == Kind.CustomerActivity || _run.Loading) return;
         InvalidatePreview();
+        _resultCount.Hide();
         _grid.Rows.Clear();
         _grid.Columns.Clear();
         _summary.Text = "";
@@ -339,10 +324,23 @@ internal sealed class ReportsPage : ShellPage
             return;
         }
         render();
+        _preview.Enabled = _previewResult is not null;
+        _resultCount.Text = string.Format(Strings.ReportResultCount, _grid.Rows.Count);
+        _resultCount.Show();
         if (_grid.Rows.Count == 0)
             ShowMessage(Strings.ReportNoRows);
         else
+        {
+            FitGrid();
             _grid.Show();
+        }
+    }
+
+    private void FitGrid()
+    {
+        var availableHeight = Math.Max(0, _grid.Parent!.ClientSize.Height - _resultCount.Height);
+        var contentHeight = _grid.ColumnHeadersHeight + (long)_grid.Rows.Count * _grid.RowTemplate.Height;
+        _grid.Height = (int)Math.Min(availableHeight, contentHeight);
     }
 
     private void SetColumns(params DataGridViewColumn[] columns)
@@ -382,7 +380,6 @@ internal sealed class ReportsPage : ShellPage
                     _summaryAmount.Text = Format.Total(report.Total);
                     _summary.Text = Strings.ReportRevenueTotal;
                     _previewResult = new(first, last, printDate => RevenueLayout.Create(report, first, last, grouping, printDate));
-                    _preview.Enabled = true;
                 };
             }
 
@@ -399,13 +396,12 @@ internal sealed class ReportsPage : ShellPage
                         _grid.Rows.Add(row.TechnicianName, row.Active, row.Completed, row.Delivered);
                     }
                     _previewResult = new(from, to, printDate => TechnicianPerformanceLayout.Create(rows, from, to, printDate));
-                    _preview.Enabled = true;
                 };
             }
 
             case Kind.MostUsedParts:
             {
-                var rows = await _reports.MostUsedPartsAsync(from, to, 20, ct);
+                var rows = await _reports.MostUsedPartsAsync(from, to, ct);
                 return () =>
                 {
                     SetColumns(TextColumn(Strings.ReportStockItem, 2), Number(Strings.ReportUsedQuantity, 1.3f), Money(Strings.ReportUsedPartsValue));
@@ -416,7 +412,6 @@ internal sealed class ReportsPage : ShellPage
                         _grid.Rows.Add(row.Name, row.NetQuantity, Format.Money(row.NetValue));
                     }
                     _previewResult = new(from, to, printDate => MostUsedPartsLayout.Create(rows, from, to, printDate));
-                    _preview.Enabled = true;
                 };
             }
 
@@ -431,11 +426,10 @@ internal sealed class ReportsPage : ShellPage
                     _summaryAmount.Text = LowStockLayout.PartCount(rows);
                     foreach (var row in rows)
                     {
-                        var badge = StatusBadge.Stock(row.Quantity, low: true) with { Text = LowStockLayout.StatusText(row) };
+                        var badge = StatusBadge.Stock(row.Quantity, low: true);
                         _grid.Rows.Add(row.Name, row.Quantity, row.MinStock, badge);
                     }
                     _previewResult = new(null, null, printDate => LowStockLayout.Create(rows, printDate));
-                    _preview.Enabled = true;
                 };
             }
 
@@ -459,6 +453,7 @@ internal sealed class ReportsPage : ShellPage
 
                     _summaryAmount.Text = Format.Total(report.TotalRemaining);
                     _summary.Text = Strings.ReportOutstandingTotal;
+                    _previewResult = new(from, to, printDate => OutstandingInvoicesLayout.Create(report, from, to, printDate));
                 };
             }
 

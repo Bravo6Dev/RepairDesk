@@ -65,9 +65,9 @@ internal sealed class TechnicianPage : ShellPage
             MetricCard.Create(Strings.ActiveRepairsCard, Strings.TechnicianWorkInProgress, _active,
                 OutlineIcons.Repair, Theme.Colors.Info, Theme.Colors.InfoTint),
             MetricCard.Create(Strings.CompletedCount, Strings.TechnicianCompletionPeriod, _completed,
-                "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-4-10 3 3 5-6", Theme.Colors.Success, Theme.Colors.SuccessTint),
+                OutlineIcons.Completed, Theme.Colors.Success, Theme.Colors.SuccessTint),
             MetricCard.Create(Strings.RepairStatusName(RepairStatus.AwaitingApproval), Strings.TechnicianAwaitingCustomer, _awaiting,
-                "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m0-15v5l3 2", Theme.Colors.Warning, Theme.Colors.WarningTint));
+                OutlineIcons.Clock, Theme.Colors.Warning, Theme.Colors.WarningTint));
         metrics.Dock = DockStyle.Fill;
         AddSection(metrics, Theme.Sizes.KpiCardHeight);
         AddSection(_chart, 0);
@@ -263,7 +263,7 @@ internal sealed class TechnicianPage : ShellPage
         _completed.Text = overview.CompletedThisMonth.ToString();
         _awaiting.Text = overview.AwaitingApprovalCount.ToString();
         ShowWeeks(overview.Weeks);
-        _orderCount.Text = $"{overview.Orders.Count} {Strings.TechnicianActiveOrders}";
+        _orderCount.Text = $"{overview.Orders.Count} {Strings.TechnicianOrdersUnit}";
         _orders.Rows.Clear();
         foreach (var order in overview.Orders)
             _orders.Rows[_orders.Rows.Add(RepairsPage.OrderCells(order))].Tag = order.Id;

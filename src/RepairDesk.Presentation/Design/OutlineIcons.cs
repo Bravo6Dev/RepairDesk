@@ -20,6 +20,12 @@ internal static class OutlineIcons
     public const string Logout = "M10 4H4v16h6M9 12h12m-4-4 4 4-4 4";
     public const string Settings = "M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4";
 
+    public const string Check = "M5 12l4 4L19 6";
+    public const string InventoryValue = "M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6";
+    public const string StockWarning = "M12 3 2 20h20zM12 9v4m0 3v.1";
+    public const string Completed = "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-4-10 3 3 5-6";
+    public const string Clock = "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m0-15v5l3 2";
+
     public static Bitmap? Render(string path, int size, Color ink) =>
         AntdUI.SvgExtend.SvgToBmp(Svg(path, ink), size, size, null);
 

@@ -17,7 +17,7 @@ internal static class RepairListFilters
     public static IReadOnlyList<RepairListItem> Rows(this RepairListFilter filter, IReadOnlyList<RepairListItem> results) =>
         filter switch
         {
-            RepairListFilter.Active => results.Where(order => order.Status is not (RepairStatus.Delivered or RepairStatus.Cancelled)).ToList(),
+            RepairListFilter.Active => results.Where(order => RepairStatusRules.IsActive(order.Status)).ToList(),
             RepairListFilter.AwaitingApproval => results.Where(order => order.Status == RepairStatus.AwaitingApproval).ToList(),
             RepairListFilter.InProgress => results.Where(order => order.Status == RepairStatus.InProgress).ToList(),
             RepairListFilter.Completed => results.Where(order => order.Status == RepairStatus.Completed).ToList(),

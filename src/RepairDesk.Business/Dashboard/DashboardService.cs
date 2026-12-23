@@ -13,7 +13,7 @@ public class DashboardService(IDbContextFactory<RepairDbContext> contextFactory,
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var repairs = context.RepairOrders.AsNoTracking();
         var counts = await repairs
-            .Where(r => r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled)
+            .Active()
             .GroupBy(r => r.Status)
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);

@@ -8,7 +8,7 @@ internal static class LowStockLayout
 {
     public static ReportDocument Create(IReadOnlyList<LowStockRow> rows, DateOnly printDate)
     {
-        var details = rows.Select(row => new { row.Name, row.Quantity, row.MinStock, Status = StatusText(row) }).ToArray();
+        var details = rows.Select(row => new { row.Name, row.Quantity, row.MinStock, Status = StatusBadge.Stock(row.Quantity, low: true).Text }).ToArray();
         return new ReportDocument(Strings.ReportLowStock, "LowStock",
             [new ReportDataSource("LowStock", details)],
         [
@@ -19,7 +19,5 @@ internal static class LowStockLayout
         ]);
     }
 
-    public static string StatusText(LowStockRow row) => row.Quantity == 0 ? Strings.InventoryOutBadge : Strings.InventoryLowStock;
-
-    public static string PartCount(IReadOnlyList<LowStockRow> rows) => $"{rows.Count} أصناف";
+    public static string PartCount(IReadOnlyList<LowStockRow> rows) => string.Format(Strings.ReportPartCount, rows.Count);
 }

@@ -25,7 +25,7 @@ public class DemoSeederTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var factory = fixture.RequireDatabase().CreateContextFactory();
         return new DemoSeeder(
-            factory, new CustomerService(factory, _clock), new DeviceService(factory), new TechnicianService(factory),
+            factory, new CustomerService(factory, _clock), new DeviceService(factory), new TechnicianService(factory, _clock),
             new InventoryService(factory, _clock), new RepairService(factory, _clock), new BillingService(factory, _clock));
     }
 

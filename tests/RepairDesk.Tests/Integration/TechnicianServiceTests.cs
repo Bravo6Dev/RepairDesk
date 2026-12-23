@@ -10,7 +10,7 @@ public class TechnicianServiceTests(PostgresFixture fixture) : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private TechnicianService CreateService(TimeProvider? clock = null) => new(fixture.RequireDatabase().CreateContextFactory(), clock);
+    private TechnicianService CreateService(TimeProvider? clock = null) => new(fixture.RequireDatabase().CreateContextFactory(), clock ?? TimeProvider.System);
 
     private static TechnicianInput Input(string name = "خالد سالم", string phone = "0912345678", string specialization = "لابتوب") =>
         new(name, phone, specialization);

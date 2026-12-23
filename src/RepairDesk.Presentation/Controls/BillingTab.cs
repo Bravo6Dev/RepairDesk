@@ -35,6 +35,7 @@ internal sealed class BillingTab : Panel
     private readonly DataGridView _payments = Grids.Create();
     private readonly Label _noPayments = new() { Text = Strings.NoPaymentsYet, AutoSize = true, ForeColor = Theme.Colors.TextSecondary };
     private readonly TextField _paymentAmount = TextField.Number(Strings.PaymentAmount, null);
+    private readonly PaymentDraft _paymentDraft = new();
     private readonly Button _pay = Buttons.Primary(Strings.RecordPayment);
     private readonly TableLayoutPanel _payment;
     private readonly Label _deliverHint = new() { Text = Strings.DeliverBlocked, AutoSize = true, ForeColor = Theme.Colors.Warning };
@@ -71,6 +72,7 @@ internal sealed class BillingTab : Panel
         };
         _reapprove.Click += (_, _) => ReapproveRequested?.Invoke();
         _deliver.Click += (_, _) => DeliverRequested?.Invoke();
+        _paymentAmount.Input.TextChanged += (_, _) => _paymentDraft.Text = _paymentAmount.Value;
         _pay.Click += (_, _) => RequestPayment();
         _print.Click += (_, _) => PrintRequested?.Invoke();
         _export.Click += (_, _) => ExportRequested?.Invoke();
@@ -137,7 +139,11 @@ internal sealed class BillingTab : Panel
         _preview.Visible = preview is not null && invoice is null;
         _issued.Visible = invoice is not null;
         _unavailable.Visible = preview is null && invoice is null;
-        if (invoice is not null) ShowInvoice(invoice, status);
+        var next = BillingFlow.Next(status, invoice);
+        _paymentDraft.Refresh(next == BillingAction.RecordPayment ? invoice!.Outstanding : null);
+        if (_paymentAmount.Value != _paymentDraft.Text) _paymentAmount.Input.Text = _paymentDraft.Text;
+        _paymentAmount.SetError(null);
+        if (invoice is not null) ShowInvoice(invoice, next);
         else if (preview is not null) ShowPreview(preview);
     }
 
@@ -153,6 +159,15 @@ internal sealed class BillingTab : Panel
         _paymentAmount.SetError(message);
         _paymentAmount.Input.Focus();
         ScrollControlIntoView(_payment);
+    }
+
+    public bool HasPaymentDraft => _paymentDraft.HasChanges;
+
+    public void ResetPaymentDraft()
+    {
+        _paymentDraft.Reset();
+        if (_paymentAmount.Value != _paymentDraft.Text) _paymentAmount.Input.Text = _paymentDraft.Text;
+        _paymentAmount.SetError(null);
     }
 
     private void RequestPayment()
@@ -190,7 +205,7 @@ internal sealed class BillingTab : Panel
         if (reapproval) _warning.Text = string.Format(Strings.ReapprovalNeeded, Format.Total(p.LatestApprovedAmount!.Value));
     }
 
-    private void ShowInvoice(InvoiceDetail i, RepairStatus status)
+    private void ShowInvoice(InvoiceDetail i, BillingAction next)
     {
         _number.Text = i.InvoiceNumber;
         _badge.AccessibleName = Strings.PaymentStatusName(i.PaymentStatus);
@@ -213,10 +228,7 @@ internal sealed class BillingTab : Panel
         _payments.Visible = i.Payments.Count > 0;
         _noPayments.Visible = i.Payments.Count == 0;
         _payments.Height = GridHeight(i.Payments.Count);
-        var next = BillingFlow.Next(status, i);
         _payment.Visible = next == BillingAction.RecordPayment;
-        _paymentAmount.Input.Text = next == BillingAction.RecordPayment ? Format.Input(i.Outstanding) : "";
-        _paymentAmount.SetError(null);
         _deliverHint.Visible = next == BillingAction.RecordPayment;
         _deliver.Parent!.Visible = next == BillingAction.Deliver;
     }

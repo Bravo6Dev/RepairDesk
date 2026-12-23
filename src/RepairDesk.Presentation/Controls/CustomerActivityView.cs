@@ -20,6 +20,7 @@ internal sealed class CustomerActivityView : UserControl
     private readonly DataGridView _matches = Grids.Create();
     private readonly Label _searchMessage = TextLabel("", Theme.Type.Caption);
     private readonly Label _customer = TextLabel("", Theme.Type.Emphasis);
+    private readonly Label _address = TextLabel("", Theme.Type.Caption);
     private readonly Label _phone = TextLabel("", Theme.Type.Caption);
     private readonly AntdUI.Button _change = Buttons.Default(Strings.CustomerActivityChangeCustomer, Theme.Sizes.ButtonWide);
     private readonly Label _invoiceCount = MetricCard.Value();
@@ -49,7 +50,7 @@ internal sealed class CustomerActivityView : UserControl
     private CancellationTokenSource? _request;
     private int? _selectedCustomerId;
     private CustomerInvoiceSelection? _selection;
-    private bool _preparingPreview;
+    private bool _outputting;
 
     public CustomerActivityView(ReportQueries reports)
     {
@@ -88,8 +89,8 @@ internal sealed class CustomerActivityView : UserControl
 
         var identity = Stack();
         identity.Dock = DockStyle.Fill;
-        identity.Controls.AddRange([_customer, _phone]);
-        _selectedCustomer = ListControls.Row(Theme.Sizes.PageHeader, identity, _change);
+        identity.Controls.AddRange([_customer, _phone, _address]);
+        _selectedCustomer = ListControls.Row(3 * Theme.Space.Xl + Theme.Space.Sm, identity, _change);
         _selectedCustomer.BackColor = Theme.Colors.BrownTint;
         _selectedCustomer.Padding = new Padding(Theme.Space.Sm, 0, Theme.Space.Sm, 0);
         _change.Anchor = AnchorStyles.None;
@@ -133,10 +134,10 @@ internal sealed class CustomerActivityView : UserControl
         actions.Controls.AddRange([_selectAll, _selectionCount, _printSelected, _printAll, _exportSelected, _exportAll]);
         _actions = Wrap(actions);
         _selectAll.Click += (_, _) => ToggleAll();
-        _printSelected.Click += async (_, _) => await PreviewInvoicesAsync(all: false, export: false);
-        _printAll.Click += async (_, _) => await PreviewInvoicesAsync(all: true, export: false);
-        _exportSelected.Click += async (_, _) => await PreviewInvoicesAsync(all: false, export: true);
-        _exportAll.Click += async (_, _) => await PreviewInvoicesAsync(all: true, export: true);
+        _printSelected.Click += async (_, _) => await OutputInvoicesAsync(all: false, export: false);
+        _printAll.Click += async (_, _) => await OutputInvoicesAsync(all: true, export: false);
+        _exportSelected.Click += async (_, _) => await OutputInvoicesAsync(all: false, export: true);
+        _exportAll.Click += async (_, _) => await OutputInvoicesAsync(all: true, export: true);
         _sections.Controls.AddRange([_summary, feedbackCard, _actions, _invoices]);
 
         _search.TextChanged += async (_, _) => await SearchAsync(debounce: true);
@@ -188,6 +189,7 @@ internal sealed class CustomerActivityView : UserControl
 
         _customer.Text = match.CustomerName;
         _phone.Text = match.Phone;
+        _address.Text = match.Address ?? "—";
         _selectedCustomer.Show();
         _change.Focus();
         _searchInput.Hide();
@@ -247,35 +249,42 @@ internal sealed class CustomerActivityView : UserControl
         _selectionCount.Text = string.Format(Strings.CustomerActivitySelectionCount, count, total);
         _selectAll.CheckState = count == 0 ? CheckState.Unchecked
             : count == total ? CheckState.Checked : CheckState.Indeterminate;
-        _printSelected.Enabled = _exportSelected.Enabled = count > 0 && !_preparingPreview;
-        _printAll.Enabled = _exportAll.Enabled = total > 0 && !_preparingPreview;
+        _printSelected.Enabled = _exportSelected.Enabled = count > 0 && !_outputting;
+        _printAll.Enabled = _exportAll.Enabled = total > 0 && !_outputting;
     }
 
-    private async Task PreviewInvoicesAsync(bool all, bool export)
+    private async Task OutputInvoicesAsync(bool all, bool export)
     {
-        if (_preparingPreview || _selection is not { } selection) return;
+        if (_outputting || _selection is not { } selection) return;
 
         var invoices = all ? selection.Invoices : selection.GetSelected();
         if (invoices.Count == 0) return;
 
-        _preparingPreview = true;
+        _outputting = true;
         UpdateActions();
         try
         {
-            using var preview = new ReportPreview(RepairInvoiceLayout.Create(invoices), exportFirst: export);
+            var document = RepairInvoiceLayout.Create(invoices);
+            if (export)
+            {
+                await ReportPreview.SavePdfAsync(this, document);
+                return;
+            }
+
+            using var preview = new ReportPreview(document);
             await preview.PrepareAsync();
             if (Visible && !IsDisposed && _selection == selection && preview.ShowDialog(this) == DialogResult.Abort)
                 Dialogs.Error(this, Strings.CustomerActivityPreviewFailed);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            FailureLog.Write("customer invoices preview", ex);
+            FailureLog.Write("customer invoices output", ex);
             if (Visible && !IsDisposed && _selection == selection)
-                Dialogs.Error(this, Strings.CustomerActivityPreviewFailed);
+                Dialogs.Error(this, export ? Strings.ReportExportFailed : Strings.CustomerActivityPreviewFailed);
         }
         finally
         {
-            _preparingPreview = false;
+            _outputting = false;
             if (!IsDisposed) UpdateActions();
         }
     }

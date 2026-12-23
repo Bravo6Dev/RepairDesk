@@ -249,7 +249,7 @@ internal sealed class CustomerPage : ShellPage
         foreach (var repair in device?.Repairs ?? [])
         {
             var row = _history.Rows[_history.Rows.Add(repair.RepairNumber, StatusBadge.Repair(repair.Status),
-                repair.ReportedIssue, Format.Date(repair.ReceivedAt.ToLocalTime(), includeTime: true))];
+                repair.ReportedIssue, Format.Date(ReportingCalendar.ToLocal(repair.ReceivedAt), includeTime: true))];
             row.Tag = repair;
         }
         _history.Visible = _history.Rows.Count > 0;

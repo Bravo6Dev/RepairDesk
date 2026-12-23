@@ -27,7 +27,7 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
                 c.FullName.Replace("أ", "ا").Replace("إ", "ا").Replace("آ", "ا"), pattern, "\\"))
             .OrderBy(c => c.FullName).ThenBy(c => c.Phone).ThenBy(c => c.Id)
             .Select(c => new CustomerActivityMatch(c.Id, c.FullName, c.Phone,
-                context.Invoices.Count(i => i.RepairOrder.Device.CustomerId == c.Id)))
+                context.Invoices.Count(i => i.RepairOrder.Device.CustomerId == c.Id), c.Address))
             .ToListAsync(cancellationToken);
     }
 
@@ -92,10 +92,10 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
         var (start, end) = OpenBounds(from, to);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
+        var queuedOrders = context.RepairOrders.InTechnicianQueue();
         var technicians = await context.Technicians.AsNoTracking()
             .Select(t => new TechnicianPerformanceRow(t.Id, t.FullName,
-                context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.ReceivedAt >= start && r.ReceivedAt < end &&
-                    r.Status != RepairStatus.Completed && r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled),
+                queuedOrders.Count(r => r.TechnicianId == t.Id && r.ReceivedAt >= start && r.ReceivedAt < end),
                 context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.CompletedAt >= start && r.CompletedAt < end),
                 context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.DeliveredAt >= start && r.DeliveredAt < end)))
             .ToListAsync(cancellationToken);
@@ -123,10 +123,10 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
     /// <summary>
     /// Net quantity and value per part from the stock movements dated in the range, largest quantity first.
     /// Consumption adds and returns subtract value at the linked usage's saved selling price.
-    /// Parts with no net use are omitted. <paramref name="top"/> caps the row count.
+    /// Parts with no net use are omitted.
     /// </summary>
     public async Task<IReadOnlyList<MostUsedPartRow>> MostUsedPartsAsync(
-        DateOnly? from, DateOnly? to, int top, CancellationToken cancellationToken = default)
+        DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default)
     {
         var (start, end) = OpenBounds(from, to);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -143,7 +143,6 @@ public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
             .Where(g => g.Net > 0)
             .Join(context.SpareParts, g => g.SparePartId, p => p.Id, (g, p) => new { p.Id, p.Name, p.Sku, g.Net, g.NetValue })
             .OrderByDescending(r => r.Net).ThenBy(r => r.Name)
-            .Take(Math.Max(top, 0))
             .ToListAsync(cancellationToken);
         return rows.Select(r => new MostUsedPartRow(r.Id, r.Name, r.Sku, r.Net, r.NetValue)).ToList();
     }
