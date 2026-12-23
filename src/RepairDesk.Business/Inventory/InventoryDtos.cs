@@ -25,7 +25,13 @@ public sealed record InventoryOverview(IReadOnlyList<SparePartListItem> Items, I
 
 public sealed record SparePartDetail(
     int Id, string Name, string Sku, string Category, decimal PurchasePrice, decimal SellingPrice,
-    int Quantity, int MinStock, bool IsLowStock, uint Version);
+    int Quantity, int MinStock, bool IsLowStock, uint Version)
+{
+    public decimal PurchaseValue => Quantity * PurchasePrice;
+    public decimal PotentialSellingValue => Quantity * SellingPrice;
+    public decimal UnitPriceDifference => SellingPrice - PurchasePrice;
+}
 
 public sealed record StockMovementItem(
-    int Id, StockMovementType Type, int QuantityDelta, string? Reason, string StaffDisplayName, DateTime CreatedAtUtc);
+    int Id, StockMovementType Type, int QuantityDelta, string? Reason, string StaffDisplayName, DateTime CreatedAtUtc,
+    string? RepairNumber);

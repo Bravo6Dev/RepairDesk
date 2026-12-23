@@ -120,7 +120,8 @@ public class InventoryService(IDbContextFactory<RepairDbContext> contextFactory,
             .Select(m => new StockMovementItem(
                 m.Id, m.Type, m.QuantityDelta, m.Reason,
                 context.StaffAccounts.Where(s => s.Id == m.StaffAccountId).Select(s => s.DisplayName).Single(),
-                m.CreatedAt))
+                m.CreatedAt,
+                context.RepairOrders.Where(r => r.Id == m.RepairOrderId).Select(r => r.RepairNumber).FirstOrDefault()))
             .ToListAsync(cancellationToken);
     }
 
