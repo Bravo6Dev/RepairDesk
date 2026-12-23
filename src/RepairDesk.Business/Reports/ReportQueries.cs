@@ -5,50 +5,65 @@ using RepairDesk.DataAccess.Entities;
 namespace RepairDesk.Business;
 
 /// <summary>
-/// The eight reports as plain DTOs, independent of any rendering engine. Dates are Africa/Tripoli calendar days, inclusive on
+/// Reports as plain DTOs, independent of any rendering engine. Dates are Africa/Tripoli calendar days, inclusive on
 /// both ends and converted to half-open UTC ranges; a null bound is open. Read-only, no tracking.
 /// </summary>
 public class ReportQueries(IDbContextFactory<RepairDbContext> contextFactory)
 {
+    /// <summary>Finds customers by name with alef variants treated alike. Blank searches return no matches.</summary>
+    public async Task<IReadOnlyList<CustomerActivityMatch>> SearchCustomerActivityAsync(
+        string? name, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return [];
+        }
+
+        var normalizedName = name.Trim().Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا');
+        var pattern = $"%{ServiceSupport.EscapeLike(normalizedName)}%";
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Customers.AsNoTracking()
+            .Where(c => EF.Functions.ILike(
+                c.FullName.Replace("أ", "ا").Replace("إ", "ا").Replace("آ", "ا"), pattern, "\\"))
+            .OrderBy(c => c.FullName).ThenBy(c => c.Phone).ThenBy(c => c.Id)
+            .Select(c => new CustomerActivityMatch(c.Id, c.FullName, c.Phone,
+                context.Invoices.Count(i => i.RepairOrder.Device.CustomerId == c.Id)))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>All invoices for the selected customer, newest first.</summary>
+    public async Task<CustomerActivityReport> CustomerActivityAsync(
+        int customerId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var invoices = await ProjectInvoices(context, context.Invoices
+                .Where(i => i.RepairOrder.Device.CustomerId == customerId)
+                .OrderByDescending(i => i.IssuedAt).ThenByDescending(i => i.Id))
+            .ToListAsync(cancellationToken);
+        return new CustomerActivityReport(invoices);
+    }
+
     /// <summary>Itemized invoice of a repair, or null when the repair has no invoice.</summary>
     public async Task<RepairInvoiceReport?> RepairInvoiceAsync(int repairId, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var head = await context.Invoices.AsNoTracking()
-            .Where(i => i.RepairOrderId == repairId)
-            .Select(i => new
-            {
-                i.Id, i.InvoiceNumber, i.RepairOrderId, RepairNumber = i.RepairOrder.RepairNumber,
-                CustomerName = i.RepairOrder.Device.Customer.FullName,
-                CustomerPhone = i.RepairOrder.Device.Customer.Phone,
-                DeviceName = i.RepairOrder.Device.Brand + " " + i.RepairOrder.Device.Model,
-                TechnicianName = context.Technicians.Where(t => t.Id == i.RepairOrder.TechnicianId)
-                    .Select(t => t.FullName).FirstOrDefault(),
-                i.IssuedAt, i.LaborAmount, i.Subtotal, i.Discount, i.Total, i.PaidAmount,
-            })
+        return await ProjectInvoices(context, context.Invoices.Where(i => i.RepairOrderId == repairId))
             .SingleOrDefaultAsync(cancellationToken);
-        if (head is null)
-        {
-            return null;
-        }
-
-        var lines = await context.InvoiceLines.AsNoTracking()
-            .Where(l => l.InvoiceId == head.Id)
-            .OrderBy(l => l.Id)
-            .Select(l => new InvoiceLineItem(l.PartName, l.Sku, l.Quantity, l.UnitPrice, l.LineTotal))
-            .ToListAsync(cancellationToken);
-        var payments = await context.Payments.AsNoTracking()
-            .Where(p => p.InvoiceId == head.Id)
-            .OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
-            .Select(p => new InvoicePaymentItem(
-                p.Amount, p.PaidAt, context.StaffAccounts.Where(s => s.Id == p.StaffAccountId).Select(s => s.DisplayName).Single()))
-            .ToListAsync(cancellationToken);
-
-        return new RepairInvoiceReport(
-            head.Id, head.InvoiceNumber, head.RepairOrderId, head.RepairNumber, head.CustomerName, head.CustomerPhone,
-            head.DeviceName, head.TechnicianName,
-            head.IssuedAt, head.LaborAmount, head.Subtotal, head.Discount, head.Total, head.PaidAmount, lines, payments);
     }
+
+    private static IQueryable<RepairInvoiceReport> ProjectInvoices(RepairDbContext context, IQueryable<Invoice> invoices) =>
+        invoices.AsNoTracking().AsSingleQuery()
+            .Select(i => new RepairInvoiceReport(
+                i.Id, i.InvoiceNumber, i.RepairOrderId, i.RepairOrder.RepairNumber,
+                i.RepairOrder.Device.Customer.FullName, i.RepairOrder.Device.Customer.Phone,
+                i.RepairOrder.Device.Brand + " " + i.RepairOrder.Device.Model,
+                context.Technicians.Where(t => t.Id == i.RepairOrder.TechnicianId).Select(t => t.FullName).FirstOrDefault(),
+                i.IssuedAt, i.LaborAmount, i.Subtotal, i.Discount, i.Total, i.PaidAmount,
+                i.Lines.OrderBy(l => l.Id)
+                    .Select(l => new InvoiceLineItem(l.PartName, l.Sku, l.Quantity, l.UnitPrice, l.LineTotal)).ToList(),
+                i.Payments.OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
+                    .Select(p => new InvoicePaymentItem(p.Amount, p.PaidAt,
+                        context.StaffAccounts.Where(s => s.Id == p.StaffAccountId).Select(s => s.DisplayName).Single())).ToList()));
 
     /// <summary>Payments collected in the range, grouped by Tripoli day or month; periods without payments are omitted.</summary>
     public async Task<RevenueReport> RevenueByPeriodAsync(

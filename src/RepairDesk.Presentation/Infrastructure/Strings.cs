@@ -346,7 +346,6 @@ internal static class Strings
     public const string GroupByDay = "يومي";
     public const string GroupByMonth = "شهري";
     public const string RunReport = "عرض التقرير";
-    public const string ReportPickRepair = "أمر الصيانة";
     public const string ReportNoRows = "لا توجد بيانات لهذه الخيارات.";
     public const string ReportNoInvoice = "لا توجد فاتورة لهذا الأمر.";
     public const string ReportInvalidRange = "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.";
@@ -361,6 +360,13 @@ internal static class Strings
     public const string ReportTotalPrefix = "الإجمالي: ";
 
     public const string ReportRepairInvoice = "فاتورة الصيانة";
+    public const string ReportCustomerActivity = "حركة الزبائن";
+    public const string CustomerActivitySearch = "ابحث باسم الزبون...";
+    public const string CustomerActivityNoMatches = "لم يتم العثور على زبون.";
+    public const string CustomerActivityNoInvoices = "لا توجد فواتير لهذا الزبون حتى الآن.";
+    public const string CustomerActivityChangeCustomer = "تغيير الزبون";
+    public const string CustomerActivityPickMatch = "اختر زبوناً لعرض فواتيره.";
+    public const string CustomerActivityInvoiceCount = "عدد الفواتير";
     public const string ReportRevenue = "الإيرادات حسب الفترة";
     public const string ReportTechnicians = "أداء الفنيين";
     public const string ReportMostUsedParts = "القطع الأكثر استخداماً";

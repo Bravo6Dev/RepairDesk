@@ -137,6 +137,75 @@ public class ReportQueriesTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task CustomerActivitySearch_FoldsAlefAndDistinguishesIdenticalNamesByPhoneAndInvoiceCount()
+    {
+        await using var context = fixture.RequireDatabase().CreateContext();
+        var namesake = Customer.Create("أحمد علي", "0931111111", null, null, null, DateTime.UtcNow);
+        context.Customers.Add(namesake);
+        await context.SaveChangesAsync();
+
+        foreach (var term in new[] { "احمد", "أحمد", "إحمد", "آحمد" })
+        {
+            var matches = await Reports.SearchCustomerActivityAsync($" {term} ");
+            Assert.Equal(
+                [(_customer1, "أحمد علي", "0911111111", 2), (namesake.Id, "أحمد علي", "0931111111", 0)],
+                matches.Select(m => (m.CustomerId, m.CustomerName, m.Phone, m.InvoiceCount)));
+        }
+
+        Assert.Empty(await Reports.SearchCustomerActivityAsync("0911111111"));
+        Assert.Empty(await Reports.SearchCustomerActivityAsync("%"));
+    }
+
+    [PostgresFact]
+    public async Task CustomerActivity_ShowsOnlyTheSelectedCustomersInvoicesWithSavedAmountsNewestFirst()
+    {
+        int namesakeId;
+        await using (var context = fixture.RequireDatabase().CreateContext())
+        {
+            var namesake = Customer.Create("أحمد علي", "0931111111", null, null, null, DateTime.UtcNow);
+            context.Customers.Add(namesake);
+            await context.SaveChangesAsync();
+            namesakeId = namesake.Id;
+        }
+
+        var otherRepair = await InProgressAsync(namesakeId, DeviceType.Laptop, _t2, Utc(2026, 12, 11), 90m);
+        await CompleteAsync(otherRepair, 90m, Utc(2026, 12, 12));
+        await Billing.CreateInvoiceAsync(otherRepair, 0m, await VersionAsync(Repairs, otherRepair));
+        var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
+        var part = await inventory.GetAsync(_ssd);
+        await inventory.UpdateDetailsAsync(_ssd, new SparePartInput("قرص جديد", "SSD-1", "تخزين", 100m, 250m, 1), part.Version);
+
+        var report = await Reports.CustomerActivityAsync(_customer1);
+
+        Assert.Equal((2, 360m, 200m), (report.InvoiceCount, report.PaidAmount, report.Outstanding));
+        Assert.Collection(report.Invoices,
+            partial =>
+            {
+                Assert.Equal((_r1, Utc(2026, 12, 3, 8, 30), "أحمد علي", "Dell XPS", "خالد سالم"),
+                    (partial.RepairId, partial.IssuedAtUtc, partial.CustomerName, partial.DeviceName, partial.TechnicianName));
+                Assert.Equal((300m, 100m, 40m, 360m, 160m, 200m, InvoicePaymentStatus.PartiallyPaid),
+                    (partial.PartsTotal, partial.LaborAmount, partial.Discount, partial.Total, partial.PaidAmount, partial.Outstanding, partial.PaymentStatus));
+                var line = Assert.Single(partial.Lines);
+                Assert.Equal(("قرص SSD", 2, 150m, 300m), (line.PartName, line.Quantity, line.UnitPrice, line.LineTotal));
+            },
+            full =>
+            {
+                Assert.Equal((_r2, 200m, 200m, 0m, InvoicePaymentStatus.Paid),
+                    (full.RepairId, full.Total, full.PaidAmount, full.Outstanding, full.PaymentStatus));
+                Assert.Empty(full.Lines);
+            });
+
+        var other = await Reports.CustomerActivityAsync(namesakeId);
+        Assert.Equal(otherRepair, Assert.Single(other.Invoices).RepairId);
+        Assert.Equal((1, 0m, 90m), (other.InvoiceCount, other.PaidAmount, other.Outstanding));
+        Assert.Equal(InvoicePaymentStatus.Unpaid, other.Invoices[0].PaymentStatus);
+
+        var empty = await Reports.CustomerActivityAsync(_customer2);
+        Assert.Empty(empty.Invoices);
+        Assert.Equal((0, 0m, 0m), (empty.InvoiceCount, empty.PaidAmount, empty.Outstanding));
+    }
+
+    [PostgresFact]
     public async Task RepairInvoice_ShowsTechnicianAndKeepsSavedAmountsAfterCatalogPriceChange()
     {
         var inventory = new InventoryService(fixture.RequireDatabase().CreateContextFactory(), _clock);
