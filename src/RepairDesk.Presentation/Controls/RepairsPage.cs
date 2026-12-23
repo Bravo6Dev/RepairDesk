@@ -9,14 +9,35 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
 {
     private readonly RepairService _repairs;
     private readonly (RepairListFilter Filter, Button Button, string Label)[] _filters;
-    private readonly Button _chip;
-    private readonly DateOnly? _completedMonth;
-    private readonly RepairStatus? _chipStatus;
-    private RepairListFilter? _selected;
+    private RepairListFilter _selected;
     private IReadOnlyList<RepairListItem>? _results;
 
-    public RepairsPage(RepairService repairs, Action<int> open, Action receive, DateOnly? completedMonth = null, RepairStatus? status = null)
-        : this(repairs, open, receive, completedMonth, status, new DataGridViewLinkColumn
+    public RepairsPage(RepairService repairs, Action<int> open, Action receive, RepairListFilter filter = RepairListFilter.Active)
+        : this(repairs, open, receive, filter, OpenColumn()) { }
+
+    private RepairsPage(RepairService repairs, Action<int> open, Action receive, RepairListFilter filter,
+        DataGridViewLinkColumn openColumn)
+        : base(Strings.RepairsTitle, Strings.RepairSearchHint, Strings.ReceiveDevice, Strings.NoRepairsYet,
+            filter: null, actions: [], rowAction: (openColumn, order => open(order.Id)))
+    {
+        _repairs = repairs;
+        ConfigureGrid(Grid, openColumn);
+        _filters =
+        [
+            Filter(RepairListFilter.Active, Strings.ActiveFilter),
+            Filter(RepairListFilter.AwaitingApproval, Strings.RepairStatusName(RepairStatus.AwaitingApproval)),
+            Filter(RepairListFilter.InProgress, Strings.RepairInProgressFilter),
+            Filter(RepairListFilter.Completed, Strings.CompletedCount),
+            Filter(RepairListFilter.All, Strings.AllFilter),
+        ];
+        _selected = filter;
+        AddFilterRow(ListControls.Row(Theme.Sizes.FilterButtonHeight + Theme.Space.Md,
+            _filters.Select(item => item.Button).ToArray()));
+        UpdateFilters();
+        CreateButton.Click += (_, _) => receive();
+    }
+
+    internal static DataGridViewLinkColumn OpenColumn() => new DataGridViewLinkColumn
         {
             CellTemplate = new OpenOrderCell { ToolTipText = Strings.OpenRepair },
             Text = Strings.OpenRepair,
@@ -29,62 +50,32 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
             TrackVisitedState = false,
             FillWeight = 48,
             DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter },
-        }) { }
+        };
 
-    private RepairsPage(RepairService repairs, Action<int> open, Action receive, DateOnly? completedMonth,
-        RepairStatus? initialStatus, DataGridViewLinkColumn openColumn)
-        : base(Strings.RepairsTitle, Strings.RepairSearchHint, Strings.ReceiveDevice, Strings.NoRepairsYet,
-            filter: null, actions: [], rowAction: (openColumn, order => open(order.Id)))
+    internal static void ConfigureGrid(DataGridView grid, DataGridViewLinkColumn openColumn)
     {
-        _repairs = repairs;
-        _completedMonth = completedMonth;
-        _chipStatus = initialStatus;
         var number = Grids.Column("number", Strings.RepairListNumber, 1.20f);
         number.DefaultCellStyle.Font = Theme.Type.Emphasis;
         number.DefaultCellStyle.ForeColor = Theme.Colors.Primary;
         var customer = Grids.Column("customer", Strings.Customer, 1.20f);
         customer.DefaultCellStyle.Font = Theme.Type.Emphasis;
-        Grid.Columns.AddRange(number, customer,
+        grid.Columns.AddRange(number, customer,
             Grids.Column("device", Strings.Device, 1.42f),
             Grids.Column("status", Strings.Status, 1.50f),
             Grids.Column("technician", Strings.Technician, 1.10f),
             Grids.Column("received", Strings.ReceivedAt, 1.10f),
             openColumn);
-        Grid.HandleCreated += (_, _) => SizeColumns();
-        Grid.DpiChangedAfterParent += (_, _) => SizeColumns();
-
-        _filters =
-        [
-            Filter(RepairListFilter.Active, Strings.ActiveFilter),
-            Filter(RepairListFilter.AwaitingApproval, Strings.RepairStatusName(RepairStatus.AwaitingApproval)),
-            Filter(RepairListFilter.InProgress, Strings.RepairInProgressFilter),
-            Filter(RepairListFilter.Completed, Strings.CompletedCount),
-            Filter(RepairListFilter.All, Strings.AllFilter),
-        ];
-        _selected = initialStatus switch
-        {
-            RepairStatus.AwaitingApproval => RepairListFilter.AwaitingApproval,
-            RepairStatus.InProgress => RepairListFilter.InProgress,
-            RepairStatus.Completed => RepairListFilter.Completed,
-            null when !completedMonth.HasValue => RepairListFilter.Active,
-            _ => null,
-        };
-        // Preserve the existing dashboard entry points until its V4 metrics land.
-        _chip = FilterButton(initialStatus is { } status ? Strings.StatusChip(status) : Strings.MonthChip);
-        _chip.Click += (_, _) => SelectFilter(RepairListFilter.Active, reload: true);
-        AddFilterRow(ListControls.Row(Theme.Sizes.FilterButtonHeight + Theme.Space.Md,
-            [_chip, .._filters.Select(filter => filter.Button)]));
-        UpdateFilters();
-        CreateButton.Click += (_, _) => receive();
+        grid.HandleCreated += (_, _) => SizeColumns(grid);
+        grid.DpiChangedAfterParent += (_, _) => SizeColumns(grid);
     }
 
-    private void SizeColumns()
+    private static void SizeColumns(DataGridView grid)
     {
         int[] minimumWidths = [108, 84, 96, 132, 78, 90, 48];
-        var inset = new Padding(Theme.Scale(Grid, Theme.Space.Sm), 0, Theme.Scale(Grid, Theme.Space.Sm), 0);
-        foreach (DataGridViewColumn column in Grid.Columns)
+        var inset = new Padding(Theme.Scale(grid, Theme.Space.Sm), 0, Theme.Scale(grid, Theme.Space.Sm), 0);
+        foreach (DataGridViewColumn column in grid.Columns)
         {
-            column.MinimumWidth = Theme.Scale(Grid, minimumWidths[column.Index]);
+            column.MinimumWidth = Theme.Scale(grid, minimumWidths[column.Index]);
             column.HeaderCell.Style.Padding = column.DefaultCellStyle.Padding = inset;
         }
     }
@@ -105,26 +96,18 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         return button;
     }
 
-    private void SelectFilter(RepairListFilter filter, bool reload = false)
+    private void SelectFilter(RepairListFilter filter)
     {
         _selected = filter;
-        if (reload || _results == null)
-        {
-            _results = null;
-            UpdateFilters();
-            RefreshList();
-        }
-        else UpdateFilters();
+        UpdateFilters();
     }
 
     private void UpdateFilters()
     {
-        _chip.Visible = _selected == null;
         foreach (var (filter, button, label) in _filters)
         {
             var selected = filter == _selected;
             var rows = _results == null ? null : filter.Rows(_results);
-            button.Visible = _selected != null;
             button.Text = rows == null ? label : $"{label}  ·  {rows.Count}";
             button.Type = selected ? AntdUI.TTypeMini.Primary : AntdUI.TTypeMini.Default;
             if (selected && rows != null) base.DisplayItems(rows);
@@ -140,29 +123,27 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
 
     protected override bool ShowFilteredEmpty(EmptyState empty)
     {
-        if (_selected != null && _results is { Count: 0 }) return false;
-        empty.Display(Strings.NoSearchResults, Strings.ClearFilter, () => SelectFilter(
-            _selected == null ? RepairListFilter.Active : RepairListFilter.All, reload: _selected == null));
+        if (_results is { Count: 0 }) return false;
+        empty.Display(Strings.NoSearchResults, Strings.ClearFilter, () => SelectFilter(RepairListFilter.All));
         return true;
     }
 
     protected override Task<IReadOnlyList<RepairListItem>> LoadItemsAsync(string term, CancellationToken token)
     {
         _results = null;
-        return _repairs.ListAsync(term, activeOnly: false, token,
-            completedWithin: _selected == null && _completedMonth is { } month ? ReportingCalendar.MonthRange(month.Year, month.Month) : null);
+        return _repairs.ListAsync(term, activeOnly: false, token);
     }
 
     protected override void DisplayItems(IReadOnlyList<RepairListItem> items)
     {
         _results = items;
-        if (_selected == null)
-            base.DisplayItems(_chipStatus is { } status ? items.Where(order => order.Status == status).ToList() : items);
-        else UpdateFilters();
+        UpdateFilters();
     }
 
     protected override int Id(RepairListItem item) => item.Id;
-    protected override object[] Cells(RepairListItem item) =>
+    protected override object[] Cells(RepairListItem item) => OrderCells(item);
+
+    internal static object[] OrderCells(RepairListItem item) =>
         [item.RepairNumber, item.CustomerName, item.DeviceName, RepairBadge(item.Status),
          item.TechnicianName ?? Strings.NoTechnicianAssigned, Format.Date(item.ReceivedAtUtc.ToLocalTime())];
 
