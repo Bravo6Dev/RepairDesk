@@ -10,7 +10,7 @@ public class TechnicianServiceTests(PostgresFixture fixture) : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private TechnicianService CreateService() => new(fixture.RequireDatabase().CreateContextFactory());
+    private TechnicianService CreateService(TimeProvider? clock = null) => new(fixture.RequireDatabase().CreateContextFactory(), clock);
 
     private static TechnicianInput Input(string name = "خالد سالم", string phone = "0912345678", string specialization = "لابتوب") =>
         new(name, phone, specialization);
@@ -72,12 +72,14 @@ public class TechnicianServiceTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task List_ReportsActiveCompletedAndAverageDuration_FromRealRepairs()
+    public async Task List_ReportsActiveAndCompletionsWithinTheTripoliMonth()
     {
-        var service = CreateService();
+        var service = CreateService(new TestClock(new DateTime(2026, 11, 30, 22, 0, 0, DateTimeKind.Utc)));
         var busy = await service.CreateAsync(Input("بسام"));
         var idle = await service.CreateAsync(Input("أنس"));
-        var received = new DateTime(2026, 3, 1, 8, 0, 0, DateTimeKind.Utc);
+        var received = new DateTime(2026, 11, 29, 8, 0, 0, DateTimeKind.Utc);
+        var monthStart = new DateTime(2026, 11, 30, 22, 0, 0, DateTimeKind.Utc);
+        var nextMonth = new DateTime(2026, 12, 31, 22, 0, 0, DateTimeKind.Utc);
 
         await using (var context = fixture.RequireDatabase().CreateContext())
         {
@@ -85,9 +87,9 @@ public class TechnicianServiceTests(PostgresFixture fixture) : IAsyncLifetime
             var customer = Customer.Create("أحمد", "1", null, null, null, received);
             context.Customers.Add(customer);
             await context.SaveChangesAsync();
-            foreach (var (serial, hours) in new[] { ("a", 24), ("b", 48) })
+            foreach (var completedAt in new[] { monthStart.AddSeconds(-1), monthStart, nextMonth.AddSeconds(-1), nextMonth })
             {
-                var device = Device.Create(customer.Id, DeviceType.Laptop, "Dell", "XPS", serial, null);
+                var device = Device.Create(customer.Id, DeviceType.Laptop, "Dell", "XPS", null, null);
                 context.Devices.Add(device);
                 await context.SaveChangesAsync();
                 var repair = RepairOrder.Receive(device.Id, "لا يعمل", staff, received);
@@ -96,30 +98,55 @@ public class TechnicianServiceTests(PostgresFixture fixture) : IAsyncLifetime
                 repair.RecordDiagnosis("عطل", 100m, received);
                 repair.SendForApproval(staff, received);
                 repair.ApproveEstimate(null, staff, received);
-                repair.Complete(staff, received.AddHours(hours));
+                repair.Complete(staff, completedAt);
                 context.RepairOrders.Add(repair);
+                if (completedAt == monthStart)
+                {
+                    var invoice = Invoice.Create(repair, 0m, nextMonth);
+                    context.Invoices.Add(invoice);
+                    repair.Deliver(invoice, staff, nextMonth);
+                }
                 await context.SaveChangesAsync();
             }
 
-            var openDevice = Device.Create(customer.Id, DeviceType.Laptop, "Apple", "MacBook", "c", null);
-            context.Devices.Add(openDevice);
-            await context.SaveChangesAsync();
-            var open = RepairOrder.Receive(openDevice.Id, "شاشة", staff, received);
-            open.AssignTechnician(busy, received);
-            context.RepairOrders.Add(open);
+            foreach (var (assigned, cancelled) in new[] { (true, false), (true, true), (false, false) })
+            {
+                var device = Device.Create(customer.Id, DeviceType.Laptop, "Apple", "MacBook", null, null);
+                context.Devices.Add(device);
+                await context.SaveChangesAsync();
+                var repair = RepairOrder.Receive(device.Id, "شاشة", staff, received);
+                if (assigned) repair.AssignTechnician(busy, received);
+                if (cancelled) repair.Cancel("طلب العميل", staff, monthStart);
+                context.RepairOrders.Add(repair);
+            }
             await context.SaveChangesAsync();
         }
 
-        var list = await service.ListAsync(null);
+        var workload = await service.GetWorkloadAsync(null);
+        var list = workload.Items;
 
+        Assert.Equal((2, 1, 2), (workload.TechnicianCount, workload.ActiveCount, workload.CompletedThisMonth));
         var busyItem = list.Single(x => x.Id == busy);
-        Assert.Equal(3, busyItem.AssignedCount);
+        Assert.Equal(6, busyItem.AssignedCount);
         Assert.Equal(1, busyItem.ActiveCount);
-        Assert.Equal(2, busyItem.CompletedCount);
-        Assert.Equal(TimeSpan.FromHours(36), busyItem.AverageDuration);
+        Assert.Equal(2, busyItem.CompletedThisMonth);
         var idleItem = list.Single(x => x.Id == idle);
-        Assert.Equal((0, 0, 0), (idleItem.AssignedCount, idleItem.ActiveCount, idleItem.CompletedCount));
-        Assert.Null(idleItem.AverageDuration);
+        Assert.Equal((0, 0, 0), (idleItem.AssignedCount, idleItem.ActiveCount, idleItem.CompletedThisMonth));
+    }
+
+    [PostgresFact]
+    public async Task Workload_KeepsTeamTotalsWhenSearchMatchesNoTechnicians()
+    {
+        var service = CreateService();
+        var busy = await service.CreateAsync(Input("بسام"));
+        await service.CreateAsync(Input("أنس"));
+        await AssignRepairAsync(busy);
+        await AssignRepairAsync(busy);
+
+        var workload = await service.GetWorkloadAsync("غير موجود");
+
+        Assert.Empty(workload.Items);
+        Assert.Equal((2, 2, 0), (workload.TechnicianCount, workload.ActiveCount, workload.CompletedThisMonth));
     }
 
     [PostgresFact]

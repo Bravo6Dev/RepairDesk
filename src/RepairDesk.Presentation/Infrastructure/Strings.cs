@@ -137,10 +137,22 @@ internal static class Strings
     public const string RepairsCount = "عدد الإصلاحات";
 
     // Technicians
+    public const string TechniciansSubtitle = "متابعة فريق الصيانة وتوزيع أوامر العمل";
+    public const string TechnicianTeam = "فريق الصيانة";
+    public const string TechnicianName = "اسم الفني";
+    public const string TechnicianCount = "عدد الفنيين";
+    public const string RegisteredTechnicians = "فني مسجّل";
+    public const string AssignedToTechnicians = "مسندة إلى الفنيين";
+    public const string TechnicianCompletions = "الإصلاحات المكتملة";
+    public const string TechnicianCompletionPeriod = "هذا الشهر";
+    public const string TechnicianMonthlyCompletions = "مكتملة هذا الشهر";
+    public const string TechnicianActiveColumn = "نشطة";
+    public const string TechnicianActiveOrders = "أوامر";
+    public const string TechnicianDetails = "تفاصيل الفني";
     public const string TechniciansTitle = "الفنيون";
     public const string TechnicianSearchHint = "ابحث بالاسم أو الهاتف أو التخصص";
     public const string NoTechnicians = "لا يوجد فنيون بعد.";
-    public const string TechnicianNew = "فني جديد";
+    public const string TechnicianNew = "إضافة فني";
     public const string TechnicianEdit = "تعديل بيانات الفني";
     public const string TechnicianDeleteConfirm = "هل تريد حذف الفني \"{0}\"؟ لا يمكن التراجع.";
     public const string Specialization = "التخصص";

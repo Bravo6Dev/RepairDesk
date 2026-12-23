@@ -22,7 +22,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
     private int _sequence;
     private bool _loading;
 
-    protected void AddFilterRow(Control row)
+    protected void AddHeaderRow(Control row)
     {
         row.TabIndex = 1;
         Controls.Add(row);
@@ -37,7 +37,7 @@ internal abstract class ListPage<T> : ShellPage where T : class
         : this(title, hint, create, firstUse, null, actions) { }
 
     protected ListPage(string title, string hint, string create, string firstUse, Control? filter, Button[] actions,
-        (DataGridViewLinkColumn Column, Action<T> Open)? rowAction = null)
+        (DataGridViewLinkColumn Column, Action<T> Open)? rowAction = null, string? subtitle = null, string? listTitle = null)
     {
         _firstUse = firstUse;
         _actions = actions;
@@ -50,7 +50,18 @@ internal abstract class ListPage<T> : ShellPage where T : class
         CreateButton.Anchor = AnchorStyles.None;
         _search.PlaceholderText = hint;
         var search = ListControls.SearchBox(_search, RefreshList);
-        var header = ListControls.Row(Theme.Sizes.PageHeader, heading,
+        Control titleControl = heading;
+        if (subtitle != null)
+        {
+            var titles = new TableLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
+            titles.Controls.Add(heading, 0, 0);
+            titles.Controls.Add(new Label
+            {
+                Text = subtitle, Font = Theme.Type.Caption, AutoSize = true, ForeColor = Theme.Colors.TextSecondary,
+            }, 0, 1);
+            titleControl = titles;
+        }
+        var header = ListControls.Row(Theme.Sizes.PageHeader, titleControl,
             rowAction == null ? _count : new Panel { Dock = DockStyle.Fill }, CreateButton);
         if (rowAction != null)
         {
@@ -58,8 +69,20 @@ internal abstract class ListPage<T> : ShellPage where T : class
             _count.AutoSize = true;
             _count.Anchor = AnchorStyles.None;
         }
-        var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg,
-            rowAction != null ? [search, _count] : filter == null ? [search, ..actions] : [search, filter, ..actions]);
+        Control[] toolbarControls = rowAction != null ? [search, _count, ..actions]
+            : filter == null ? [search, ..actions] : [search, filter, ..actions];
+        if (listTitle != null)
+        {
+            var listHeading = new Label
+            {
+                Text = listTitle, Font = Theme.Type.SectionTitle, AutoSize = true, Anchor = AnchorStyles.None,
+            };
+            search.Dock = DockStyle.None;
+            search.Anchor = AnchorStyles.None;
+            search.Size = new Size(280, Theme.Sizes.ControlHeight);
+            toolbarControls = [listHeading, new Panel { Dock = DockStyle.Fill }, search, ..actions];
+        }
+        var toolbar = ListControls.Row(Theme.Sizes.ControlHeight + Theme.Space.Lg, toolbarControls);
         header.TabIndex = 0;
         toolbar.TabIndex = 2;
         var card = new Card { TabIndex = 3 };
@@ -139,7 +162,9 @@ internal abstract class ListPage<T> : ShellPage where T : class
 
     public override void OnReturned() => RefreshList();
 
-    protected abstract Task<IReadOnlyList<T>> LoadItemsAsync(string term, CancellationToken token);
+    protected sealed record ListResult(IReadOnlyList<T> Items, Action? ApplySummary = null);
+
+    protected abstract Task<ListResult> LoadItemsAsync(string term, CancellationToken token);
     protected abstract int Id(T item);
     protected abstract object[] Cells(T item);
     protected virtual bool ShowFilteredEmpty(EmptyState empty) => false;
@@ -169,19 +194,20 @@ internal abstract class ListPage<T> : ShellPage where T : class
         _empty.Enabled = false;
         _overlay.Begin();
         string error = Strings.DatabaseError;
-        IReadOnlyList<T>? items = null;
-        await Dialogs.RunAsync(this, async () => items = await LoadItemsAsync(term, _lifetime.Token), message => error = message);
+        ListResult? result = null;
+        await Dialogs.RunAsync(this, async () => result = await LoadItemsAsync(term, _lifetime.Token), message => error = message);
         if (IsDisposed || sequence != _sequence) return;
 
         _overlay.End();
         _empty.Enabled = true;
         _loading = false;
-        if (items == null)
+        if (result == null)
         {
             ShowLoadFailure(error);
             return;
         }
-        DisplayItems(items);
+        result.ApplySummary?.Invoke();
+        DisplayItems(result.Items);
     }
 
     protected virtual void DisplayItems(IReadOnlyList<T> items)
