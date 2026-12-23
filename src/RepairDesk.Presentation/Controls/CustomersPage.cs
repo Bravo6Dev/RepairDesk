@@ -37,8 +37,8 @@ internal sealed class CustomersPage : ListPage<CustomerListItem>
         };
     }
 
-    protected override Task<IReadOnlyList<CustomerListItem>> LoadItemsAsync(string term, CancellationToken token)
-        => _customers.SearchAsync(term, token);
+    protected override async Task<ListResult> LoadItemsAsync(string term, CancellationToken token)
+        => new(await _customers.SearchAsync(term, token));
 
     protected override int Id(CustomerListItem item) => item.Id;
     protected override object[] Cells(CustomerListItem item) =>

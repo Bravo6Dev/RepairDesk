@@ -59,8 +59,8 @@ internal sealed class InventoryPage : ListPage<SparePartListItem>
         return true;
     }
 
-    protected override Task<IReadOnlyList<SparePartListItem>> LoadItemsAsync(string term, CancellationToken token)
-        => _inventory.ListAsync(term, _lowOnly.Checked, token);
+    protected override async Task<ListResult> LoadItemsAsync(string term, CancellationToken token)
+        => new(await _inventory.ListAsync(term, _lowOnly.Checked, token));
 
     protected override int Id(SparePartListItem item) => item.Id;
 

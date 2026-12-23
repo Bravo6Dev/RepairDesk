@@ -4,7 +4,7 @@ using RepairDesk.DataAccess.Entities;
 
 namespace RepairDesk.Business;
 
-public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory)
+public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory, TimeProvider? timeProvider = null)
 {
     public async Task<int> CreateAsync(TechnicianInput input, CancellationToken cancellationToken = default)
     {
@@ -25,52 +25,36 @@ public class TechnicianService(IDbContextFactory<RepairDbContext> contextFactory
     }
 
     /// <summary>Matches name, phone or specialization; blank returns everyone.</summary>
-    public async Task<IReadOnlyList<TechnicianListItem>> ListAsync(string? term, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TechnicianListItem>> ListAsync(string? term, CancellationToken cancellationToken = default) =>
+        (await GetWorkloadAsync(term, cancellationToken)).Items;
+
+    /// <summary>Team totals and search results from the same snapshot of assigned work.</summary>
+    public async Task<TechnicianWorkload> GetWorkloadAsync(string? term, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var query = context.Technicians.AsNoTracking();
-
         var trimmed = term?.Trim();
-        if (!string.IsNullOrEmpty(trimmed))
-        {
-            var pattern = $"%{ServiceSupport.EscapeLike(trimmed)}%";
-            query = query.Where(t =>
-                EF.Functions.ILike(t.FullName, pattern, "\\") ||
-                EF.Functions.ILike(t.Phone, pattern, "\\") ||
-                EF.Functions.ILike(t.Specialization, pattern, "\\"));
-        }
+        var search = !string.IsNullOrEmpty(trimmed);
+        var pattern = search ? $"%{ServiceSupport.EscapeLike(trimmed!)}%" : "%";
+        var (start, end) = ReportingCalendar.MonthRange((timeProvider ?? TimeProvider.System).UtcNow());
 
-        var technicians = await query
+        var team = await context.Technicians.AsNoTracking()
             .OrderBy(t => t.FullName).ThenBy(t => t.Id)
             .Select(t => new
             {
-                t.Id, t.FullName, t.Phone, t.Specialization,
-                Version = EF.Property<uint>(t, ServiceSupport.VersionColumn),
+                Matches = !search || EF.Functions.ILike(t.FullName, pattern, "\\") ||
+                    EF.Functions.ILike(t.Phone, pattern, "\\") || EF.Functions.ILike(t.Specialization, pattern, "\\"),
+                Item = new TechnicianListItem(
+                    t.Id, t.FullName, t.Phone, t.Specialization,
+                    context.RepairOrders.Count(r => r.TechnicianId == t.Id),
+                    context.RepairOrders.Count(r => r.TechnicianId == t.Id &&
+                        r.Status != RepairStatus.Completed && r.Status != RepairStatus.Delivered && r.Status != RepairStatus.Cancelled),
+                    context.RepairOrders.Count(r => r.TechnicianId == t.Id && r.CompletedAt >= start && r.CompletedAt < end),
+                    EF.Property<uint>(t, ServiceSupport.VersionColumn)),
             })
             .ToListAsync(cancellationToken);
 
-        var ids = technicians.Select(t => t.Id).ToList();
-        var repairs = await context.RepairOrders.AsNoTracking()
-            .Where(r => r.TechnicianId != null && ids.Contains(r.TechnicianId.Value))
-            .Select(r => new { TechnicianId = r.TechnicianId!.Value, r.Status, r.ReceivedAt, r.CompletedAt })
-            .ToListAsync(cancellationToken);
-        var byTechnician = repairs.ToLookup(r => r.TechnicianId);
-
-        return technicians.Select(t =>
-        {
-            var mine = byTechnician[t.Id].ToList();
-            var completed = mine.Where(r => r.CompletedAt != null).ToList();
-            TimeSpan? average = completed.Count == 0
-                ? null
-                : TimeSpan.FromTicks((long)completed.Average(r => (r.CompletedAt!.Value - r.ReceivedAt).Ticks));
-            return new TechnicianListItem(
-                t.Id, t.FullName, t.Phone, t.Specialization,
-                mine.Count,
-                mine.Count(r => r.Status is not (RepairStatus.Completed or RepairStatus.Delivered or RepairStatus.Cancelled)),
-                completed.Count,
-                average,
-                t.Version);
-        }).ToList();
+        return new TechnicianWorkload(team.Count, team.Sum(t => t.Item.ActiveCount),
+            team.Sum(t => t.Item.CompletedThisMonth), team.Where(t => t.Matches).Select(t => t.Item).ToList());
     }
 
     public async Task<TechnicianDetail> GetAsync(int id, CancellationToken cancellationToken = default)

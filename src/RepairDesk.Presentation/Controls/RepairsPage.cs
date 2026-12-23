@@ -31,7 +31,7 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
             Filter(RepairListFilter.All, Strings.AllFilter),
         ];
         _selected = filter;
-        AddFilterRow(ListControls.Row(Theme.Sizes.FilterButtonHeight + Theme.Space.Md,
+        AddHeaderRow(ListControls.Row(Theme.Sizes.FilterButtonHeight + Theme.Space.Md,
             _filters.Select(item => item.Button).ToArray()));
         UpdateFilters();
         CreateButton.Click += (_, _) => receive();
@@ -128,10 +128,10 @@ internal sealed class RepairsPage : ListPage<RepairListItem>
         return true;
     }
 
-    protected override Task<IReadOnlyList<RepairListItem>> LoadItemsAsync(string term, CancellationToken token)
+    protected override async Task<ListResult> LoadItemsAsync(string term, CancellationToken token)
     {
         _results = null;
-        return _repairs.ListAsync(term, activeOnly: false, token);
+        return new(await _repairs.ListAsync(term, activeOnly: false, token));
     }
 
     protected override void DisplayItems(IReadOnlyList<RepairListItem> items)
